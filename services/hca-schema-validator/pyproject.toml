@@ -8,7 +8,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "pytest>=8.4.2,<9",
+    "pytest>=9.0.3,<10",
     "pytest-cov>=7,<8",
     "pyright>=1.1.408,<2",
 ]
