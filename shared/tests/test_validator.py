@@ -175,7 +175,20 @@ def test_cell_requires_ambient_count_correction():
     assert [(e["type"], e["loc"]) for e in excinfo.value.errors()] == [("missing", ("ambient_count_correction",))]
 
 
-@pytest.mark.parametrize("class_name", DATASET_CLASSES)
-def test_no_dataset_class_has_ambient_count_correction(class_name):
+def test_base_dataset_has_no_ambient_count_correction():
     # #839: it is per cell, on Cell, which has no network subclasses, so every network requires it in one place.
-    assert "ambient_count_correction" not in getattr(schema, class_name).model_fields
+    assert "ambient_count_correction" not in schema.Dataset.model_fields
+
+
+SHEETS_WITH_THE_OLD_COLUMN = ["AdiposeDataset", "GutDataset", "MusculoskeletalDataset"]
+
+
+@pytest.mark.parametrize("class_name", SHEETS_WITH_THE_OLD_COLUMN)
+@pytest.mark.parametrize("value", ["SoupX", None, "absent"])
+def test_old_dataset_sheet_column_still_passes(schemaview, valid_dataset, class_name, value):
+    # #839: these networks' sheets had the column; it is unused now, but a row with it, filled or blank, still passes.
+    row = {**valid_dataset, "doublet_detection": "none"}
+    if value != "absent":
+        row["ambient_count_correction"] = value
+    optional = get_entry_sheet_optional_slots(schemaview, class_name)
+    assert validate(row, class_name=class_name, entry_sheet_optional=optional) is None

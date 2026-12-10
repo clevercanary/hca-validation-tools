@@ -25,6 +25,7 @@ from hca_validation.data_dictionary.generate_dictionary import (
 )
 from hca_validation.schema_utils.schema_utils import (
     _annotation_value,
+    get_bionetwork_keys,
     get_bionetwork_subclasses,
     get_entry_sheet_optional_slots,
 )
@@ -95,15 +96,16 @@ def test_bionetwork_slots_are_folded(request, dictionary, class_name, attribute_
 
 
 @pytest.mark.parametrize("dictionary", ["data_dictionary", "tier_1_dictionary"])
-def test_ambient_count_correction_is_a_required_cell_field_for_every_network(request, dictionary):
-    # #839: per cell, on Cell, so every network requires it, like a base slot such as reference_genome.
+def test_ambient_count_correction_is_a_required_cell_field_for_every_network(schemaview, request, dictionary):
+    # #839: per cell, on Cell, so every network requires it. The networks' deprecated dataset-sheet column is not shown.
     entries = request.getfixturevalue(dictionary)
     attribute = _attribute(entries, "cell", "ambient_count_correction")
-    every_network = _attribute(entries, "dataset", "reference_genome")["annotations"]["bioNetworks"]
     assert attribute["required"] is True
     assert attribute["annotations"]["annDataLocation"] == "obs"
-    assert attribute["annotations"]["bioNetworks"] == every_network
+    assert attribute["annotations"]["bioNetworks"] == list(get_bionetwork_keys(schemaview))
     assert attribute["values"] == "none; soupx; cellbender; decontx; other; unknown"
+    dataset = next(c for c in entries["classes"] if c["name"] == "dataset")
+    assert "ambient_count_correction" not in {a["name"] for a in dataset["attributes"]}
 
 
 @pytest.mark.parametrize("attribute_name", ["library_preparation_batch", "library_sequencing_run"])

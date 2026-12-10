@@ -135,7 +135,10 @@ def transform_layout_to_data_dictionary(schemaview: SchemaView, layout: SchemaDe
 
 
 def check_network_slots_listed(schemaview: SchemaView, layout: SchemaDefinition) -> None:
-    """Raise ValueError if no section of a core class lists a slot that a bionetwork subclass adds to that class."""
+    """Raise ValueError if no section of a core class lists a slot that a bionetwork subclass adds to that class.
+
+    A slot the subclass marks `deprecated` is not shown, so it need not be listed.
+    """
     listed: dict[str, set[str]] = {}
     for name in layout.classes:
         section = schemaview.get_class(name)
@@ -147,6 +150,7 @@ def check_network_slots_listed(schemaview: SchemaView, layout: SchemaDefinition)
             slot.name
             for subclass in get_bionetwork_subclasses(schemaview, core_class)
             for slot in schemaview.class_induced_slots(subclass)
+            if not slot.deprecated
         }
         unlisted = sorted(added - base - core_listed)
         if unlisted:
@@ -211,7 +215,7 @@ def fold_bionetwork_slots(
 ) -> dict[str, dict[str, Any]]:
     """
     Map each slot that bionetwork subclasses add to `base_class` to its attribute, with
-    `bioNetworks` set to the sorted union of the networks that add it.
+    `bioNetworks` set to the sorted union of the networks that add it. An added slot marked `deprecated` is left out.
 
     Raises ValueError if a subclass changes a base slot (relaxing it for entry sheets included), or two subclasses
     define the same added slot differently: the data dictionary can show only one definition per slot. Also
@@ -228,6 +232,8 @@ def fold_bionetwork_slots(
         subclass_optional = get_entry_sheet_optional_slots(schemaview, subclass_name)
         for slot_info in schemaview.class_induced_slots(subclass_name):
             definition = _FoldedDefinition(slot_definition(slot_info), slot_info.name in subclass_optional)
+            if slot_info.deprecated and slot_info.name not in base_definitions:
+                continue
             if slot_info.name in base_definitions:
                 if definition != base_definitions[slot_info.name]:
                     raise ValueError(f"{subclass_name} changes {base_class}'s {slot_info.name!r}")

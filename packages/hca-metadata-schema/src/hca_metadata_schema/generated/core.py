@@ -453,8 +453,38 @@ class AdiposeDataset(Dataset):
     Dataset with Adipose BioNetwork–specific metadata requirements.
     """
     linkml_meta: ClassVar[LinkMLMeta] = LinkMLMeta({'annotations': {'bioNetwork': {'tag': 'bioNetwork', 'value': 'adipose'}},
-         'from_schema': 'https://github.com/clevercanary/hca-validation-tools/schema/bionetwork/adipose'})
+         'from_schema': 'https://github.com/clevercanary/hca-validation-tools/schema/bionetwork/adipose',
+         'slot_usage': {'ambient_count_correction': {'annotations': {'annDataLocation': {'tag': 'annDataLocation',
+                                                                                         'value': 'obs'}},
+                                                     'deprecated': 'Recorded per cell, '
+                                                                   'in the '
+                                                                   '`ambient_count_correction` '
+                                                                   'obs column on '
+                                                                   '`Cell`.',
+                                                     'description': 'Unused. Ambient '
+                                                                    'RNA correction is '
+                                                                    'recorded per '
+                                                                    'cell, in the '
+                                                                    '`ambient_count_correction` '
+                                                                    'obs column on '
+                                                                    '`Cell`. Kept so '
+                                                                    'existing entry '
+                                                                    'sheets with this '
+                                                                    'column still '
+                                                                    'validate.',
+                                                     'name': 'ambient_count_correction',
+                                                     'range': 'string',
+                                                     'required': False}}})
 
+    ambient_count_correction: Optional[str] = Field(default=None, title="Ambient Count Correction", description="""Unused. Ambient RNA correction is recorded per cell, in the `ambient_count_correction` obs column on `Cell`. Kept so existing entry sheets with this column still validate.""", json_schema_extra = { "linkml_meta": {'alias': 'ambient_count_correction',
+         'annotations': {'annDataLocation': {'tag': 'annDataLocation', 'value': 'obs'}},
+         'deprecated': 'Recorded per cell, in the `ambient_count_correction` obs '
+                       'column on `Cell`.',
+         'domain_of': ['AdiposeDataset',
+                       'GutDataset',
+                       'MusculoskeletalDataset',
+                       'Cell'],
+         'examples': [{'value': 'none'}, {'value': 'soupx'}, {'value': 'cellbender'}]} })
     doublet_detection: str = Field(default=..., title="Doublet Detection", description="""Was doublet detection software used during CELLxGENE processing? If so, which software?""", json_schema_extra = { "linkml_meta": {'alias': 'doublet_detection',
          'annotations': {'annDataLocation': {'tag': 'annDataLocation', 'value': 'obs'},
                          'tier': {'tag': 'tier', 'value': 'Tier 1'}},
@@ -609,8 +639,38 @@ class GutDataset(Dataset):
     Dataset with Gut BioNetwork–specific metadata requirements.
     """
     linkml_meta: ClassVar[LinkMLMeta] = LinkMLMeta({'annotations': {'bioNetwork': {'tag': 'bioNetwork', 'value': 'gut'}},
-         'from_schema': 'https://github.com/clevercanary/hca-validation-tools/schema/bionetwork/gut'})
+         'from_schema': 'https://github.com/clevercanary/hca-validation-tools/schema/bionetwork/gut',
+         'slot_usage': {'ambient_count_correction': {'annotations': {'annDataLocation': {'tag': 'annDataLocation',
+                                                                                         'value': 'obs'}},
+                                                     'deprecated': 'Recorded per cell, '
+                                                                   'in the '
+                                                                   '`ambient_count_correction` '
+                                                                   'obs column on '
+                                                                   '`Cell`.',
+                                                     'description': 'Unused. Ambient '
+                                                                    'RNA correction is '
+                                                                    'recorded per '
+                                                                    'cell, in the '
+                                                                    '`ambient_count_correction` '
+                                                                    'obs column on '
+                                                                    '`Cell`. Kept so '
+                                                                    'existing entry '
+                                                                    'sheets with this '
+                                                                    'column still '
+                                                                    'validate.',
+                                                     'name': 'ambient_count_correction',
+                                                     'range': 'string',
+                                                     'required': False}}})
 
+    ambient_count_correction: Optional[str] = Field(default=None, title="Ambient Count Correction", description="""Unused. Ambient RNA correction is recorded per cell, in the `ambient_count_correction` obs column on `Cell`. Kept so existing entry sheets with this column still validate.""", json_schema_extra = { "linkml_meta": {'alias': 'ambient_count_correction',
+         'annotations': {'annDataLocation': {'tag': 'annDataLocation', 'value': 'obs'}},
+         'deprecated': 'Recorded per cell, in the `ambient_count_correction` obs '
+                       'column on `Cell`.',
+         'domain_of': ['AdiposeDataset',
+                       'GutDataset',
+                       'MusculoskeletalDataset',
+                       'Cell'],
+         'examples': [{'value': 'none'}, {'value': 'soupx'}, {'value': 'cellbender'}]} })
     doublet_detection: str = Field(default=..., title="Doublet Detection", description="""Was doublet detection software used during CELLxGENE processing? If so, which software?""", json_schema_extra = { "linkml_meta": {'alias': 'doublet_detection',
          'annotations': {'annDataLocation': {'tag': 'annDataLocation', 'value': 'obs'},
                          'tier': {'tag': 'tier', 'value': 'Tier 1'}},
@@ -1676,8 +1736,38 @@ class MusculoskeletalDataset(Dataset):
     """
     linkml_meta: ClassVar[LinkMLMeta] = LinkMLMeta({'annotations': {'bioNetwork': {'tag': 'bioNetwork',
                                         'value': 'musculoskeletal'}},
-         'from_schema': 'https://github.com/clevercanary/hca-validation-tools/schema/bionetwork/musculoskeletal'})
+         'from_schema': 'https://github.com/clevercanary/hca-validation-tools/schema/bionetwork/musculoskeletal',
+         'slot_usage': {'ambient_count_correction': {'annotations': {'annDataLocation': {'tag': 'annDataLocation',
+                                                                                         'value': 'obs'}},
+                                                     'deprecated': 'Recorded per cell, '
+                                                                   'in the '
+                                                                   '`ambient_count_correction` '
+                                                                   'obs column on '
+                                                                   '`Cell`.',
+                                                     'description': 'Unused. Ambient '
+                                                                    'RNA correction is '
+                                                                    'recorded per '
+                                                                    'cell, in the '
+                                                                    '`ambient_count_correction` '
+                                                                    'obs column on '
+                                                                    '`Cell`. Kept so '
+                                                                    'existing entry '
+                                                                    'sheets with this '
+                                                                    'column still '
+                                                                    'validate.',
+                                                     'name': 'ambient_count_correction',
+                                                     'range': 'string',
+                                                     'required': False}}})
 
+    ambient_count_correction: Optional[str] = Field(default=None, title="Ambient Count Correction", description="""Unused. Ambient RNA correction is recorded per cell, in the `ambient_count_correction` obs column on `Cell`. Kept so existing entry sheets with this column still validate.""", json_schema_extra = { "linkml_meta": {'alias': 'ambient_count_correction',
+         'annotations': {'annDataLocation': {'tag': 'annDataLocation', 'value': 'obs'}},
+         'deprecated': 'Recorded per cell, in the `ambient_count_correction` obs '
+                       'column on `Cell`.',
+         'domain_of': ['AdiposeDataset',
+                       'GutDataset',
+                       'MusculoskeletalDataset',
+                       'Cell'],
+         'examples': [{'value': 'none'}, {'value': 'soupx'}, {'value': 'cellbender'}]} })
     doublet_detection: str = Field(default=..., title="Doublet Detection", description="""Was doublet detection software used during CELLxGENE processing? If so, which software?""", json_schema_extra = { "linkml_meta": {'alias': 'doublet_detection',
          'annotations': {'annDataLocation': {'tag': 'annDataLocation', 'value': 'obs'},
                          'tier': {'tag': 'tier', 'value': 'Tier 1'}},
@@ -1837,7 +1927,10 @@ class Cell(ConfiguredBaseModel):
 `layers['desouped_counts']` is present if and only if any cell is `soupx`, `cellbender`, `decontx` or `other`.""", json_schema_extra = { "linkml_meta": {'alias': 'ambient_count_correction',
          'annotations': {'annDataLocation': {'tag': 'annDataLocation', 'value': 'obs'},
                          'tier': {'tag': 'tier', 'value': 'Tier 1'}},
-         'domain_of': ['Cell'],
+         'domain_of': ['AdiposeDataset',
+                       'GutDataset',
+                       'MusculoskeletalDataset',
+                       'Cell'],
          'examples': [{'value': 'none'}, {'value': 'soupx'}, {'value': 'cellbender'}]} })
     author_cell_type: Optional[str] = Field(default=None, title="Author Cell Type", description="""Encoding of author intuition of cellular annotation in the dataset.
 
