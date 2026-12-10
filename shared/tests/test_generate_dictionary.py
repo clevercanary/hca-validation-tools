@@ -781,13 +781,27 @@ _PORTAL_LAYOUT = {
     "library": ["library_id", "library_id_repository", "library_preparation_batch", "library_sequencing_run"],
     "cell": ["author_cell_type", "cell_type_ontology_term_id", "ambient_count_correction"],
     "feature": ["index of pandas.DataFrame", "feature_is_filtered"],
-    "matrixLayers": ["X; raw.X"],
+    "matrixLayers": ["X; raw.X", "layers['desouped_counts']"],
 }  # fmt: skip
 
 
 def test_tier_1_sections_and_fields_match_the_portal(tier_1_dictionary):
     layout = {c["name"]: [a["name"] for a in c["attributes"]] for c in tier_1_dictionary["classes"]}
     assert list(layout.items()) == list(_PORTAL_LAYOUT.items())
+
+
+def test_tier_1_matrix_layers_carry_the_hca_desouped_counts_rule(tier_1_dictionary):
+    # #972: HCA's rule for the count matrices comes before CELLxGENE's text, as its own paragraph.
+    rows = _attributes(tier_1_dictionary, "Matrix Layers")
+    desouped = rows["layers['desouped_counts']"]
+    assert desouped["required"] is False
+    assert desouped["annotations"]["annDataLocation"] == "layers"
+    assert desouped["range"] == "oneOf(numpy.ndarray, scipy.sparse.csr_matrix)"
+    assert "`ambient_count_correction`" in desouped["description"]
+    assert rows["X; raw.X"]["values"].startswith(
+        "HCA: `AnnData.raw.X` holds the uncorrected counts, and `AnnData.X` is normalized from "
+        "`layers['desouped_counts']` when that layer is present.\n\n"
+    )
 
 
 def test_tier_1_fields_are_the_tier_1_slots(schemaview, tier_1_dictionary):

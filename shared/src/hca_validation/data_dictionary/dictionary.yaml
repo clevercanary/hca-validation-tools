@@ -108,6 +108,7 @@ classes:
     title: Matrix Layers
     slots:
       - matrix_layers
+      - desouped_counts
 
 slots:
   x_suffix:
@@ -171,6 +172,8 @@ slots:
     multivalued: false
     notes:
       - |-
+        HCA: `AnnData.raw.X` holds the uncorrected counts, and `AnnData.X` is normalized from `layers['desouped_counts']` when that layer is present.
+
         For `AnnData.X`, `AnnData.raw.X`, and all layers, if a data matrix contains 50% or more values that are zeros, it MUST be encoded as a [`scipy.sparse.csr_matrix`](https://docs.scipy.org/doc/scipy/reference/generated/scipy.sparse.csr_matrix.html) with zero values encoded as [implicit zeros](https://docs.scipy.org/doc/scipy/tutorial/sparse.html#sparse-arrays-implicit-zeros-and-duplicates).
 
         CELLxGENE's matrix layer requirements are tailored to optimize data reuse. Because each assay has different characteristics, the requirements differ by assay type. In general, CELLxGENE requires submission of "raw" data suitable for computational reuse when a standard raw matrix format exists for an assay. It is STRONGLY RECOMMENDED to also include a "normalized" matrix with processed values ready for data analysis and suitable for visualization in CELLxGENE Explorer. So that CELLxGENE's data can be provided in download formats suitable for both R and Python, the schema imposes the following requirements:
@@ -191,4 +194,15 @@ slots:
       annDataLocation: "X; raw.X"
       tier: Tier 1
       cxg: x-matrix-layers
+      displayRange: "oneOf(numpy.ndarray, scipy.sparse.csr_matrix)"
+
+  desouped_counts:
+    alias: "layers['desouped_counts']"
+    title: Desouped Counts
+    description: "The counts after ambient RNA correction. `ambient_count_correction` says which cells were corrected, and when this layer is present."
+    required: false
+    multivalued: false
+    annotations:
+      annDataLocation: layers
+      tier: Tier 1
       displayRange: "oneOf(numpy.ndarray, scipy.sparse.csr_matrix)"
