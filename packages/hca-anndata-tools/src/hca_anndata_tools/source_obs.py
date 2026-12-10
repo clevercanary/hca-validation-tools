@@ -30,9 +30,8 @@ from .sources import SourceMatch, match_sources, tracker_name
 # Deprecated fields are never compared. In obs: is_primary_data, with no HCA meaning, and entry-sheet free text (#604).
 EXCLUDED_FIELDS = deprecated_field_names()
 
-# An integrated object may re-annotate cell types on purpose, so these are
-# reported apart from the donor, sample and library fields and never as findings.
-# Named rather than read from Cell, which also holds ambient_count_correction (#839).
+# An integrated object may re-annotate cell types on purpose, so these are reported apart and never as findings.
+# Named, not read from Cell: Cell also holds fields that are not cell types, such as ambient_count_correction.
 CELL_TYPE_FIELDS = frozenset({"author_cell_type", "cell_type_ontology_term_id"})
 
 COMPARED_FIELDS = tuple(sorted(obs_field_names() - EXCLUDED_FIELDS))

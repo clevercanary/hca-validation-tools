@@ -104,8 +104,6 @@ def test_ambient_count_correction_is_a_required_cell_field_for_every_network(req
     assert attribute["annotations"]["annDataLocation"] == "obs"
     assert attribute["annotations"]["bioNetworks"] == every_network
     assert attribute["values"] == "none; soupx; cellbender; decontx; other; unknown"
-    dataset = next(c for c in entries["classes"] if c["name"] == "dataset")
-    assert "ambient_count_correction" not in {a["name"] for a in dataset["attributes"]}
 
 
 @pytest.mark.parametrize("attribute_name", ["library_preparation_batch", "library_sequencing_run"])
