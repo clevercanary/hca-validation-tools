@@ -23,7 +23,6 @@ classes:
     annotations:
       bioNetwork: gut
     slots:
-      - ambient_count_correction
       - doublet_detection
 
   GutSample:

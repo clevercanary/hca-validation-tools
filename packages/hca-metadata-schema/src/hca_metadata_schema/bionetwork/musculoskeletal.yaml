@@ -23,5 +23,4 @@ classes:
     annotations:
       bioNetwork: musculoskeletal
     slots:
-      - ambient_count_correction
       - doublet_detection

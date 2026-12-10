@@ -13,16 +13,33 @@ default_range: string
 
 imports:
   - linkml:types
+  - ./enums
 
 classes:
   Cell:
     description: >-
       A single cell derived from a sample
     slots:
+      - ambient_count_correction
       - author_cell_type
       - cell_type_ontology_term_id
 
 slots:
+  ambient_count_correction:
+    title: Ambient Count Correction
+    description: |-
+      One value per cell: whether ambient RNA correction was applied to the cell, and with which tool.
+      `layers['desouped_counts']` is present if and only if any cell is `soupx`, `cellbender`, `decontx` or `other`.
+    range: AmbientCountCorrection
+    required: true
+    examples:
+      - value: "none"
+      - value: "soupx"
+      - value: "cellbender"
+    annotations:
+      annDataLocation: obs
+      tier: Tier 1
+
   author_cell_type:
     title: Author Cell Type
     description: |-

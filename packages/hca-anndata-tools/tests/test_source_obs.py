@@ -228,6 +228,18 @@ def test_cell_type_is_reported_apart_and_never_a_finding(tree):
     assert result["findings"] == []
 
 
+def test_ambient_count_correction_is_a_metadata_finding(tree):
+    # A Cell field (#839), but not a cell type: the object must carry its sources' values.
+    tree.source("srcA", ["c1"], ambient_count_correction=["soupx"])
+    target = tree.target(["c1"], ambient_count_correction=["none"])
+
+    result = _ok(check_source_obs(str(target)))
+
+    (discrepancy,) = result["discrepancies"]
+    assert (discrepancy["group"], discrepancy["differ"]) == ("metadata", 1)
+    assert ("values_differ", "obs/ambient_count_correction") in _codes(result)
+
+
 def test_is_primary_data_is_not_compared(tree):
     tree.source("srcA", ["c1"], is_primary_data=[True])
     target = tree.target(["c1"], is_primary_data=[False])

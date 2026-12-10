@@ -484,28 +484,6 @@
           "rationale": "Distinguishes this dataset from others in the same collection."
         },
         {
-          "name": "ambient_count_correction",
-          "title": "Ambient Count Correction",
-          "description": "Software used to correct ambient RNA counts, or 'none'.",
-          "range": "string",
-          "required": true,
-          "multivalued": false,
-          "examples": [
-            "none",
-            "soupx",
-            "cellbender"
-          ],
-          "annotations": {
-            "annDataLocation": "obs",
-            "tier": "Tier 1",
-            "bioNetworks": [
-              "adipose",
-              "gut",
-              "musculoskeletal"
-            ]
-          }
-        },
-        {
           "name": "doublet_detection",
           "title": "Doublet Detection",
           "description": "Was doublet detection software used during CELLxGENE processing? If so, which software?",
@@ -1781,6 +1759,44 @@
           },
           "rationale": "Encoding of cell type to help alignment with other datasets.",
           "values": "This must be a Cell Ontology (CL) term (https://www.ebi.ac.uk/ols4/ontologies/cl).\n\nIf no appropriate high-level term can be found or the cell type is unknown, then it is strongly recommended to use 'unknown'.\n\nThe following terms must not be used: \"CL:0000255\" for eukaryotic cell; \"CL:0000257\" for Eumycetozoan cell; \"CL:0000548\" for animal cell."
+        },
+        {
+          "name": "ambient_count_correction",
+          "title": "Ambient Count Correction",
+          "description": "One value per cell: whether ambient RNA correction was applied to the cell, and with which tool.\n`layers['desouped_counts']` is present if and only if any cell is `soupx`, `cellbender`, `decontx` or `other`.",
+          "range": "string",
+          "required": true,
+          "multivalued": false,
+          "examples": [
+            "none",
+            "soupx",
+            "cellbender"
+          ],
+          "annotations": {
+            "annDataLocation": "obs",
+            "tier": "Tier 1",
+            "bioNetworks": [
+              "adipose",
+              "breast",
+              "development",
+              "eye",
+              "genetic-diversity",
+              "gut",
+              "heart",
+              "immune",
+              "kidney",
+              "liver",
+              "lung",
+              "musculoskeletal",
+              "nervous-system",
+              "oral-and-craniofacial",
+              "organoid",
+              "pancreas",
+              "reproduction",
+              "skin"
+            ]
+          },
+          "values": "none; soupx; cellbender; decontx; other; unknown"
         }
       ]
     },

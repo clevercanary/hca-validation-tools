@@ -46,28 +46,6 @@
           "rationale": "Affects which cells are filtered per dataset, and which reads (introns and exons or only exons) are counted as part of the reported transcriptome. This can convey batch effects."
         },
         {
-          "name": "ambient_count_correction",
-          "title": "Ambient Count Correction",
-          "description": "Software used to correct ambient RNA counts, or 'none'.",
-          "range": "string",
-          "required": true,
-          "multivalued": false,
-          "examples": [
-            "none",
-            "soupx",
-            "cellbender"
-          ],
-          "annotations": {
-            "annDataLocation": "obs",
-            "tier": "Tier 1",
-            "bioNetworks": [
-              "adipose",
-              "gut",
-              "musculoskeletal"
-            ]
-          }
-        },
-        {
           "name": "assay_ontology_term",
           "title": "Assay Ontology Term",
           "description": "Deprecated placeholder for assay ontology term.",
@@ -2074,6 +2052,44 @@
       "description": "A single cell derived from a sample",
       "name": "cell",
       "attributes": [
+        {
+          "name": "ambient_count_correction",
+          "title": "Ambient Count Correction",
+          "description": "One value per cell: whether ambient RNA correction was applied to the cell, and with which tool.\n`layers['desouped_counts']` is present if and only if any cell is `soupx`, `cellbender`, `decontx` or `other`.",
+          "range": "string",
+          "required": true,
+          "multivalued": false,
+          "examples": [
+            "none",
+            "soupx",
+            "cellbender"
+          ],
+          "annotations": {
+            "annDataLocation": "obs",
+            "tier": "Tier 1",
+            "bioNetworks": [
+              "adipose",
+              "breast",
+              "development",
+              "eye",
+              "genetic-diversity",
+              "gut",
+              "heart",
+              "immune",
+              "kidney",
+              "liver",
+              "lung",
+              "musculoskeletal",
+              "nervous-system",
+              "oral-and-craniofacial",
+              "organoid",
+              "pancreas",
+              "reproduction",
+              "skin"
+            ]
+          },
+          "values": "none; soupx; cellbender; decontx; other; unknown"
+        },
         {
           "name": "author_cell_type",
           "title": "Author Cell Type",

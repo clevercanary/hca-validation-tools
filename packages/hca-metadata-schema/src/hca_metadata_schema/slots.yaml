@@ -24,19 +24,6 @@ types:
     pattern: '^[^@\s]+@[^@\s]+\.[^@\s]+$'
 
 slots:
-  ambient_count_correction:
-    title: Ambient Count Correction
-    description: Software used to correct ambient RNA counts, or 'none'.
-    range: string
-    required: true
-    examples:
-      - value: "none"
-      - value: "soupx"
-      - value: "cellbender"
-    annotations:
-      annDataLocation: obs
-      tier: Tier 1
-
   doublet_detection:
     title: Doublet Detection
     description: Was doublet detection software used during CELLxGENE processing? If so, which software?

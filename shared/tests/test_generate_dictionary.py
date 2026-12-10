@@ -76,11 +76,10 @@ def _schemaview(tmp_path, classes):
     return SchemaView(str(path))
 
 
-# The four slots only bionetwork subclasses add, as the HCA Data Portal's tier-1.json scopes them.
+# The three slots only bionetwork subclasses add, as the HCA Data Portal's tier-1.json scopes them.
 @pytest.mark.parametrize(
     ("class_name", "attribute_name", "networks"),
     [
-        ("dataset", "ambient_count_correction", ["adipose", "gut", "musculoskeletal"]),
         ("dataset", "doublet_detection", ["adipose", "gut", "musculoskeletal"]),
         ("sample", "radial_tissue_term", ["gut"]),
         ("sample", "dissociation_protocol", ["adipose", "gut"]),
@@ -93,6 +92,20 @@ def test_bionetwork_slots_are_folded(request, dictionary, class_name, attribute_
     assert attribute["annotations"]["annDataLocation"] == "obs"
     assert attribute["annotations"]["tier"] == "Tier 1"
     assert attribute["required"] is True
+
+
+@pytest.mark.parametrize("dictionary", ["data_dictionary", "tier_1_dictionary"])
+def test_ambient_count_correction_is_a_required_cell_field_for_every_network(request, dictionary):
+    # #839: per cell, on Cell, so every network requires it, like a base slot such as reference_genome.
+    entries = request.getfixturevalue(dictionary)
+    attribute = _attribute(entries, "cell", "ambient_count_correction")
+    every_network = _attribute(entries, "dataset", "reference_genome")["annotations"]["bioNetworks"]
+    assert attribute["required"] is True
+    assert attribute["annotations"]["annDataLocation"] == "obs"
+    assert attribute["annotations"]["bioNetworks"] == every_network
+    assert attribute["values"] == "none; soupx; cellbender; decontx; other; unknown"
+    dataset = next(c for c in entries["classes"] if c["name"] == "dataset")
+    assert "ambient_count_correction" not in {a["name"] for a in dataset["attributes"]}
 
 
 @pytest.mark.parametrize("attribute_name", ["library_preparation_batch", "library_sequencing_run"])
@@ -754,7 +767,7 @@ _PORTAL_LAYOUT = {
     "dataset": [
         "study_pi", "batch_condition", "default_embedding", "sequencing_platform", "assay_ontology_term_id",
         "reference_genome", "alignment_software", "intron_inclusion", "sequenced_fragment", "gene_annotation_version",
-        "comments", "protocol_url", "title", "ambient_count_correction", "doublet_detection", "X_{suffix}",
+        "comments", "protocol_url", "title", "doublet_detection", "X_{suffix}",
     ],
     "donor": ["donor_id", "organism_ontology_term_id", "manner_of_death", "sex_ontology_term_id"],
     "sample": [
@@ -766,7 +779,7 @@ _PORTAL_LAYOUT = {
         "author_batch_notes",
     ],
     "library": ["library_id", "library_id_repository", "library_preparation_batch", "library_sequencing_run"],
-    "cell": ["author_cell_type", "cell_type_ontology_term_id"],
+    "cell": ["author_cell_type", "cell_type_ontology_term_id", "ambient_count_correction"],
     "feature": ["index of pandas.DataFrame", "feature_is_filtered"],
     "matrixLayers": ["X; raw.X"],
 }  # fmt: skip

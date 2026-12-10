@@ -41,7 +41,6 @@ classes:
       - comments
       - protocol_url
       - title
-      - ambient_count_correction
       - doublet_detection
       - x_suffix
   DonorSection:
@@ -99,6 +98,7 @@ classes:
     slots:
       - author_cell_type
       - cell_type_ontology_term_id
+      - ambient_count_correction
   FeatureSection:
     title: Feature
     slots:

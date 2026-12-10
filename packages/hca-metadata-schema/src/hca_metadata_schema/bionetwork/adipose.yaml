@@ -24,7 +24,6 @@ classes:
     annotations:
       bioNetwork: adipose
     slots:
-      - ambient_count_correction
       - doublet_detection
 
   AdiposeSample:

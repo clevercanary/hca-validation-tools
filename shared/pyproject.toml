@@ -24,7 +24,7 @@ dependencies = [
     "google-api-python-client>=2.171.0,<3",
     "urllib3>=2.5.0,<3",
     # The LinkML schema and its generated models (#350). shared always resolves it from the checkout
-    # (path source below), so this bound is informational; it spans 0.2 and 0.3 like hca-anndata-tools.
+    # (path source below), so this bound is informational; it spans 0.2 and 0.3.
     "hca-metadata-schema>=0.2,<0.4",
 ]
 

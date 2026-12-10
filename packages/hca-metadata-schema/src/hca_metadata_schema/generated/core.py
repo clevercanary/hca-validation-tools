@@ -266,6 +266,36 @@ class BioNetwork(str, Enum):
     skin = "skin"
 
 
+class AmbientCountCorrection(str, Enum):
+    """
+    Whether ambient RNA correction was applied to a cell, and with which tool.
+    """
+    none = "none"
+    """
+    No ambient RNA correction was applied.
+    """
+    soupx = "soupx"
+    """
+    Corrected with SoupX.
+    """
+    cellbender = "cellbender"
+    """
+    Corrected with CellBender remove-background.
+    """
+    decontx = "decontx"
+    """
+    Corrected with DecontX (celda).
+    """
+    other = "other"
+    """
+    Corrected, but the tool is not listed here or is not known.
+    """
+    unknown = "unknown"
+    """
+    Not known whether any correction was applied.
+    """
+
+
 
 class Dataset(ConfiguredBaseModel):
     """
@@ -425,11 +455,6 @@ class AdiposeDataset(Dataset):
     linkml_meta: ClassVar[LinkMLMeta] = LinkMLMeta({'annotations': {'bioNetwork': {'tag': 'bioNetwork', 'value': 'adipose'}},
          'from_schema': 'https://github.com/clevercanary/hca-validation-tools/schema/bionetwork/adipose'})
 
-    ambient_count_correction: str = Field(default=..., title="Ambient Count Correction", description="""Software used to correct ambient RNA counts, or 'none'.""", json_schema_extra = { "linkml_meta": {'alias': 'ambient_count_correction',
-         'annotations': {'annDataLocation': {'tag': 'annDataLocation', 'value': 'obs'},
-                         'tier': {'tag': 'tier', 'value': 'Tier 1'}},
-         'domain_of': ['AdiposeDataset', 'GutDataset', 'MusculoskeletalDataset'],
-         'examples': [{'value': 'none'}, {'value': 'soupx'}, {'value': 'cellbender'}]} })
     doublet_detection: str = Field(default=..., title="Doublet Detection", description="""Was doublet detection software used during CELLxGENE processing? If so, which software?""", json_schema_extra = { "linkml_meta": {'alias': 'doublet_detection',
          'annotations': {'annDataLocation': {'tag': 'annDataLocation', 'value': 'obs'},
                          'tier': {'tag': 'tier', 'value': 'Tier 1'}},
@@ -586,11 +611,6 @@ class GutDataset(Dataset):
     linkml_meta: ClassVar[LinkMLMeta] = LinkMLMeta({'annotations': {'bioNetwork': {'tag': 'bioNetwork', 'value': 'gut'}},
          'from_schema': 'https://github.com/clevercanary/hca-validation-tools/schema/bionetwork/gut'})
 
-    ambient_count_correction: str = Field(default=..., title="Ambient Count Correction", description="""Software used to correct ambient RNA counts, or 'none'.""", json_schema_extra = { "linkml_meta": {'alias': 'ambient_count_correction',
-         'annotations': {'annDataLocation': {'tag': 'annDataLocation', 'value': 'obs'},
-                         'tier': {'tag': 'tier', 'value': 'Tier 1'}},
-         'domain_of': ['AdiposeDataset', 'GutDataset', 'MusculoskeletalDataset'],
-         'examples': [{'value': 'none'}, {'value': 'soupx'}, {'value': 'cellbender'}]} })
     doublet_detection: str = Field(default=..., title="Doublet Detection", description="""Was doublet detection software used during CELLxGENE processing? If so, which software?""", json_schema_extra = { "linkml_meta": {'alias': 'doublet_detection',
          'annotations': {'annDataLocation': {'tag': 'annDataLocation', 'value': 'obs'},
                          'tier': {'tag': 'tier', 'value': 'Tier 1'}},
@@ -1658,11 +1678,6 @@ class MusculoskeletalDataset(Dataset):
                                         'value': 'musculoskeletal'}},
          'from_schema': 'https://github.com/clevercanary/hca-validation-tools/schema/bionetwork/musculoskeletal'})
 
-    ambient_count_correction: str = Field(default=..., title="Ambient Count Correction", description="""Software used to correct ambient RNA counts, or 'none'.""", json_schema_extra = { "linkml_meta": {'alias': 'ambient_count_correction',
-         'annotations': {'annDataLocation': {'tag': 'annDataLocation', 'value': 'obs'},
-                         'tier': {'tag': 'tier', 'value': 'Tier 1'}},
-         'domain_of': ['AdiposeDataset', 'GutDataset', 'MusculoskeletalDataset'],
-         'examples': [{'value': 'none'}, {'value': 'soupx'}, {'value': 'cellbender'}]} })
     doublet_detection: str = Field(default=..., title="Doublet Detection", description="""Was doublet detection software used during CELLxGENE processing? If so, which software?""", json_schema_extra = { "linkml_meta": {'alias': 'doublet_detection',
          'annotations': {'annDataLocation': {'tag': 'annDataLocation', 'value': 'obs'},
                          'tier': {'tag': 'tier', 'value': 'Tier 1'}},
@@ -1818,6 +1833,12 @@ class Cell(ConfiguredBaseModel):
     """
     linkml_meta: ClassVar[LinkMLMeta] = LinkMLMeta({'from_schema': 'https://github.com/clevercanary/hca-validation-tools/schema/cell'})
 
+    ambient_count_correction: AmbientCountCorrection = Field(default=..., title="Ambient Count Correction", description="""One value per cell: whether ambient RNA correction was applied to the cell, and with which tool.
+`layers['desouped_counts']` is present if and only if any cell is `soupx`, `cellbender`, `decontx` or `other`.""", json_schema_extra = { "linkml_meta": {'alias': 'ambient_count_correction',
+         'annotations': {'annDataLocation': {'tag': 'annDataLocation', 'value': 'obs'},
+                         'tier': {'tag': 'tier', 'value': 'Tier 1'}},
+         'domain_of': ['Cell'],
+         'examples': [{'value': 'none'}, {'value': 'soupx'}, {'value': 'cellbender'}]} })
     author_cell_type: Optional[str] = Field(default=None, title="Author Cell Type", description="""Encoding of author intuition of cellular annotation in the dataset.
 
 Use `author_cell_type` for original source datasets where `cell_type_ontology_term_id` is not available.""", json_schema_extra = { "linkml_meta": {'alias': 'author_cell_type',
