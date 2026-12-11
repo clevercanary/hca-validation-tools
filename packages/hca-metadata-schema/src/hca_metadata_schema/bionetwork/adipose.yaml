@@ -26,6 +26,16 @@ classes:
     slots:
       - ambient_count_correction
       - doublet_detection
+    slot_usage:
+      ambient_count_correction:
+        description: >-
+          Unused. Ambient RNA correction is recorded per cell, in the `ambient_count_correction` obs column on
+          `Cell`. Kept so existing entry sheets with this column still validate.
+        deprecated: Recorded per cell, in the `ambient_count_correction` obs column on `Cell`.
+        range: string
+        required: false
+        annotations:
+          annDataLocation: obs
 
   AdiposeSample:
     is_a: Sample

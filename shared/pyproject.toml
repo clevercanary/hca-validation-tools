@@ -24,8 +24,9 @@ dependencies = [
     "google-api-python-client>=2.171.0,<3",
     "urllib3>=2.5.0,<3",
     # The LinkML schema and its generated models (#350). shared always resolves it from the checkout
-    # (path source below), so this bound is informational; it spans 0.2 and 0.3 like hca-anndata-tools.
-    "hca-metadata-schema>=0.2,<0.4",
+    # (path source below), so this bound is informational. 0.4 is the floor: dictionary.yaml lists
+    # ambient_count_correction under Cell, where 0.4 moved it (#839).
+    "hca-metadata-schema>=0.4,<0.5",
 ]
 
 # Optional: only needed by the `h5ad_storage` module (HDF5 introspection).

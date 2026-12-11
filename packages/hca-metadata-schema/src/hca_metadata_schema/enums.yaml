@@ -144,3 +144,19 @@ enums:
       pancreas: {}
       reproduction: {}
       skin: {}
+
+  AmbientCountCorrection:
+    description: Whether ambient RNA correction was applied to a cell, and with which tool.
+    permissible_values:
+      "none":
+        description: No ambient RNA correction was applied.
+      soupx:
+        description: Corrected with SoupX.
+      cellbender:
+        description: Corrected with CellBender remove-background.
+      decontx:
+        description: Corrected with DecontX (celda).
+      other:
+        description: Corrected, but the tool is not listed here or is not known.
+      unknown:
+        description: Not known whether any correction was applied.

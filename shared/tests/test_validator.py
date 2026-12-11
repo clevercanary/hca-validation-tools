@@ -87,7 +87,6 @@ def test_validate_valid_or_invalid_by_model_dataset(voibm_dataset):
     gut_error_fields = {e["loc"][0] for e in gut_validation_error.errors()}
 
     # Check for specific validation errors
-    assert "ambient_count_correction" in gut_error_fields, "Should have an error for ambient_count_correction"
     assert "doublet_detection" in gut_error_fields, "Should have an error for doublet_detection"
 
 
@@ -153,3 +152,43 @@ def test_dataset_model_requires_title(valid_dataset, class_name):
     with pytest.raises(ValidationError) as excinfo:
         getattr(schema, class_name).model_validate(row)
     assert ("missing", ("title",)) in [(e["type"], e["loc"]) for e in excinfo.value.errors()]
+
+
+AMBIENT_COUNT_CORRECTIONS = ["none", "soupx", "cellbender", "decontx", "other", "unknown"]
+
+
+@pytest.mark.parametrize("value", AMBIENT_COUNT_CORRECTIONS)
+def test_cell_accepts_each_ambient_count_correction(value):
+    assert schema.Cell.model_validate({"ambient_count_correction": value}).ambient_count_correction == value
+
+
+@pytest.mark.parametrize("value", ["decontX", "soupX", "None", ""])
+def test_cell_rejects_ambient_count_correction_outside_the_vocabulary(value):
+    with pytest.raises(ValidationError) as excinfo:
+        schema.Cell.model_validate({"ambient_count_correction": value})
+    assert [(e["type"], e["loc"]) for e in excinfo.value.errors()] == [("enum", ("ambient_count_correction",))]
+
+
+def test_cell_requires_ambient_count_correction():
+    with pytest.raises(ValidationError) as excinfo:
+        schema.Cell.model_validate({})
+    assert [(e["type"], e["loc"]) for e in excinfo.value.errors()] == [("missing", ("ambient_count_correction",))]
+
+
+def test_base_dataset_has_no_ambient_count_correction():
+    # #839: it is per cell, on Cell, which has no network subclasses, so every network requires it in one place.
+    assert "ambient_count_correction" not in schema.Dataset.model_fields
+
+
+SHEETS_WITH_THE_OLD_COLUMN = ["AdiposeDataset", "GutDataset", "MusculoskeletalDataset"]
+
+
+@pytest.mark.parametrize("class_name", SHEETS_WITH_THE_OLD_COLUMN)
+@pytest.mark.parametrize("value", ["SoupX", None, "absent"])
+def test_old_dataset_sheet_column_still_passes(schemaview, valid_dataset, class_name, value):
+    # #839: these networks' sheets had the column; it is unused now, but a row with it, filled or blank, still passes.
+    row = {**valid_dataset, "doublet_detection": "none"}
+    if value != "absent":
+        row["ambient_count_correction"] = value
+    optional = get_entry_sheet_optional_slots(schemaview, class_name)
+    assert validate(row, class_name=class_name, entry_sheet_optional=optional) is None

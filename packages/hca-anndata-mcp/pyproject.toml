@@ -14,7 +14,9 @@ requires-python = ">=3.10,<4.0"
 # policy in CLAUDE.md, 0.x packages signal breaking changes with a minor
 # bump, so <1 would accept versions this package was never tested against.
 # hca-anndata-tools admits 0.7 because this package was updated for the
-# 0.7 breaking change (#619) in the same PR that made it; hca-schema-validator
+# 0.7 breaking change (#619) in the same PR that made it. It admits 0.8 because
+# that minor came only from the schema change (#839) sharing its commit; nothing
+# this package imports changed. hca-schema-validator
 # admits 0.16 for the same reason (#770: validate_schema passes the
 # object_kind that HCAValidator requires from 0.16).
 #
@@ -29,7 +31,7 @@ requires-python = ">=3.10,<4.0"
 dependencies = [
     "anyio>=4.5,<5",
     "fastmcp>=2,<3",
-    "hca-anndata-tools>=0.7.4,<0.8",
+    "hca-anndata-tools>=0.7.4,<0.9",
     "hca-schema-validator>=0.16,<0.17",
 ]
 

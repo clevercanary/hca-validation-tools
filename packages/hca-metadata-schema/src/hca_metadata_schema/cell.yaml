@@ -13,12 +13,14 @@ default_range: string
 
 imports:
   - linkml:types
+  - ./slots
 
 classes:
   Cell:
     description: >-
       A single cell derived from a sample
     slots:
+      - ambient_count_correction
       - author_cell_type
       - cell_type_ontology_term_id
 
