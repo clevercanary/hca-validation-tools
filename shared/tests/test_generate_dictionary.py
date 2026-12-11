@@ -798,6 +798,7 @@ def test_tier_1_matrix_layers_carry_the_hca_desouped_counts_rule(tier_1_dictiona
     assert desouped["annotations"]["annDataLocation"] == "layers"
     assert desouped["range"] == "oneOf(numpy.ndarray, scipy.sparse.csr_matrix)"
     assert "`ambient_count_correction`" in desouped["description"]
+    assert desouped["description"].endswith("Cells marked `none` or `unknown` hold their `raw.X` counts.")
     assert rows["X; raw.X"]["values"].startswith(
         "HCA: `AnnData.raw.X` holds the uncorrected counts, and `AnnData.X` is normalized from "
         "`layers['desouped_counts']` when that layer is present.\n\n"

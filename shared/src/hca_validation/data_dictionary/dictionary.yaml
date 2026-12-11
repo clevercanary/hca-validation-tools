@@ -199,7 +199,7 @@ slots:
   desouped_counts:
     alias: "layers['desouped_counts']"
     title: Desouped Counts
-    description: "The counts after ambient RNA correction. `ambient_count_correction` says which cells were corrected, and when this layer is present."
+    description: "The counts after ambient RNA correction. `ambient_count_correction` says which cells were corrected, and when this layer is present. Cells marked `none` or `unknown` hold their `raw.X` counts."
     required: false
     multivalued: false
     annotations:
