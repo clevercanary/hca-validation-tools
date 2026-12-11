@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.4.0](https://github.com/clevercanary/hca-validation-tools/compare/hca-metadata-schema-v0.3.2...hca-metadata-schema-v0.4.0) (2026-12-11)
+
+
+### ⚠ BREAKING CHANGES
+
+* **schema:** make `ambient_count_correction` a required `AmbientCountCorrection` enum on `Cell` ([#971](https://github.com/clevercanary/hca-validation-tools/issues/971))
+
+### Features
+
+* **schema:** encode the portal's 64 musculoskeletal and genetic-diversity Tier 2 fields in a Tier 2 LinkML schema, and generate the Tier 2 data dictionary ([#790](https://github.com/clevercanary/hca-validation-tools/issues/790)) ([#918](https://github.com/clevercanary/hca-validation-tools/issues/918)) ([a2278ed](https://github.com/clevercanary/hca-validation-tools/commit/a2278edd18ffcf1a894a6954aa776b033ac05e9a))
+* **schema:** make `ambient_count_correction` a required `AmbientCountCorrection` enum on `Cell` ([#971](https://github.com/clevercanary/hca-validation-tools/issues/971)) ([3163bd6](https://github.com/clevercanary/hca-validation-tools/commit/3163bd6128c5712d6284751dc693ad26c633ec22))
+* **shared:** add a `layers['desouped_counts']` row to the Tier 1 Matrix Layers section ([#973](https://github.com/clevercanary/hca-validation-tools/issues/973)) ([1c230a4](https://github.com/clevercanary/hca-validation-tools/commit/1c230a4292cd3b1a1b2902d4d338fac52d4bb15f))
+
 ## [0.3.2](https://github.com/clevercanary/hca-validation-tools/compare/hca-metadata-schema-v0.3.1...hca-metadata-schema-v0.3.2) (2026-11-18)
 
 
