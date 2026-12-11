@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.8.0](https://github.com/clevercanary/hca-validation-tools/compare/hca-anndata-tools-v0.7.4...hca-anndata-tools-v0.8.0) (2026-12-11)
+
+
+### ⚠ BREAKING CHANGES
+
+* **schema:** make `ambient_count_correction` a required `AmbientCountCorrection` enum on `Cell` ([#971](https://github.com/clevercanary/hca-validation-tools/issues/971))
+
+### Features
+
+* **schema:** make `ambient_count_correction` a required `AmbientCountCorrection` enum on `Cell` ([#971](https://github.com/clevercanary/hca-validation-tools/issues/971)) ([3163bd6](https://github.com/clevercanary/hca-validation-tools/commit/3163bd6128c5712d6284751dc693ad26c633ec22))
+
 ## [0.7.4](https://github.com/clevercanary/hca-validation-tools/compare/hca-anndata-tools-v0.7.3...hca-anndata-tools-v0.7.4) (2026-11-22)
 
 
