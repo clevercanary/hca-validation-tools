@@ -1217,5 +1217,25 @@ class TestIntegration:
         assert sheet_info.source_rows_start_index == 1
 
 
+def test_create_requests_session_retries_https_with_urllib3():
+    """The Sheets session mounts a urllib3 Retry on https:// with the backoff and status list it is configured with."""
+    from google.oauth2.credentials import Credentials
+    from urllib3.util.retry import Retry
+
+    from hca_validation.entry_sheet_validator.validate_sheet import create_requests_session
+
+    session = create_requests_session(Credentials(token="test-token"))
+    retry = session.get_adapter("https://sheets.googleapis.com/").max_retries
+
+    assert isinstance(retry, Retry)
+    assert retry.total == 4
+    assert set(retry.status_forcelist) == {429, 500, 502, 503, 504}
+    assert retry.backoff_factor == 10
+    assert retry.backoff_jitter == 5
+    assert retry.respect_retry_after_header is True
+    assert retry.is_retry("GET", 503, has_retry_after=False)
+    assert not retry.is_retry("GET", 404, has_retry_after=False)
+
+
 if __name__ == "__main__":
     pytest.main(["-v"])
