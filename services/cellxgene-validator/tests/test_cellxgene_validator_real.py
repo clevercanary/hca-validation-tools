@@ -26,10 +26,12 @@ from cellxgene_validator.main import run_validator
 FIXTURES = Path(__file__).parents[3] / "packages" / "hca-schema-validator" / "tests" / "fixtures" / "h5ads"
 VALID_H5AD = FIXTURES / "example_valid.h5ad"
 SEMVER_PARSE = "cellxgene_schema.schema.semver.Version.parse"
+# The wrapper's message for an exception out of validate, and cellxgene-schema's for one it catches itself
+UNEXPECTED_ERROR_PREFIXES = ("Encountered an unexpected error", "ERROR: Unexpected validation error")
 
 
 def unexpected_errors(result: dict) -> list[str]:
-    return [e for e in result["errors"] if e.startswith("Encountered an unexpected error")]
+    return [e for e in result["errors"] if e.startswith(UNEXPECTED_ERROR_PREFIXES)]
 
 
 def write_colors_h5ad(path: Path, colors: list[str]) -> Path:

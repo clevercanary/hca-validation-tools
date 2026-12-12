@@ -8,6 +8,8 @@ import pytest
 MAIN_SCRIPT = Path(__file__).parent.parent / "src" / "hca_schema_validator_service" / "main.py"
 
 COLORS_ERROR = "must be either all hex colors or all CSS4 named colors"
+# The wrapper's message for an exception out of the validator, and the validator's for one it catches itself
+UNEXPECTED_ERROR_PREFIXES = ("Encountered an unexpected error", "ERROR: Unexpected validation error")
 
 
 @pytest.mark.parametrize(
@@ -37,5 +39,5 @@ def test_main_subprocess_checks_uns_colors_against_css4(colors, rejected, tmp_pa
     )
     errors = json.loads(result.stdout)["errors"]
 
-    assert not [error for error in errors if "unexpected error" in error]
+    assert not [error for error in errors if error.startswith(UNEXPECTED_ERROR_PREFIXES)]
     assert any(COLORS_ERROR in error and "author_cluster_colors" in error for error in errors) is rejected
