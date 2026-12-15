@@ -15,14 +15,14 @@ default_range: string
 
 imports:
   - linkml:types
+  - ./enums
 
 slots:
   # The keys that join a Tier 2 record to its Tier 1 donor or sample, defined as Tier 1 defines them. Tier 2 imports
   # no Tier 1 slot, so a Tier 1 change never changes a Tier 2 class.
   donor_id:
     title: Donor ID
-    description: >-
-      This must be free-text that identifies a unique individual that data were derived from.
+    description: This must be free-text that identifies a unique individual that data were derived from.
     examples:
       - value: CR_donor_1
       - value: MM_donor_1
@@ -32,7 +32,10 @@ slots:
   sample_id:
     title: Sample ID
     description: >-
-      Identification number of the sample. This is the fundamental unit of sampling the tissue (the specimen taken from the subject), which can be the same as the 'subject_ID', but is often different if multiple samples are taken from the same subject. Note: this is NOT a unit of multiplexing of donor samples, which should be stored in "library".
+      Identification number of the sample. This is the fundamental unit of sampling the tissue (the specimen taken
+      from the subject), which can be the same as the 'subject_ID', but is often different if multiple samples
+      are taken from the same subject. Note: this is NOT a unit of multiplexing of donor samples, which should
+      be stored in "library".
     examples:
       - value: SC24
       - value: SC25
@@ -43,6 +46,7 @@ slots:
     title: Age Value
     description: Age of donor at the time of sample collection. Specify the age unit (week, month, year) in age_unit.
     range: integer
+    recommended: true
     examples:
       - value: '20'
       - value: '32'
@@ -54,7 +58,8 @@ slots:
   age_unit:
     title: Age Unit
     description: Age unit (week, month, year) for the age_value.
-    range: string
+    range: Tier2AgeUnit
+    recommended: true
     examples:
       - value: day
       - value: week
@@ -62,55 +67,57 @@ slots:
       - value: year
     comments:
       - Age can impact cellular and molecular phenotypes.
-    notes:
-      - day; week; month; year
     annotations:
       tier: Tier 2
   bmi:
     title: BMI
     description: Body mass index of the donor at the time of collection.
     range: decimal
+    recommended: true
     examples:
       - value: '36.4'
       - value: '19.2'
       - value: '27'
     comments:
       - >-
-        May serve as a covariate for analysis of human diversity. If height or weight is not provided but BMI is, fill
-        here.
+        May serve as a covariate for analysis of human diversity. If height or weight is not provided but BMI
+        is, fill here.
     annotations:
       tier: Tier 2
   height:
     title: Height
     description: Height of donor in cm at the time of collection.
-    range: integer
+    range: decimal
+    recommended: true
     examples:
       - value: '160'
       - value: '137'
       - value: '203'
     comments:
       - >-
-        Highly heritable (PMID: 36224396); together with weight can allow for computation of body-mass index, which may
-        serve as a covariate for analyses of human diversity.
+        Highly heritable (PMID: 36224396); together with weight can allow for computation of body-mass index,
+        which may serve as a covariate for analyses of human diversity.
     annotations:
       tier: Tier 2
   weight:
     title: Weight
     description: Weight of donor in kilograms at the time of collection.
-    range: integer
+    range: decimal
+    recommended: true
     examples:
       - value: '50'
       - value: '80'
     comments:
       - >-
-        Together with height can allow for computation of body-mass index, which may serve as a covariate for analyses
-        of human diversity.
+        Together with height can allow for computation of body-mass index, which may serve as a covariate for
+        analyses of human diversity.
     annotations:
       tier: Tier 2
   genderidentity_selfreported:
     title: Gender Identity Self-Reported
     description: Donor self-reported gender identity.
     range: string
+    recommended: true
     examples:
       - value: Female Gender
       - value: Male Gender
@@ -126,49 +133,52 @@ slots:
       - Gender identity information may be important for studies involving hormonal treatments, etc.
     annotations:
       tier: Tier 2
-  ethnicity_selfreported_freetext:
+  ethnicity_selfreported_free_text:
     title: Ethnicity Self-Reported Free Text
-    description: >-
-      Donor self-reported ethnicity (or ethnicities) in free-text; can include tribe, dialect group, etc. If race information
-      is submitted under this field, please ensure that the question(s) and response options posed to donors are included
-      in the next metadata category ("ethnicity_question_text"). Separate multiple entries with a comma.
+    description: Donor's self-reported ethnicity or ethnicities, in free text. Can include tribe, dialect group,
+      etc.
     range: string
+    multivalued: true
+    recommended: true
     comments:
       - >-
-        Self-reported ethnicity information can encompass language, religion, tribe, and cultural factors, beyond genetic
-        ancestry.
+        Self-reported ethnicity information can encompass language, religion, tribe, and cultural factors, beyond
+        genetic ancestry.
     annotations:
       tier: Tier 2
   ethnicity_question_text:
     title: Ethnicity Question Text
     description: >-
-      Question and response options posed to donors for collecting metadata on donor self-reported ethnicity and / or tribe
-      and / or dialect group and / or race etc.
+      Question and response options posed to donors for collecting metadata on donor self-reported ethnicity and
+      / or tribe and / or dialect group and / or race etc.
     range: string
+    recommended: true
     examples:
-      - value: '"What is your ethnicity?"'
-      - value: '"Are you Hispanic/Latino?"'
-      - value: Example from All of Us "Which categories describe you? Select all that apply. Note You may select more than
-          one group. American Indian or Alaska Native (for example, Aztec, Blackfeet Tribe, Mayan, Navajo Nation, Native
-          Village of Barrow (Utqiagvik) Inupiat Traditional Government, Nome Eskimo Community, etc.)* Asian (for example,
-          Asian Indian, Chinese, Filipino, Japanese, Korean, Vietnamese, etc.)* Black, African American, or African (for
-          example, African American, Ethiopian, Haitian, Jamaican, Nigerian, Somali, etc.)* Hispanic, Latino, or Spanish
-          (for example, Columbian, Cuban, Dominican, Mexican or Mexican American, Puerto Rican, Salvadoran, etc.)* Middle
-          Eastern or North African (for example, Algerian, Egyptian, Iranian, Lebanese, Moroccan, Syrian, etc.)* Native
-          Hawaiian or other Pacific Islander (for example, Chamorro, Fijian, Marshallese, Native Hawaiian, Tongan, etc.)*
-          White (for example, English, European, French, German, Irish, Italian, Polish, etc.)* None of these fully describe
-          me (optional free text answer) Prefer not to answer" not collected, not available
+      - value: What is your ethnicity?
+      - value: Are you Hispanic/Latino?
+      - value: >-
+          Which categories describe you? Select all that apply. Note You may select more than one group. American
+          Indian or Alaska Native (for example, Aztec, Blackfeet Tribe, Mayan, Navajo Nation, Native Village of
+          Barrow (Utqiagvik) Inupiat Traditional Government, Nome Eskimo Community, etc.)* Asian (for example,
+          Asian Indian, Chinese, Filipino, Japanese, Korean, Vietnamese, etc.)* Black, African American, or African
+          (for example, African American, Ethiopian, Haitian, Jamaican, Nigerian, Somali, etc.)* Hispanic, Latino,
+          or Spanish (for example, Columbian, Cuban, Dominican, Mexican or Mexican American, Puerto Rican, Salvadoran,
+          etc.)* Middle Eastern or North African (for example, Algerian, Egyptian, Iranian, Lebanese, Moroccan,
+          Syrian, etc.)* Native Hawaiian or other Pacific Islander (for example, Chamorro, Fijian, Marshallese,
+          Native Hawaiian, Tongan, etc.)* White (for example, English, European, French, German, Irish, Italian,
+          Polish, etc.)* None of these fully describe me (optional free text answer) Prefer not to answer
     comments:
       - >-
         Provides context on the method for collecting self-reported ethnicity, tribe, dialect group, or race information.
-        Self-reported ethnicity information can encompass language, religion, tribe, and cultural factors, beyond genetic
-        ancestry.
+        Self-reported ethnicity information can encompass language, religion, tribe, and cultural factors, beyond
+        genetic ancestry.
     annotations:
       tier: Tier 2
   language_donor_primary_language:
     title: Language Donor Primary Language
-    description: Primary language(s), spoken by donor. Can include dialects (for example, Hokkien).
+    description: Primary language(s) spoken by donor. Can include dialects.
     range: string
+    recommended: true
     examples:
       - value: Mandarin Chinese
       - value: Hokkien
@@ -179,21 +189,22 @@ slots:
       - value: Swahili
     comments:
       - >-
-        Primary language(s) may contain information relevant to ancestry, as well as a donor's environmental and cultural
-        context.
+        Primary language(s) may contain information relevant to ancestry, as well as a donor's environmental and
+        cultural context.
     annotations:
       tier: Tier 2
   geography_currentresidence_location_country_state:
     title: Geography Current Residence Location Country State
     description: Country and state of donor's current residence at time of sample collection.
     range: string
+    recommended: true
     examples:
       - value: Singapore
       - value: United Kingdom
       - value: Massachusetts USA
       - value: New South Wales Australia
-      - value: Bauchi State
-      - value: Nigeria
+      - value: Bauchi State Nigeria
+      - value: Nassau Bahamas
     comments:
       - Geographical diversity of donors, at a coarser level (country and state).
     annotations:
@@ -203,6 +214,7 @@ slots:
     description: >-
       Nearest city, town, or village to location of donor's current residence at time of sample collection.
     range: string
+    recommended: true
     examples:
       - value: Singapore
       - value: Cambridge
@@ -214,32 +226,40 @@ slots:
       tier: Tier 2
   occupation:
     title: Occupation
-    description: Specify the occupation of the donor.
+    description: Occupation of the donor.
     range: string
-    examples:
-      - value: Should be mapped to OccO Occupation Ontology OCCO:00000001
     notes:
-      - >-
-        [OCCO ontology](https://www.ebi.ac.uk/ols4/ontologies/occo/classes/http%253A%252F%252Fpurl.obolibrary.org%252Fobo%252FOCCO_00000001?lang=en)
+      - This must be an OCCO term.
+    recommended: true
     annotations:
       tier: Tier 2
-  comorbidities:
+  comorbidity_ontology_term_id:
     title: Comorbidities
-    description: >-
-      Indicate all comorbidities/ secondary diagnoses of the donor (primary diagnosis was asked in disease_ontology_term_id
-      field of tier 1 metadata). This must be a MONDO term. Separate multiple entries with a comma.
+    description: Diseases of the donor other than the primary disease recorded in Tier 1's disease_ontology_term_id.
     range: string
+    notes:
+      - This must be a MONDO term.
+    multivalued: true
+    recommended: true
     examples:
       - value: MONDO:0005044
+      - value: MONDO:0004995
       - value: MONDO:0005148
-    notes:
-      - '[MONDO ontology](https://www.ebi.ac.uk/ols4/ontologies/mondo)'
+      - value: MONDO:0005087
+      - value: MONDO:0004992
+      - value: MONDO:0007179
+      - value: MONDO:0005109
+      - value: MONDO:0005300
+      - value: MONDO:0005240
+      - value: MONDO:0005076
+      - value: MONDO:0005129
     annotations:
       tier: Tier 2
   genotype:
     title: Genotype
-    description: Genotype of the biomaterial.
+    description: Known genotype of the donor.
     range: string
+    recommended: true
     examples:
       - value: DRB1 0401 protective allele
       - value: HLA-B*3901 allele
@@ -247,64 +267,84 @@ slots:
       tier: Tier 2
   medication:
     title: Medication
-    description: >-
-      List of prescription medication consumed by the donor at time of sample collection. Should be an NCIT ontology term
+    description: Prescription medication the donor was taking at the time of sample collection.
     range: string
+    notes:
+      - This must be an NCIT term.
+    multivalued: true
+    recommended: true
     examples:
-      - value: atorvastatin
-      - value: brevicon
-      - value: chlorthalidone
+      - value: NCIT:C61527
+      - value: NCIT:C29035
+      - value: NCIT:C47449
     comments:
       - Medication consumption may be a covariate / exclusion criterion in analyses of human diversity.
-    notes:
-      - >-
-        [NCIT ontology term](https://www.ebi.ac.uk/ols4/ontologies/ncit/classes/http%253A%252F%252Fpurl.obolibrary.org%252Fobo%252FNCIT_C1908?lang=en)
     annotations:
       tier: Tier 2
   diet_meat_consumption:
     title: Diet Meat Consumption
     description: >-
-      Dietary patterns of donor – meat (chicken, seafood, fish, pork, lamb, beef, etc.) consumption versus meat-free diet
-      – at time of sample collection. Fill yes if donor consumes meat or no if donor does not consumes meat.
-    range: string
+      Dietary patterns of donor – meat (chicken, seafood, fish, pork, lamb, beef, etc.) consumption versus meat-free
+      diet – at time of sample collection. Fill yes if donor consumes meat or no if donor does not consumes meat.
+    range: Tier2DietMeatConsumption
+    recommended: true
     examples:
       - value: 'yes'
       - value: 'no'
     comments:
       - Diet can impact cellular and molecular phenotypes.
-    notes:
-      - yes; no
     annotations:
       tier: Tier 2
-  medical_test_results:
+  medical_test_result:
     title: Medical Test Results
     description: Results from medical tests performed on the individual.
     range: string
+    multivalued: true
+    recommended: true
     examples:
+      - value: high CRP
+      - value: high blood pressure
+      - value: low TSH
       - value: lipid panel shows normal level of LDL (124 mg/dL)
       - value: 'HIV, HBV, HCV: Negative'
     annotations:
       tier: Tier 2
   treatments:
     title: Treatments
-    description: Treatments the individual has undergone prior to biomaterial collection.
+    description: Treatments the donor was undergoing at the time of biomaterial collection.
     range: string
+    multivalued: true
     examples:
-      - value: Patient treated with antibiotics for a urinary tract infection
-      - value: Patient treated with chemotherapy (Epirubicin, cisplatin, capecitabine) to treat stomach cancer
+      - value: hormone replacement therapy
+      - value: gender affirming hormone therapy
     annotations:
       tier: Tier 2
   previous_surgery:
     title: Previous Surgery
     description: Specify the type of previous surgery the individual has undergone prior to biomaterial collection.
     range: string
+    multivalued: true
+    recommended: true
+    examples:
+      - value: Abdominal surgery
+      - value: bariatric
+      - value: upper GI surgery
+      - value: gut resection
+      - value: colostomy
+      - value: gastric bypass
+      - value: cataract surgery
+      - value: LASIK
+      - value: refractive lenticule extraction
     annotations:
       tier: Tier 2
   previous_surgery_relative_time_point:
     title: Previous Surgery Relative Time Point
     description: >-
-      Indicate the time interval between the surgery and the sample collection in Previous surgery Relative Time Unit
+      Indicate the time interval between the surgery and the sample collection in Previous surgery Relative Time
+      Unit
     range: integer
+    multivalued: true
+    recommended: true
     examples:
       - value: '4'
       - value: '37'
@@ -314,20 +354,21 @@ slots:
   previous_surgery_relative_time_unit:
     title: Previous Surgery Relative Time Unit
     description: Indicate the Time units of the time interval between the surgery and the sample collection.
-    range: string
+    range: Tier2PreviousSurgeryRelativeTimeUnit
+    multivalued: true
+    recommended: true
     examples:
       - value: day
       - value: week
       - value: month
       - value: year
-    notes:
-      - day; week; month; year
     annotations:
       tier: Tier 2
   history_of_injury_type:
     title: History of Injury Type
     description: Specify the type of injury the individual underwent in the area of the collected biomaterial.
     range: string
+    recommended: true
     examples:
       - value: ankle injury
       - value: burn
@@ -337,8 +378,10 @@ slots:
   history_of_injury_type_relative_time_point:
     title: History of Injury Type Relative Time Point
     description: >-
-      Indicate the time interval between the injury and the sample collection in History of injury relative time unit.
+      Indicate the time interval between the injury and the sample collection in History of injury relative time
+      unit.
     range: integer
+    recommended: true
     examples:
       - value: '4'
       - value: '37'
@@ -348,44 +391,42 @@ slots:
   history_of_injury_type_relative_time_unit:
     title: History of Injury Type Relative Time Unit
     description: Indicate the Time units of the time interval between the injury and the sample collection.
-    range: string
+    range: Tier2HistoryOfInjuryTypeRelativeTimeUnit
+    recommended: true
     examples:
       - value: day
       - value: week
       - value: month
       - value: year
-    notes:
-      - day; week; month; year
     annotations:
       tier: Tier 2
   alcohol_status:
     title: Alcohol Status
-    description: Does the donor have drink/ drank/ never drank alcohol?
-    range: string
+    description: Whether the donor currently drinks, formerly drank or has never drunk alcohol.
+    range: Tier2AlcoholStatus
+    recommended: true
     examples:
       - value: active
       - value: former
       - value: never
-    notes:
-      - active; former; never
     annotations:
       tier: Tier 2
   alcohol_type:
     title: Alcohol Type
     description: Types of alcoholic beverages consumed.
-    range: string
+    range: Tier2AlcoholType
+    recommended: true
     examples:
       - value: beer
       - value: liquor
       - value: wine
-    notes:
-      - beer; liquor; wine
     annotations:
       tier: Tier 2
   alcohol_usage_duration:
     title: Alcohol Usage Duration
-    description: Frequency of alcohol intake per week.
+    description: Duration of donor's alcohol consumption in years.
     range: integer
+    recommended: true
     examples:
       - value: '3'
       - value: '14'
@@ -394,8 +435,9 @@ slots:
       tier: Tier 2
   alcohol_units:
     title: Alcohol Units
-    description: Alcohol consumption of donor in alcohol units per week (strength (ABV) x volume (ml) ÷ 1,000).
+    description: Alcohol consumption of donor in alcohol units per week (strength (ABV) x volume (mL) ÷ 1,000).
     range: decimal
+    recommended: true
     examples:
       - value: '0.4'
       - value: '7'
@@ -404,23 +446,24 @@ slots:
       tier: Tier 2
   smoking_status:
     title: Smoking Status
-    description: If the donor smokes/smoked or not.
-    range: string
+    description: Whether the donor currently smokes, formerly smoked or has never smoked.
+    range: Tier2SmokingStatus
+    recommended: true
     examples:
       - value: active
       - value: former
       - value: never
     comments:
       - >-
-        Smoking may impact cellular and molecular phenotypes, and can serve as a covariate for human diversity analyses.
-    notes:
-      - active; former; never
+        Smoking may impact cellular and molecular phenotypes, and can serve as a covariate for human diversity
+        analyses.
     annotations:
       tier: Tier 2
   years_since_smoking_cessation:
     title: Years Since Smoking Cessation
     description: If smoking status is "former", specify the number of years since smoking cessation, if available.
     range: integer
+    recommended: true
     examples:
       - value: '1'
       - value: '4'
@@ -432,6 +475,7 @@ slots:
     description: >-
       Estimated number of packs (20 cigarettes) smoked per day multiplied by the number of years subject was smoking.
     range: decimal
+    recommended: true
     examples:
       - value: '4.55'
       - value: '12'
@@ -441,52 +485,58 @@ slots:
   nutritional_state:
     title: Nutritional State
     description: Nutritional state of individual at time of biomaterial collection.
-    range: string
+    range: Tier2NutritionalState
+    recommended: true
     examples:
       - value: normal
       - value: fasting
+      - value: feeding tube
       - value: feeding tube removed
-    notes:
-      - normal; fasting; feeding tube removed
     annotations:
       tier: Tier 2
-  physical_activity_physical_exposure:
+  physical_activity:
     title: Physical Activity / Physical Exposure
-    description: Indicate the habitual level of physical activity and regular physical activities
+    description: The habitual level of physical activity and regular physical activities
     range: string
+    recommended: true
     examples:
-      - value: active -  football, tennis
+      - value: active - football, tennis
       - value: sedentary
     annotations:
       tier: Tier 2
   handedness:
     title: Handedness
     description: Dominant hand of the donor
-    range: string
+    range: Tier2Handedness
+    recommended: true
     examples:
       - value: left
       - value: right
       - value: ambidextrous
       - value: unknown
-    notes:
-      - left; right; ambidextrous; unknown
     annotations:
       tier: Tier 2
   microanatomical_region:
     title: Microanatomical Region
-    description: Where in relation to other anatomical landmarks was the tissue collected from?
+    description: Where the tissue was collected from, relative to other anatomical landmarks.
     range: string
+    recommended: true
     examples:
-      - value: myotendinous junction, trabecular, enthesis
+      - value: myotendinous junction
+      - value: trabecular
+      - value: enthesis
     annotations:
       tier: Tier 2
   geography_collectionsite_latitude_longitude:
     title: Geography Collectionsite Latitude Longitude
     description: Latitude and longitude GPS coordinates of collection site in decimal degrees.
     range: string
+    notes:
+      - Latitude and longitude in decimal degrees, separated by a comma, or "not_shareable".
+    recommended: true
     examples:
-      - value: 1.3, 103.8
-      - value: not_sharable
+      - value: 1.3,103.8
+      - value: not_shareable
     comments:
       - >-
         Contains information relevant for geographical diversity of donors; possible proxy for environmental exposures.
@@ -501,6 +551,7 @@ slots:
       - value: '20'
       - value: '37'
       - value: '45'
+      - value: '65'
     comments:
       - Indication of duration of environmental exposure relating to current residence.
     annotations:
@@ -508,15 +559,13 @@ slots:
   geography_currentresidence_urbanrural:
     title: Geography Currentresidence Urban Rural
     description: Urban, suburban, or rural descriptor of current residence.
-    range: string
+    range: Tier2GeographyCurrentresidenceUrbanrural
     examples:
       - value: urban
       - value: suburban
       - value: rural
     comments:
       - Contains information on environmental exposure relating to current residence
-    notes:
-      - urban; suburban; rural
     annotations:
       tier: Tier 2
   geography_placeofbirth_location_country_state:
@@ -528,8 +577,7 @@ slots:
       - value: United Kingdom
       - value: Massachusetts USA
       - value: New South Wales Australia
-      - value: Bauchi State
-      - value: Nigeria
+      - value: Bauchi State Nigeria
     comments:
       - Geographical diversity of donors, at a coarser level (country and state).
     annotations:
@@ -555,6 +603,7 @@ slots:
       - value: '20'
       - value: '37'
       - value: '45'
+      - value: '65'
     comments:
       - Indication of duration of environmental exposure relating to place of birth.
     annotations:
@@ -562,23 +611,22 @@ slots:
   geography_placeofbirth_urbanrural:
     title: Geography Place of Birth Urban Rural
     description: Urban, suburban, or rural descriptor of place of birth.
-    range: string
+    range: Tier2GeographyPlaceofbirthUrbanrural
     examples:
       - value: urban
       - value: suburban
       - value: rural
     comments:
       - Contains information on environmental exposure relating to place of birth
-    notes:
-      - urban; suburban; rural
     annotations:
       tier: Tier 2
-  ethnicity_parents_selfreported_freetext:
+  ethnicity_parents_selfreported_free_text:
     title: Ethnicity Parents Self-Reported Freetext
     description: >-
-      Donor's parents' self-reported ethnicity (or ethnicities) in free-text; can include tribe, dialect group, etc. Separate
-      multiple entries with a comma.
+      Donor's parents' self-reported ethnicity or ethnicities, in free text. Can include tribe, dialect group,
+      etc.
     range: string
+    multivalued: true
     examples:
       - value: Singaporean Chinese
       - value: Singaporean Malay
@@ -595,15 +643,13 @@ slots:
       - value: Kalinago
     comments:
       - >-
-        Self-reported ethnicity information can encompass language, religion, tribe, and cultural factors, beyond genetic
-        ancestry.
+        Self-reported ethnicity information can encompass language, religion, tribe, and cultural factors, beyond
+        genetic ancestry.
     annotations:
       tier: Tier 2
   language_mother_father_tongue:
     title: Language Mother Father Tongue
-    description: >-
-      Ancestral language(s), spoken by parents ("mother tongue" and / or "father tongue") and / or grandparents. Can include
-      dialects (for example, Hokkien).
+    description: Ancestral language(s) spoken by parents and/or grandparents. Can include dialects.
     range: string
     examples:
       - value: Mandarin Chinese
@@ -617,22 +663,22 @@ slots:
       - Mother and father tongues may contain information relevant to ancestry.
     annotations:
       tier: Tier 2
-  menarche_age:
+  age_at_menarche:
     title: Menarche Age
     description: Age at menarche, rounded to nearest whole number.
     range: integer
     examples:
-      - value: '13'
       - value: '12'
+      - value: '13'
       - value: '16'
     comments:
       - Age at menarche may be a covariate in analyses of human diversity.
     annotations:
       tier: Tier 2
-  reproductive_menopause:
+  menopausal_status:
     title: Reproductive Menopause
     description: Menopausal status of donor at time of sample collection.
-    range: string
+    range: Tier2MenopausalStatus
     examples:
       - value: pre-menopausal
       - value: peri-menopausal
@@ -641,11 +687,9 @@ slots:
       - value: not applicable
     comments:
       - Menopausal status may be a covariate in analyses of human diversity.
-    notes:
-      - pre-menopausal; peri-menopausal; post-menopausal; post-menopausal (induced); not applicable
     annotations:
       tier: Tier 2
-  reproductive_number_children:
+  parity:
     title: Reproductive Number Children
     description: >-
       Number of children (full-term pregnancies) the donor has given birth to at time of sample collection.
@@ -658,11 +702,12 @@ slots:
       - Number of children (full-term pregnancies) may be a covariate in analyses of human diversity.
     annotations:
       tier: Tier 2
-  reproductive_number_pregnancies:
+  gravidity:
     title: Reproductive Number Pregnancies
     description: Number of pregnancies the donor has had at time of sample collection.
     range: integer
     examples:
+      - value: '0'
       - value: '2'
       - value: '3'
       - value: '5'
@@ -670,21 +715,3492 @@ slots:
       - Number of pregnancies may be a covariate in analyses of human diversity.
     annotations:
       tier: Tier 2
+  age_at_first_pregnancy:
+    title: Age at first pregnancy
+    description: Age of donor at the time of first pregnancy
+    range: integer
+    recommended: true
+    examples:
+      - value: '17'
+      - value: '26'
+      - value: '38'
+    annotations:
+      tier: Tier 2
+  age_at_menopause:
+    title: Age at menopause
+    description: >-
+      Age of donor in years at onset of menopause (12 consecutive months of amenorrhea). For surgical menopause,
+      record age at surgery.
+    range: integer
+    examples:
+      - value: '48'
+      - value: '52'
+      - value: '55'
+    annotations:
+      tier: Tier 2
+  age_at_pft:
+    title: Age at pft
+    description: >-
+      Indicate the age of the subject at the time point of pulmonary function parameter assessment in years, if
+      known.
+    range: integer
+    recommended: true
+    examples:
+      - value: '45'
+      - value: '77'
+      - value: '32'
+    annotations:
+      tier: Tier 2
+  ancestry_genetic:
+    title: Genetic ancestry
+    description: >-
+      A quantitative measure of genetic ancestry. For instance Establish common coordinates across all studies,
+      based on a reference comprising the 1000 Genomes Project and Human Genome Diversity Project datasets. Project
+      donor data (genotype data, single-cell genomics data) against reference datasets. Report coordinates in
+      principal component analysis (PCA) space relative to reference datasets.
+    range: string
+    multivalued: true
+    examples:
+      - value: 'PCA1: 0.1234 || PCA2: -0.5678'
+      - value: 'AMERICA: -0.1234 || CENTRAL_SOUTH_ASIA: 0.0505'
+    annotations:
+      tier: Tier 2
+  ancestry_genetic_datatype:
+    title: Genetic ancestry datatype
+    description: >-
+      Data type (genotyping array, whole-genome sequence, single-cell genomics data) used for inference of genetic
+      ancestry.
+    range: string
+    examples:
+      - value: singlecellFASTQ
+      - value: IlluminaGSAv3
+      - value: WGS
+    annotations:
+      tier: Tier 2
+  ancestry_genetic_pipeline:
+    title: Genetic ancestry pipeline
+    description: Pipeline name used for inference of genetic ancestry.
+    range: string
+    examples:
+      - value: scadmix
+      - value: scAI-SNP
+    annotations:
+      tier: Tier 2
+  antral_follicle_count:
+    title: Ultrasound - antral follicle count
+    description: Antral follicle count measured with vaginal ultrasound
+    range: integer
+    examples:
+      - value: '3'
+      - value: '8'
+    annotations:
+      tier: Tier 2
+  blood_type:
+    title: Blood type
+    description: Blood type according to group systems ABO and Rh
+    range: Tier2BloodType
+    examples:
+      - value: A+
+    annotations:
+      tier: Tier 2
+  bloodtest_alt:
+    title: Blood test - Alanine aminotransferase
+    description: Alanine aminotransferase (ALT) in the last blood test of the donor before collection.
+    range: decimal
+    examples:
+      - value: '25'
+      - value: '30'
+      - value: '20'
+    annotations:
+      tier: Tier 2
+  bloodtest_alt_unit:
+    title: Blood test - Alanine aminotransferase unit
+    description: Alanine aminotransferase (ALT) unit used in the last blood test of the donor before collection.
+    range: string
+    examples:
+      - value: U/L
+    annotations:
+      tier: Tier 2
+  bloodtest_ana_ab_presence:
+    title: ANA
+    description: Antinuclear (ANA) antibodies presence in the serum at the time of sample collection.
+    range: Tier2BloodtestAnaAbPresence
+    recommended: true
+    examples:
+      - value: 'yes'
+      - value: 'no'
+    annotations:
+      tier: Tier 2
+  bloodtest_anca_ab_presence:
+    title: ANCA
+    description: >-
+      Anti-neutrophil cytoplasmic (ANCA) antibodies presence in the serum at the time of sample collection.
+    range: Tier2BloodtestAncaAbPresence
+    recommended: true
+    examples:
+      - value: 'yes'
+      - value: 'no'
+    annotations:
+      tier: Tier 2
+  bloodtest_androstenedione:
+    title: Androstenedione
+    description: Androstenedione in the last blood test of the donor before collection.
+    range: decimal
+    recommended: true
+    examples:
+      - value: '0.7'
+      - value: '3.4'
+      - value: '2.41'
+    annotations:
+      tier: Tier 2
+  bloodtest_androstenedione_unit:
+    title: Androstenedione unit
+    description: Androstenedione unit.
+    range: string
+    recommended: true
+    examples:
+      - value: ng/dL
+      - value: nmol/L
+    annotations:
+      tier: Tier 2
+  bloodtest_ast:
+    title: Blood test - Aspartate aminotransferase
+    description: Aspartate aminotransferase (AST) in the last blood test of the donor before collection.
+    range: decimal
+    annotations:
+      tier: Tier 2
+  bloodtest_ast_unit:
+    title: Blood test - Aspartate aminotransferase unit
+    description: Aspartate aminotransferase (AST) unit used in the last blood test of the donor before collection.
+    range: string
+    annotations:
+      tier: Tier 2
+  bloodtest_bicarbonate:
+    title: Bicarbonate
+    description: Serum bicarbonate (HCO3-) at the time of sample collection.
+    range: decimal
+    recommended: true
+    examples:
+      - value: '22'
+      - value: '26'
+    annotations:
+      tier: Tier 2
+  bloodtest_bicarbonate_unit:
+    title: Bicarbonate unit
+    description: Serum bicarbonate (HCO3-) unit
+    range: string
+    recommended: true
+    examples:
+      - value: mmol/L
+    annotations:
+      tier: Tier 2
+  bloodtest_bnp:
+    title: Blood test - Brain natriuretic peptide
+    description: B-natriuretic peptide (BNP) in the last blood test of the donor before collection.
+    range: decimal
+    examples:
+      - value: '30'
+      - value: '40'
+      - value: '35'
+    annotations:
+      tier: Tier 2
+  bloodtest_bnp_unit:
+    title: Blood test - Brain natriuretic peptide unit
+    description: B-natriuretic peptide (BNP) unit used in the last blood test of the donor before collection.
+    range: string
+    examples:
+      - value: pg/mL
+    annotations:
+      tier: Tier 2
+  bloodtest_c_peptide:
+    title: C-Peptide
+    description: >-
+      The concentration of C-Peptide in the blood in ng/mL, a marker used to assess insulin production and pancreatic function
+    range: decimal
+    examples:
+      - value: '1.8'
+    annotations:
+      tier: Tier 2
+  bloodtest_cortisol:
+    title: Blood test - Cortisol
+    description: Cortisol levels in the last blood test of donor
+    range: decimal
+    annotations:
+      tier: Tier 2
+  bloodtest_creatinine:
+    title: Blood test - Creatinine
+    description: Creatinine in the last blood test of the donor before collection.
+    range: decimal
+    examples:
+      - value: '80'
+      - value: '85'
+      - value: '78'
+    annotations:
+      tier: Tier 2
+  bloodtest_creatinine_unit:
+    title: Blood test - Creatinine unit
+    description: Creatinine unit used in the last blood test of the donor before collection.
+    range: string
+    examples:
+      - value: µmol/L
+      - value: mg/dL
+    annotations:
+      tier: Tier 2
+  bloodtest_dhea:
+    title: DHEA
+    description: Dehydroepiandrosterone (DHEA) in the last blood test of the donor before collection.
+    range: decimal
+    recommended: true
+    examples:
+      - value: '240'
+      - value: '3500'
+      - value: '1500'
+    annotations:
+      tier: Tier 2
+  bloodtest_dhea_unit:
+    title: DHEA unit
+    description: DHEA unit.
+    range: string
+    recommended: true
+    examples:
+      - value: ng/dL
+      - value: nmol/L
+    annotations:
+      tier: Tier 2
+  bloodtest_dht:
+    title: Blood test - DHT
+    description: Dihydrotestosterone levels in the last blood test of donor
+    range: decimal
+    annotations:
+      tier: Tier 2
+  bloodtest_estradiol:
+    title: Serum estradiol (E2)
+    description: >-
+      Serum estradiol level (pg/mL) from most recent blood test prior to tissue collection. Primary proliferative
+      signal for luminal breast epithelium.
+    range: decimal
+    examples:
+      - value: '20'
+      - value: '150'
+      - value: '400'
+    annotations:
+      tier: Tier 2
+  bloodtest_estrogen:
+    title: Blood test - Estrogen
+    description: Estrogen in the last blood test of the donor before collection.
+    range: decimal
+    recommended: true
+    examples:
+      - value: '10'
+      - value: '150'
+      - value: '120'
+    annotations:
+      tier: Tier 2
+  bloodtest_estrogen_unit:
+    title: Estrogen unit
+    description: Estrogen unit.
+    range: string
+    recommended: true
+    examples:
+      - value: pg/mL
+      - value: pmol/L
+    annotations:
+      tier: Tier 2
+  bloodtest_fasting_glucose:
+    title: Fasting glucose
+    description: >-
+      Fasting glucose levels from the donor's last blood test after at least 8 hours of fasting, prior to the
+      biopsy collection.
+    range: decimal
+    recommended: true
+    examples:
+      - value: '70'
+      - value: '125'
+      - value: '90.2'
+    annotations:
+      tier: Tier 2
+  bloodtest_fasting_glucose_unit:
+    title: Fasting glucose unit
+    description: Fasting glucose unit.
+    range: string
+    recommended: true
+    examples:
+      - value: mg/dL
+      - value: mmol/L
+    annotations:
+      tier: Tier 2
+  bloodtest_fasting_insulin:
+    title: Fasting insulin
+    description: >-
+      Fasting insulin levels from the donor's last blood test after at least 8 hours of fasting, prior to the
+      biopsy collection.
+    range: decimal
+    recommended: true
+    examples:
+      - value: '2'
+      - value: '20'
+      - value: '14'
+    annotations:
+      tier: Tier 2
+  bloodtest_fasting_insulin_unit:
+    title: Fasting insulin unit
+    description: Fasting insulin unit.
+    range: string
+    recommended: true
+    examples:
+      - value: µU/mL
+      - value: pmol/L
+    annotations:
+      tier: Tier 2
+  bloodtest_free_fatty_acid:
+    title: FFA
+    description: Free Fatty Acid (FFA) in the last blood test of the donor before collection.
+    range: decimal
+    recommended: true
+    examples:
+      - value: '0.1'
+      - value: '0.6'
+      - value: '0.24'
+    annotations:
+      tier: Tier 2
+  bloodtest_free_fatty_acid_unit:
+    title: FFA unit
+    description: Free Fatty Acid (FFA) unit.
+    range: string
+    recommended: true
+    examples:
+      - value: mmol/L
+    annotations:
+      tier: Tier 2
+  bloodtest_fsh:
+    title: Serum FSH
+    description: Serum follicle-stimulating hormone level.
+    range: decimal
+    examples:
+      - value: '5'
+      - value: '40'
+      - value: '80'
+    annotations:
+      tier: Tier 2
+  bloodtest_ft4:
+    title: Blood test - Free thyroxine
+    description: Free thyroxine (T4) in the last blood test of the donor before collection.
+    range: decimal
+    examples:
+      - value: '15'
+      - value: '16'
+      - value: '14'
+    annotations:
+      tier: Tier 2
+  bloodtest_ft4_unit:
+    title: Blood test - Free thyroxine unit
+    description: Free thyroxine (T4) unit used in the last blood test of the donor before collection.
+    range: string
+    examples:
+      - value: pmol/L
+    annotations:
+      tier: Tier 2
+  bloodtest_gad:
+    title: GAD antibody
+    description: GAD autoantibody (GADA) value (unit/mL) in the last blood test of the donor before collection.
+    range: decimal
+    examples:
+      - value: '5'
+      - value: '6.5'
+      - value: '7'
+    annotations:
+      tier: Tier 2
+  bloodtest_gbm_ab_presence:
+    title: anti-GBM
+    description: >-
+      Anti-Glomerular Basement Membrane (anti-GBM) antibodies presence in the serum at the time of sample collection.
+    range: Tier2BloodtestGbmAbPresence
+    recommended: true
+    examples:
+      - value: 'yes'
+      - value: 'no'
+    annotations:
+      tier: Tier 2
+  bloodtest_hba1c:
+    title: Blood test - HbA1c
+    description: >-
+      Concentration of glycated hemoglobin (HbA1c) from the donor's last blood test prior to biopsy collection.
+    range: decimal
+    examples:
+      - value: '42'
+      - value: '58'
+      - value: '53.3'
+      - value: '5.5'
+      - value: '5.8'
+      - value: '6.0'
+    annotations:
+      tier: Tier 2
+  bloodtest_hba1c_unit:
+    title: Blood test - HbA1c unit
+    description: Hemoglobin A1c (HbA1c) unit from the donor's last blood test prior to biopsy collection.
+    range: string
+    examples:
+      - value: mmol/mol
+      - value: '%'
+    annotations:
+      tier: Tier 2
+  bloodtest_hdl:
+    title: Blood test - HDL
+    description: High-density lipoprotein cholesterol (HDL) in the last blood test of the donor before collection.
+    range: decimal
+    examples:
+      - value: '40'
+      - value: '60'
+      - value: '92'
+      - value: '1.2'
+      - value: '1.4'
+      - value: '1.6'
+    annotations:
+      tier: Tier 2
+  bloodtest_hdl_unit:
+    title: Blood test - HDL unit
+    description: >-
+      High-density lipoprotein cholesterol unit used in the last blood test of the donor before collection.
+    range: string
+    examples:
+      - value: mg/dL
+      - value: mmol/L
+    annotations:
+      tier: Tier 2
+  bloodtest_hematocrit:
+    title: Hematocrit
+    description: >-
+      Percentage of red blood cells in whole blood from the donor's last blood test prior to biopsy collection.
+    range: decimal
+    examples:
+      - value: '36'
+      - value: '54'
+      - value: '45'
+    annotations:
+      tier: Tier 2
+  bloodtest_hematocrit_unit:
+    title: Blood test - Hematocrit unit
+    description: Hematocrit unit from the donor's last blood test prior to biopsy collection.
+    range: string
+    examples:
+      - value: '%'
+      - value: L/L
+    annotations:
+      tier: Tier 2
+  bloodtest_hemoglobin:
+    title: Hemoglobin
+    description: >-
+      Concentration of hemoglobin in whole blood from the donor's last blood test prior to biopsy collection.
+    range: decimal
+    examples:
+      - value: '12'
+      - value: '17.5'
+      - value: '14.2'
+    annotations:
+      tier: Tier 2
+  bloodtest_hemoglobin_unit:
+    title: Blood test - Hemoglobin unit
+    description: Hemoglobin unit from the donor's last blood test prior to biopsy collection.
+    range: string
+    examples:
+      - value: g/dL
+      - value: g/L
+      - value: mmol/L
+    annotations:
+      tier: Tier 2
+  bloodtest_hepatitis_b_core_antigen:
+    title: Hep B infection status - HBcAg
+    description: Hepatitis B core antigen (HBcAg) in the last blood test of the donor before collection.
+    range: decimal
+    annotations:
+      tier: Tier 2
+  bloodtest_hepatitis_b_core_antigen_unit:
+    title: Hep B infection status - HBcAg unit
+    description: Hepatitis B core antigen (HBcAg) unit used in the last blood test of the donor before collection.
+    range: string
+    annotations:
+      tier: Tier 2
+  bloodtest_hepatitis_b_e_antigen:
+    title: Hep B infection status - HBeAg
+    description: Hepatitis B e antigen (HBeAg) in the last blood test of the donor before collection.
+    range: decimal
+    annotations:
+      tier: Tier 2
+  bloodtest_hepatitis_b_e_antigen_unit:
+    title: Hep B infection status - HBeAg unit
+    description: Hepatitis B e antigen (HBeAg) unit used in the last blood test of the donor before collection.
+    range: string
+    annotations:
+      tier: Tier 2
+  bloodtest_hepatitis_b_surface_antibody:
+    title: Hep B infection status - HBsAb
+    description: Hepatitis B surface antibody (HBsAb) in the last blood test of the donor before collection.
+    range: decimal
+    annotations:
+      tier: Tier 2
+  bloodtest_hepatitis_b_surface_antibody_unit:
+    title: Hep B infection status - HBsAb unit
+    description: >-
+      Hepatitis B surface antibody (HBsAb) unit used in the last blood test of the donor before collection.
+    range: string
+    annotations:
+      tier: Tier 2
+  bloodtest_hepatitis_b_surface_antigen:
+    title: Hep B infection status - HBsAg
+    description: Hepatitis B surface antigen (HBsAg) in the last blood test of the donor before collection.
+    range: decimal
+    annotations:
+      tier: Tier 2
+  bloodtest_hepatitis_b_surface_antigen_unit:
+    title: Hep B infection status - HBsAg unit
+    description: Hepatitis B surface antigen (HBsAg) unit used in the last blood test of the donor before collection.
+    range: string
+    annotations:
+      tier: Tier 2
+  bloodtest_hepatitis_c_antibody:
+    title: Hep C - HCvAb
+    description: Hepatitis C antibody (HCV Ab) in the last blood test of the donor before collection.
+    range: decimal
+    annotations:
+      tier: Tier 2
+  bloodtest_hepatitis_c_antibody_unit:
+    title: Hep C - HCvAb unit
+    description: Hepatitis C antibody (HCV Ab) unit used in the last blood test of the donor before collection.
+    range: string
+    annotations:
+      tier: Tier 2
+  bloodtest_hepatitis_c_genotype:
+    title: Hep C - genotype
+    description: Hepatitis C virus genotype from the last blood test of the donor before collection.
+    range: string
+    annotations:
+      tier: Tier 2
+  bloodtest_hepatitis_c_viral_load:
+    title: Hep C - viral load
+    description: Hepatitis C viral load in the last blood test of the donor before collection.
+    range: decimal
+    annotations:
+      tier: Tier 2
+  bloodtest_hepatitis_c_viral_load_unit:
+    title: Hep C - viral load unit
+    description: Hepatitis C viral load unit used in the last blood test of the donor before collection.
+    range: string
+    annotations:
+      tier: Tier 2
+  bloodtest_hiv_viral_load:
+    title: HIV - viral load
+    description: HIV viral load in the last blood test of the donor before collection.
+    range: decimal
+    annotations:
+      tier: Tier 2
+  bloodtest_hiv_viral_load_unit:
+    title: HIV - viral load unit
+    description: HIV viral load unit used in the last blood test of the donor before collection.
+    range: string
+    annotations:
+      tier: Tier 2
+  bloodtest_homa_ir:
+    title: HOMA-IR
+    description: >-
+      Homeostatic Model Assessment of Insulin Resistance (HOMA-IR) in the last blood test of the donor before
+      collection.
+    range: decimal
+    recommended: true
+    examples:
+      - value: '0.4'
+      - value: '1.2'
+      - value: '0.94'
+    annotations:
+      tier: Tier 2
+  bloodtest_homa_ir_unit:
+    title: HOMA-IR unit
+    description: HOMA-IR unit.
+    range: string
+    recommended: true
+    comments:
+      - HOMA-IR has no unit. Its value depends on the units of bloodtest_fasting_glucose and bloodtest_fasting_insulin.
+    annotations:
+      tier: Tier 2
+  bloodtest_hs_troponin_i:
+    title: Blood test - Hs troponin I
+    description: High sensitivity cardiac troponin I in the last blood test of the donor before collection.
+    range: decimal
+    examples:
+      - value: '5'
+      - value: '7'
+      - value: '4'
+    annotations:
+      tier: Tier 2
+  bloodtest_hs_troponin_i_unit:
+    title: Blood test - Hs troponin I unit
+    description: High sensitivity cardiac troponin I unit used in the last blood test of the donor before collection.
+    range: string
+    examples:
+      - value: ng/L
+    annotations:
+      tier: Tier 2
+  bloodtest_hs_troponin_t:
+    title: Blood test - Hs troponin T
+    description: High sensitivity cardiac troponin T in the last blood test of the donor before collection.
+    range: decimal
+    examples:
+      - value: '8'
+      - value: '9'
+      - value: '10'
+    annotations:
+      tier: Tier 2
+  bloodtest_hs_troponin_t_unit:
+    title: Blood test - Hs troponin T unit
+    description: High sensitivity cardiac troponin T unit used in the last blood test of the donor before collection.
+    range: string
+    examples:
+      - value: ng/L
+    annotations:
+      tier: Tier 2
+  bloodtest_ia2:
+    title: IA2 antibody
+    description: IA-2 autoantibody (IA-2A) value (unit/mL) in the last blood test of the donor before collection.
+    range: decimal
+    examples:
+      - value: '6'
+      - value: '7'
+      - value: '13'
+    annotations:
+      tier: Tier 2
+  bloodtest_iaa:
+    title: IAA antibody
+    description: Insulin autoantibody (IAA) value (unit/mL) in the last blood test of the donor before collection.
+    range: decimal
+    examples:
+      - value: '0.055'
+    annotations:
+      tier: Tier 2
+  bloodtest_ldl:
+    title: LDL
+    description: Low-density lipoprotein cholesterol (LDL) in the last blood test of the donor before collection.
+    range: decimal
+    recommended: true
+    examples:
+      - value: '160'
+      - value: '133'
+    annotations:
+      tier: Tier 2
+  bloodtest_ldl_unit:
+    title: LDL unit
+    description: LDL unit used in the last blood test of the donor before collection.
+    range: string
+    recommended: true
+    examples:
+      - value: mg/dL
+      - value: mmol/L
+    annotations:
+      tier: Tier 2
+  bloodtest_lh:
+    title: Blood test - LH
+    description: Luteinizing hormone levels in the last blood test of donor
+    range: decimal
+    annotations:
+      tier: Tier 2
+  bloodtest_non_hdl:
+    title: Blood test - Non HDL
+    description: Total cholesterol minus HDL cholesterol in the last blood test of the donor before collection.
+    range: decimal
+    examples:
+      - value: '3.3'
+      - value: '3.6'
+      - value: '3.2'
+    annotations:
+      tier: Tier 2
+  bloodtest_non_hdl_unit:
+    title: Blood test - Non HDL unit
+    description: >-
+      Total cholesterol minus HDL cholesterol unit used in the last blood test of the donor before collection.
+    range: string
+    examples:
+      - value: mmol/L
+    annotations:
+      tier: Tier 2
+  bloodtest_ntprobnp:
+    title: Blood test - NTproBNP
+    description: >-
+      N-terminal pro-B-natriuretic peptide (nt-proBNP) in the last blood test of the donor before collection.
+    range: decimal
+    examples:
+      - value: '80'
+      - value: '100'
+      - value: '120'
+    annotations:
+      tier: Tier 2
+  bloodtest_ntprobnp_unit:
+    title: Blood test - NTproBNP unit
+    description: >-
+      N-terminal pro-B-natriuretic peptide (nt-proBNP) unit used in the last blood test of the donor before collection.
+    range: string
+    examples:
+      - value: pg/mL
+    annotations:
+      tier: Tier 2
+  bloodtest_platelet_count:
+    title: Platelet count
+    description: >-
+      Measurement of platelets per unit volume of blood from the donor's last blood test prior to biopsy collection.
+    range: decimal
+    examples:
+      - value: '240'
+      - value: '124'
+      - value: '110'
+    annotations:
+      tier: Tier 2
+  bloodtest_platelet_count_unit:
+    title: Blood test - Platelet count unit
+    description: Platelet count unit from the donor's last blood test prior to biopsy collection.
+    range: string
+    examples:
+      - value: 10^9/L
+      - value: cells/µL
+    annotations:
+      tier: Tier 2
+  bloodtest_potassium:
+    title: Potassium
+    description: Potassium in the last blood test of the donor before collection.
+    range: decimal
+    examples:
+      - value: '3.5'
+      - value: '5.5'
+    annotations:
+      tier: Tier 2
+  bloodtest_potassium_unit:
+    title: Blood test - Potassium unit
+    description: Potassium unit used in the last blood test of the donor before collection.
+    range: string
+    examples:
+      - value: mmol/L
+    annotations:
+      tier: Tier 2
+  bloodtest_progesterone:
+    title: Serum progesterone
+    description: >-
+      Serum progesterone level from most recent blood test. Drives secretory differentiation in breast epithelium.
+    range: decimal
+    examples:
+      - value: '0.5'
+      - value: '10'
+      - value: '20'
+    annotations:
+      tier: Tier 2
+  bloodtest_prolactin:
+    title: Blood test - Prolactin
+    description: Prolactin levels in the last blood test of donor
+    range: decimal
+    annotations:
+      tier: Tier 2
+  bloodtest_random_glucose:
+    title: Blood test - Random glucose
+    description: >-
+      Random glucose (no specific fasting necessary) in the last blood test of the donor before collection.
+    range: decimal
+    examples:
+      - value: '5.0'
+      - value: '5.5'
+      - value: '6.0'
+    annotations:
+      tier: Tier 2
+  bloodtest_random_glucose_unit:
+    title: Blood test - Random glucose unit
+    description: >-
+      Random glucose (no specific fasting necessary) unit used in the last blood test of the donor before collection.
+    range: string
+    examples:
+      - value: mmol/L
+    annotations:
+      tier: Tier 2
+  bloodtest_shbg:
+    title: SHBG
+    description: Sex hormone binding globulin (SHBG) in the last blood test of the donor before collection.
+    range: decimal
+    recommended: true
+    examples:
+      - value: '10'
+      - value: '140'
+      - value: '72'
+    annotations:
+      tier: Tier 2
+  bloodtest_shbg_unit:
+    title: SHBG unit
+    description: SHBG unit.
+    range: string
+    recommended: true
+    examples:
+      - value: nmol/L
+    annotations:
+      tier: Tier 2
+  bloodtest_sodium:
+    title: Blood test - Sodium
+    description: Sodium in the last blood test of the donor before collection.
+    range: decimal
+    examples:
+      - value: '138'
+      - value: '140'
+      - value: '142'
+    annotations:
+      tier: Tier 2
+  bloodtest_sodium_unit:
+    title: Blood test - Sodium unit
+    description: Sodium unit used in the last blood test of the donor before collection.
+    range: string
+    examples:
+      - value: mmol/L
+    annotations:
+      tier: Tier 2
+  bloodtest_testosterone:
+    title: Testosterone
+    description: Testosterone in the last blood test of the donor before collection.
+    range: decimal
+    recommended: true
+    examples:
+      - value: '15'
+      - value: '1000'
+      - value: '420'
+    annotations:
+      tier: Tier 2
+  bloodtest_testosterone_unit:
+    title: Testosterone unit
+    description: Testosterone unit.
+    range: string
+    recommended: true
+    examples:
+      - value: nmol/L
+      - value: ng/dL
+    annotations:
+      tier: Tier 2
+  bloodtest_time_offset:
+    title: Blood test - Time offset
+    description: Time between the test and the collection of the sample, in days.
+    range: integer
+    recommended: true
+    examples:
+      - value: '12'
+      - value: '42'
+      - value: '98'
+    annotations:
+      tier: Tier 2
+  bloodtest_total_bilirubin:
+    title: Blood test - Total bilirubin
+    description: Total bilirubin in the last blood test of the donor before collection.
+    range: decimal
+    examples:
+      - value: '12'
+      - value: '10'
+      - value: '14'
+    annotations:
+      tier: Tier 2
+  bloodtest_total_bilirubin_unit:
+    title: Blood test - Total bilirubin unit
+    description: Total bilirubin unit used in the last blood test of the donor before collection.
+    range: string
+    examples:
+      - value: µmol/L
+    annotations:
+      tier: Tier 2
+  bloodtest_total_cholesterol:
+    title: Blood test - Total cholesterol
+    description: Total cholesterol in the last blood test of the donor before collection.
+    range: decimal
+    examples:
+      - value: '4.5'
+      - value: '5.0'
+      - value: '4.8'
+    annotations:
+      tier: Tier 2
+  bloodtest_total_cholesterol_unit:
+    title: Blood test - Total cholesterol unit
+    description: Total cholesterol unit used in the last blood test of the donor before collection.
+    range: string
+    examples:
+      - value: mmol/L
+    annotations:
+      tier: Tier 2
+  bloodtest_triglycerides:
+    title: Triglycerides
+    description: >-
+      Triglycerides levels from the donor's last blood test after at least 9-12 hours of fasting, prior to the
+      biopsy collection.
+    range: decimal
+    examples:
+      - value: '160'
+      - value: '133'
+      - value: '140'
+      - value: '1.0'
+      - value: '1.2'
+      - value: '1.5'
+    annotations:
+      tier: Tier 2
+  bloodtest_triglycerides_unit:
+    title: Blood test - Triglycerides unit
+    description: >-
+      Triglycerides unit from the donor's last blood test after at least 9-12 hours of fasting, prior to the biopsy
+      collection.
+    range: string
+    examples:
+      - value: mg/dL
+      - value: mmol/L
+    annotations:
+      tier: Tier 2
+  bloodtest_tsh:
+    title: Blood test - Thyroid stimulating hormone
+    description: Thyroid stimulating hormone (TSH) in the last blood test of the donor before collection.
+    range: decimal
+    examples:
+      - value: '2.0'
+      - value: '1.5'
+      - value: '2.5'
+    annotations:
+      tier: Tier 2
+  bloodtest_tsh_unit:
+    title: Blood test - Thyroid stimulating hormone unit
+    description: Thyroid stimulating hormone (TSH) unit used in the last blood test of the donor before collection.
+    range: string
+    examples:
+      - value: mU/L
+    annotations:
+      tier: Tier 2
+  bloodtest_urea:
+    title: Blood test - Urea
+    description: Urea in the last blood test of the donor before collection.
+    range: decimal
+    examples:
+      - value: '5.0'
+      - value: '5.5'
+      - value: '4.8'
+    annotations:
+      tier: Tier 2
+  bloodtest_urea_unit:
+    title: Blood test - Urea unit
+    description: Urea unit used in the last blood test of the donor before collection.
+    range: string
+    examples:
+      - value: mmol/L
+    annotations:
+      tier: Tier 2
+  bloodtest_white_blood_cell_count:
+    title: White cell count
+    description: >-
+      Measurement of total white blood cells per unit volume of blood from the donor's last blood test prior to
+      biopsy collection.
+    range: decimal
+    examples:
+      - value: '4.5'
+      - value: '11'
+      - value: '9.24'
+    annotations:
+      tier: Tier 2
+  bloodtest_white_blood_cell_count_unit:
+    title: Blood test - White blood cell count unit
+    description: White blood cell count unit from the donor's last blood test prior to biopsy collection.
+    range: string
+    examples:
+      - value: 10^9/L
+      - value: cells/µL
+    annotations:
+      tier: Tier 2
+  bloodtest_znt8:
+    title: ZNT8 antibody
+    description: ZnT8 autoantibody (ZnT8A) value (unit/mL) in the last blood test of the donor before collection.
+    range: decimal
+    examples:
+      - value: '5'
+      - value: '7'
+      - value: '18'
+    annotations:
+      tier: Tier 2
+  brca_genotype:
+    title: BRCA genotype
+    description: BRCA1/BRCA2/TP53/ATM/PALB2 mutation status of the donor.
+    range: Tier2BrcaGenotype
+    recommended: true
+    examples:
+      - value: BRCA1
+      - value: none
+    annotations:
+      tier: Tier 2
+  breast_cancer_history:
+    title: Cancer history
+    description: History of breast cancer in the donor.
+    range: Tier2BreastCancerHistory
+    recommended: true
+    examples:
+      - value: 'no'
+      - value: 'yes'
+    annotations:
+      tier: Tier 2
+  breast_growth:
+    title: Breast growth
+    description: Details of breasts beginning to grow
+    range: string
+    examples:
+      - value: Budding breasts
+    annotations:
+      tier: Tier 2
+  breastfeeding_duration_months:
+    title: Breastfeeding duration
+    description: >-
+      Total duration of breastfeeding across all pregnancies in months. Longer lactation = longer suppression
+      of proliferative cycling.
+    range: integer
+    examples:
+      - value: '0'
+      - value: '6'
+      - value: '12'
+      - value: '24'
+    annotations:
+      tier: Tier 2
+  brushing_frequency:
+    title: Brushing Frequency
+    description: Specify the number of brushings per day.
+    range: decimal
+    recommended: true
+    examples:
+      - value: '1'
+      - value: '2'
+      - value: '0.5'
+    annotations:
+      tier: Tier 2
+  cardioplegia:
+    title: Cardioplegia
+    description: Cardioplegia applied right before or during time of biomaterial collection.
+    range: Tier2Cardioplegia
+    recommended: true
+    examples:
+      - value: 'yes'
+      - value: 'no'
+    annotations:
+      tier: Tier 2
+  caries_tooth_number:
+    title: Caries Tooth Number
+    description: Specify the tooth number that has caries (cavities).
+    range: integer
+    multivalued: true
+    examples:
+      - value: '12'
+      - value: 2 || 4
+      - value: '21'
+    annotations:
+      tier: Tier 2
+  cat_score:
+    title: Cat score
+    description: If donor has COPD, indicate the COPD Assessment Test (CAT) score if available.
+    range: integer
+    recommended: true
+    examples:
+      - value: '2'
+      - value: '5'
+      - value: '37'
+    annotations:
+      tier: Tier 2
+  cause_of_death:
+    title: Cause Of Death
+    description: Describe the cause of death, if known highlight the underlying disease
+    range: string
+    recommended: true
+    examples:
+      - value: Hypoxic brain damage
+      - value: Sudden cardiac arrest
+    annotations:
+      tier: Tier 2
+  chewing_efficiency:
+    title: Chewing Efficiency
+    description: Specify the donor's chewing efficiency.
+    range: Tier2ChewingEfficiency
+    recommended: true
+    examples:
+      - value: normal
+      - value: mildly reduced
+      - value: moderately reduced
+      - value: severely reduced
+    annotations:
+      tier: Tier 2
+  clinical_activity_score:
+    title: Clinical Activity Score
+    description: Clinical activity score for the disease recorded, if one was assessed.
+    range: decimal
+    recommended: true
+    examples:
+      - value: '1'
+      - value: '2.5'
+      - value: '3'
+    annotations:
+      tier: Tier 2
+  clinical_activity_score_name:
+    title: Clinical Activity Score Name
+    description: Name of the clinical activity score used.
+    range: Tier2ClinicalActivityScoreName
+    recommended: true
+    examples:
+      - value: PCDAI
+      - value: wPCDAI
+      - value: PUCAI
+    annotations:
+      tier: Tier 2
+  cmv_serology:
+    title: CMV
+    description: Cytomegalovirus (CMV) serology result of the donor.
+    range: Tier2CmvSerology
+    examples:
+      - value: negative
+    annotations:
+      tier: Tier 2
+  cold_ischemic_time:
+    title: Cold Ischemic Time
+    description: Cold ischemic time in minutes
+    range: decimal
+    recommended: true
+    examples:
+      - value: '10'
+      - value: '35'
+      - value: '3600'
+    annotations:
+      tier: Tier 2
+  contraception_type:
+    title: Contraception type
+    description: Type of contraception the donor used at the time of collection.
+    range: Tier2ContraceptionType
+    examples:
+      - value: hormonal contraception pill
+      - value: hormonal intrauterine device
+      - value: copper coil
+      - value: permanent contraception
+      - value: no contraception
+    annotations:
+      tier: Tier 2
+  copd_phenotype:
+    title: Copd phenotype
+    description: COPD phenotype(s) of the donor.
+    range: Tier2CopdPhenotype
+    multivalued: true
+    recommended: true
+    examples:
+      - value: COPD not otherwise specified
+      - value: COPD with emphysema
+      - value: COPD with bronchitis
+      - value: COPD with history of asthma
+      - value: COPD with >300 eos in blood
+      - value: COPD with allergy
+      - value: COPD with chronic mucus hypersecretion
+      - value: COPD with frequent exacerbations
+    annotations:
+      tier: Tier 2
+  covid_max_severity_broad:
+    title: Covid Severity Max Acuity/Worse Outcome Over The Time Window Defined In Y
+    description: >-
+      Coarse severity of COVID over specified time window. Categorization goes as follows: Disease control: donor
+      diseased but not COVID-19. Uninfected: no viral RNA detected. Mild: Asymptomatic - viral RNA detected/ Symptomatic
+      - independent/ Symptomatic - assistance needed/ Hospitalized - no oxygen therapy. Moderate/Severe: Hospitalized
+      - oxygen by mask or nasal prongs/ Hospitalized - oxygen by NIV or high flow. Critical: Intubated and mechanical
+      ventilation/ Mechanical ventilation or vasopressors/ Mechanical ventilation and vasopressors, dialysis or
+      ECMO. Dead
+    range: Tier2CovidMaxSeverityBroad
+    recommended: true
+    examples:
+      - value: disease control
+      - value: uninfected
+      - value: mild
+      - value: moderate/severe
+      - value: critical
+      - value: dead
+    annotations:
+      tier: Tier 2
+  covid_max_severity_time:
+    title: Time Window For Covid Severity Max Acuity
+    description: The window of time used to defined the max acuity - time frame of disease duration (in days)
+    range: integer
+    recommended: true
+    examples:
+      - value: '28'
+      - value: '12'
+      - value: '41'
+    annotations:
+      tier: Tier 2
+  covid_max_severity_who:
+    title: Covid Severity Max Acuity According To Who Categories
+    description: >-
+      Worst severity of COVID-19 over the specified time window, on the WHO Clinical Progression Scale (https://www.thelancet.com/journals/laninf/article/PIIS1473-3099(20)30483-7/fulltext):
+      0 uninfected, no viral RNA detected; 1 asymptomatic, viral RNA detected; 2 symptomatic, independent; 3 symptomatic,
+      assistance needed; 4 hospitalized, no oxygen therapy; 5 hospitalized, oxygen by mask or nasal prongs; 6
+      hospitalized, oxygen by NIV or high flow; 7 intubation and mechanical ventilation; 8 mechanical ventilation
+      or vasopressors; 9 mechanical ventilation and vasopressors, dialysis or ECMO; 10 dead.
+    range: Tier2CovidMaxSeverityWho
+    recommended: true
+    examples:
+      - value: '0'
+      - value: '1'
+      - value: '2'
+      - value: '3'
+      - value: '4'
+      - value: '5'
+      - value: '6'
+      - value: '7'
+      - value: '8'
+      - value: '9'
+      - value: '10'
+    annotations:
+      tier: Tier 2
+  covid_strain:
+    title: Covid Strain
+    description: Exact SARS-COV-2 strain
+    range: string
+    recommended: true
+    examples:
+      - value: delta
+      - value: omicron
+    annotations:
+      tier: Tier 2
+  days_on_ventilator:
+    title: Number of days on ventilator
+    description: Number of days on ventilator before death occurred.
+    range: decimal
+    examples:
+      - value: '4'
+    annotations:
+      tier: Tier 2
+  days_since_lmp:
+    title: Days since last menstrual period
+    description: >-
+      Number of days between the first day of the donor's last menstrual period and the date of tissue collection.
+      Applicable to pre-menopausal donors.
+    range: integer
+    examples:
+      - value: '3'
+      - value: '14'
+      - value: '28'
+    annotations:
+      tier: Tier 2
+  decay_type:
+    title: Decay Type
+    description: Specify the decay type of each tooth in caries_tooth_number, in the same order.
+    range: Tier2DecayType
+    multivalued: true
+    examples:
+      - value: enamel
+      - value: dentin
+      - value: cementum/root
+      - value: recurrent
+    annotations:
+      tier: Tier 2
+  defined_diet:
+    title: Defined Diet
+    description: if the donor was on a defined diet at time of sampling
+    range: Tier2DefinedDiet
+    recommended: true
+    examples:
+      - value: 'yes'
+      - value: 'no'
+    annotations:
+      tier: Tier 2
+  dental_care_type:
+    title: Dental Care Types
+    description: Specify the dental care type(s) the donor has applied.
+    range: Tier2DentalCareType
+    multivalued: true
+    recommended: true
+    examples:
+      - value: brushing
+      - value: flossing
+      - value: mouthwash
+      - value: water flosser
+      - value: interdental brushes
+      - value: tongue scraper
+      - value: professional cleaning
+      - value: dental sealants
+      - value: fluoride treatment
+    annotations:
+      tier: Tier 2
+  dental_pain:
+    title: Dental Pain
+    description: Specify the donor's description of pain.
+    range: Tier2DentalPain
+    recommended: true
+    examples:
+      - value: no pain
+      - value: mild pain
+      - value: moderate pain
+      - value: severe pain
+      - value: persistent pain
+    annotations:
+      tier: Tier 2
+  dental_preventive_measure:
+    title: Dental Preventive Measures
+    description: Specify the donor's preventive measures.
+    range: Tier2DentalPreventiveMeasure
+    multivalued: true
+    recommended: true
+    examples:
+      - value: regular dental check-ups
+      - value: fluoride treatments
+      - value: dental sealants
+      - value: oral prophylaxis
+      - value: oral health education
+    annotations:
+      tier: Tier 2
+  dental_treatment_type:
+    title: Dental Treatment Type
+    description: >-
+      Specify any previous dental treatments of the donor, like dental surgeries, orthodontic treatments, dental
+      restorations or use of dental prosthetics.
+    range: string
+    multivalued: true
+    recommended: true
+    examples:
+      - value: cleaning
+      - value: filling
+      - value: crown
+      - value: bridge
+      - value: implant
+      - value: root canal
+      - value: extraction
+      - value: orthodontic treatment
+      - value: denture
+      - value: veneer
+    annotations:
+      tier: Tier 2
+  dental_visits_frequency:
+    title: Dental Visits Frequency
+    description: Specify the number of donor's dental visits in a year.
+    range: decimal
+    recommended: true
+    examples:
+      - value: '1'
+      - value: '2'
+      - value: '0.5'
+    annotations:
+      tier: Tier 2
+  derived_diabetes_status:
+    title: Derived diabetes status
+    description: >-
+      Derived diabetes status. Diabetes is diagnosed at an HbA1c of greater than or equal to 6.5%. https://diabetes.org/about-diabetes/diagnosis#:~:text=and%20cardiovascular%20disease.-,Symptoms,of%20140
+    range: Tier2DerivedDiabetesStatus
+    examples:
+      - value: prediabetes
+    annotations:
+      tier: Tier 2
+  desquamative_type:
+    title: Desquamative Type
+    description: If donor has a desquamative condition, please specify the type.
+    range: Tier2DesquamativeType
+    recommended: true
+    examples:
+      - value: lichen planus
+      - value: pemphigus vulgaris
+      - value: mucous membrane pemphigoid
+      - value: erythema multiforme
+      - value: lupus erythematosus
+      - value: chronic ulcerative stomatitis
+      - value: paraneoplastic pemphigus
+      - value: linear IgA disease
+      - value: dermatitis herpetiformis
+      - value: epidermolysis bullosa
+      - value: Stevens-Johnson syndrome/toxic epidermal necrolysis
+    annotations:
+      tier: Tier 2
+  device_treatment:
+    title: Device Treatment
+    description: Device/interventional therapy 1 year before and/or at time of sample taking
+    range: Tier2DeviceTreatment
+    recommended: true
+    examples:
+      - value: ECMO
+      - value: IABP
+      - value: Impella
+      - value: LVAD
+      - value: RVAD
+      - value: PPM
+      - value: ICD
+      - value: CRT
+    annotations:
+      tier: Tier 2
+  diabetes_duration:
+    title: Diabetes Duration
+    description: Diabetes Duration in years
+    range: decimal
+    examples:
+      - value: '2'
+      - value: '6.5'
+    annotations:
+      tier: Tier 2
+  diabetic_status:
+    title: Diabetic status
+    description: Diabetes diagnosis of the donor.
+    range: Tier2DiabeticStatus
+    recommended: true
+    examples:
+      - value: no diabetes
+      - value: prediabetes
+      - value: type 2 diabetes mellitus
+      - value: type 1 diabetes mellitus
+      - value: gestational diabetes
+    annotations:
+      tier: Tier 2
+  diet_specific:
+    title: Diet Specific
+    description: Defined diet the donor was on.
+    range: Tier2DietSpecific
+    multivalued: true
+    recommended: true
+    examples:
+      - value: gluten free
+      - value: fodmap
+      - value: baby formula
+      - value: breastfeeding
+      - value: elimination
+      - value: keto
+      - value: paleo
+    annotations:
+      tier: Tier 2
+  disease_condition_definition:
+    title: Disease Control Definition
+    description: If disease control was used rather that healthy control, describe what disease/condition it was
+    range: string
+    recommended: true
+    examples:
+      - value: infected non-COVID
+      - value: LPS stimulation
+    annotations:
+      tier: Tier 2
+  disease_family_history:
+    title: Disease Family History
+    description: Diseases that have been affecting donor's family.
+    range: string
+    notes:
+      - This must be a MONDO term.
+    multivalued: true
+    recommended: true
+    annotations:
+      tier: Tier 2
+  disease_free_text:
+    title: Disease Free Text
+    description: >-
+      free text to include any disease or known pre-existing condition of patients in the study, even if thought
+      not to be involved in the sample
+    range: string
+    multivalued: true
+    recommended: true
+    examples:
+      - value: obesity
+      - value: colorectal cancer
+      - value: none
+    annotations:
+      tier: Tier 2
+  disease_location:
+    title: Disease Location
+    description: The tissue ontology term of the tissue section affected by the disease noted in disease columns
+    range: Tier2DiseaseLocation
+    recommended: true
+    examples:
+      - value: duodenum
+      - value: jejunum
+      - value: ileum
+      - value: ascending colon
+      - value: hepatic flexure
+      - value: transverse colon
+      - value: splenic flexure
+      - value: descending colon
+      - value: sigmoid colon
+      - value: rectum
+      - value: anal canal
+      - value: caecum
+      - value: gastrointestinal system mesentery
+      - value: vermiform appendix
+      - value: mesenteric lymph node
+      - value: small intestine
+      - value: colon
+    annotations:
+      tier: Tier 2
+  dlco_milliliters:
+    title: Dlco milliliters
+    description: Indicate the Diffusing Capacity of the Lung for Carbon Monoxide (DLCO) in milliliters if available.
+    range: integer
+    recommended: true
+    examples:
+      - value: '25'
+      - value: '30'
+      - value: '22'
+    annotations:
+      tier: Tier 2
+  dlco_percent_of_predicted:
+    title: Dlco percent of predicted
+    description: Indicate the percentage of the predicted DLCO, based on patient demographics, if available.
+    range: integer
+    recommended: true
+    examples:
+      - value: '88'
+      - value: '95'
+      - value: '82'
+    annotations:
+      tier: Tier 2
+  dmfs_index:
+    title: Dmfs Index
+    description: Specify the Decayed, Missing due to caries, and Filled Surfaces (DMFS) index of the donor
+    range: integer
+    examples:
+      - value: '2'
+      - value: '4'
+      - value: '7'
+    annotations:
+      tier: Tier 2
+  dmft_index:
+    title: Dmft Index
+    description: Specify the Decayed, Missing due to caries, and Filled Teeth (DMFT) index of the donor
+    range: integer
+    examples:
+      - value: '2'
+      - value: '4'
+      - value: '7'
+    annotations:
+      tier: Tier 2
+  ebv_serology:
+    title: EBV
+    description: Epstein-Barr virus (EBV) serology result of the donor.
+    range: Tier2EbvSerology
+    examples:
+      - value: positive
+    annotations:
+      tier: Tier 2
+  ecg_heart_rate:
+    title: Ecg - Heart Rate
+    description: Heart rate as measured by electrocardiogram in beats per minute.
+    range: decimal
+    examples:
+      - value: '72'
+      - value: '65'
+      - value: '80'
+    annotations:
+      tier: Tier 2
+  ecg_heart_rhythm:
+    title: Ecg - Heart Rhythm
+    description: Heart rhythm as measured by electrocardiogram.
+    range: string
+    examples:
+      - value: sinus rhythm
+      - value: atrial fibrillation
+      - value: atrial flutter
+      - value: atrial tachycardia
+    annotations:
+      tier: Tier 2
+  ecg_lbbb_rbbb_ivcd:
+    title: Ecg - Lbbb Rbbb Ivcd
+    description: >-
+      Bundle branch block and/or delayed atrioventricular conduction as measured by electrocardiogram. LBBB -
+      Left bundle branch block/ RBBB - right bundle branch block/ IVCD - intraventricular-conduction delay (QRSd
+      >120ms not fulfilling LBBB or RBBB criteria).
+    range: Tier2EcgLbbbRbbbIvcd
+    examples:
+      - value: LBBB
+      - value: RBBB
+      - value: IVCD
+    annotations:
+      tier: Tier 2
+  ecg_pr_interval_duration:
+    title: Ecg - Pr Interval Duration
+    description: >-
+      PR interval duration in ms as measured by electrocardiogram. It can be described as PQ interval duration
+      in ECG description according to region
+    range: decimal
+    examples:
+      - value: '160'
+      - value: '140'
+      - value: '180'
+    annotations:
+      tier: Tier 2
+  ecg_qrs_complex_duration:
+    title: Ecg - Qrs Complex Duration
+    description: QRS complex duration in ms as measured by electrocardiogram.
+    range: decimal
+    examples:
+      - value: '90'
+      - value: '100'
+      - value: '110'
+    annotations:
+      tier: Tier 2
+  ecg_qt_interval_corrected:
+    title: Ecg - Qt Interval Corrected
+    description: Corrected QT interval in ms as measured by electrocardiogram.
+    range: decimal
+    examples:
+      - value: '420'
+      - value: '410'
+      - value: '430'
+    annotations:
+      tier: Tier 2
+  ecg_time_offset:
+    title: Ecg - Time Offset
+    description: Time between the test and the collection of the sample, measured in days.
+    range: integer
+    examples:
+      - value: '4'
+      - value: '20'
+      - value: '58'
+    annotations:
+      tier: Tier 2
+  echo_aortic_regurgitation:
+    title: Echo - Aortic Regurgitation
+    description: Aortic regurgitation as measured by echocardiogram.
+    range: Tier2EchoAorticRegurgitation
+    examples:
+      - value: 'no'
+      - value: mild
+      - value: moderate
+      - value: severe
+    annotations:
+      tier: Tier 2
+  echo_aortic_stenosis:
+    title: Echo - Aortic Stenosis
+    description: Aortic stenosis as measured by echocardiogram.
+    range: Tier2EchoAorticStenosis
+    examples:
+      - value: 'no'
+      - value: mild
+      - value: moderate
+      - value: severe
+    annotations:
+      tier: Tier 2
+  echo_estimated_rvsp:
+    title: Echo - Estimated Rvsp
+    description: Estimated right ventricular systolic pressure in mmHg as measured by echocardiogram.
+    range: decimal
+    examples:
+      - value: '25'
+      - value: '30'
+      - value: '35'
+    annotations:
+      tier: Tier 2
+  echo_la_dimension:
+    title: Echo - La Dimension
+    description: Left atrial diameter in PLAX view in mm as measured by echocardiogram.
+    range: decimal
+    examples:
+      - value: '38'
+      - value: '36'
+      - value: '40'
+    annotations:
+      tier: Tier 2
+  echo_lav_indexed:
+    title: Echo - Lav Indexed
+    description: >-
+      Left atrial volume indexed to body surface area in mL/m^2 (left atrial volume indexed to body surface area)
+      as measured by echocardiogram.
+    range: decimal
+    examples:
+      - value: '28'
+      - value: '30'
+      - value: '32'
+    annotations:
+      tier: Tier 2
+  echo_lv_mass:
+    title: Echo - Lv Mass
+    description: Left ventricular mass in grams as measured by echocardiogram.
+    range: decimal
+    examples:
+      - value: '150'
+      - value: '160'
+      - value: '140'
+    annotations:
+      tier: Tier 2
+  echo_lv_mass_indexed:
+    title: Echo - Lv Mass Indexed
+    description: >-
+      Left ventricular mass indexed to body surface area in g/m^2 (indexed to body surface area) as measured by
+      echocardiogram.
+    range: decimal
+    examples:
+      - value: '75'
+      - value: '80'
+      - value: '70'
+    annotations:
+      tier: Tier 2
+  echo_lv_septum_thickness:
+    title: Echo - Lv Septum Thickness
+    description: Left ventricular septum thickness in mm as measured by echocardiogram.
+    range: decimal
+    examples:
+      - value: '9'
+      - value: '10'
+      - value: '11'
+    annotations:
+      tier: Tier 2
+  echo_lvedv:
+    title: Echo - Lvedv
+    description: Left ventricular end-diastolic volume in mL as measured by echocardiogram.
+    range: decimal
+    examples:
+      - value: '120'
+      - value: '110'
+      - value: '130'
+    annotations:
+      tier: Tier 2
+  echo_lvedv_indexed:
+    title: Echo - Lvedv Indexed
+    description: >-
+      Left ventricular end-diastolic volume indexed to body surface area in mL/m^2 (indexed to body surface area)
+      as measured by echocardiogram
+    range: decimal
+    examples:
+      - value: '65'
+      - value: '70'
+      - value: '60'
+    annotations:
+      tier: Tier 2
+  echo_lvef:
+    title: Echo - Lvef
+    description: Left ventricular ejection fraction as measured by echocardiogram.
+    range: decimal
+    examples:
+      - value: '55'
+      - value: '60'
+      - value: '65'
+    annotations:
+      tier: Tier 2
+  echo_lvesv:
+    title: Echo - Lvesv
+    description: Left ventricular end-systolic volume in mL as measured by echocardiogram.
+    range: decimal
+    examples:
+      - value: '50'
+      - value: '45'
+      - value: '55'
+    annotations:
+      tier: Tier 2
+  echo_lvesv_indexed:
+    title: Echo - Lvesv Indexed
+    description: >-
+      Left ventricular end-systolic volume indexed to body surface area in mL/m^2 (indexed to body surface area)
+      as measured by echocardiogram.
+    range: decimal
+    examples:
+      - value: '25'
+      - value: '30'
+      - value: '28'
+    annotations:
+      tier: Tier 2
+  echo_mitral_regurgitation:
+    title: Echo - Mitral Regurgitation
+    description: Mitral regurgitation as measured by echocardiogram.
+    range: Tier2EchoMitralRegurgitation
+    examples:
+      - value: 'no'
+      - value: mild
+      - value: moderate
+      - value: severe
+    annotations:
+      tier: Tier 2
+  echo_mitral_stenosis:
+    title: Echo - Mitral Stenosis
+    description: Mitral stenosis as measured by echocardiogram.
+    range: Tier2EchoMitralStenosis
+    examples:
+      - value: 'no'
+      - value: mild
+      - value: moderate
+      - value: severe
+    annotations:
+      tier: Tier 2
+  echo_pw_thickness:
+    title: Echo - Pw Thickness
+    description: Basal posterior LV wall thickness in mm as measured by echocardiogram.
+    range: decimal
+    examples:
+      - value: '9'
+      - value: '10'
+      - value: '11'
+    annotations:
+      tier: Tier 2
+  echo_rv_fac:
+    title: Echo - Rv Fac
+    description: Right Ventricular Fractional Area Change (RV FAC) in percentage as measured by echocardiogram.
+    range: decimal
+    examples:
+      - value: '40'
+      - value: '45'
+      - value: '50'
+    annotations:
+      tier: Tier 2
+  echo_tapse:
+    title: Echo - Tapse
+    description: Tricuspid annular plane systolic excursion (TAPSE) in mm as measured by echocardiogram.
+    range: decimal
+    examples:
+      - value: '20'
+      - value: '22'
+      - value: '18'
+    annotations:
+      tier: Tier 2
+  echo_time_offset:
+    title: Echo - Time Offset
+    description: Time between the test and the collection of the sample, in days.
+    range: integer
+    examples:
+      - value: '4'
+      - value: '20'
+      - value: '58'
+    annotations:
+      tier: Tier 2
+  echo_tricuspid_regurgitation:
+    title: Echo - Tricuspid Regurgitation
+    description: Tricuspid regurgitation as measured by echocardiogram.
+    range: Tier2EchoTricuspidRegurgitation
+    examples:
+      - value: 'no'
+      - value: mild
+      - value: moderate
+      - value: severe
+    annotations:
+      tier: Tier 2
+  education_level:
+    title: Education Level
+    description: Specify the education level of the donor.
+    range: Tier2EducationLevel
+    recommended: true
+    examples:
+      - value: no formal education
+      - value: primary education
+      - value: secondary education
+      - value: technical education
+      - value: bachelor's degree
+      - value: master's degree
+      - value: doctoral degree
+    annotations:
+      tier: Tier 2
+  endometrium_thickness:
+    title: US_endometrial thickness
+    description: Endometrial thickness (mm) measured with vaginal ultrasound
+    range: integer
+    examples:
+      - value: '2'
+      - value: '16'
+    annotations:
+      tier: Tier 2
+  family_history_breast_cancer:
+    title: Family history of breast cancer
+    description: Whether the donor has a first-degree relative with breast cancer.
+    range: Tier2FamilyHistoryBreastCancer
+    recommended: true
+    examples:
+      - value: 'no'
+      - value: yes first degree
+    annotations:
+      tier: Tier 2
+  fasting_time:
+    title: Fasting time
+    description: Duration of the donor's fasting period (in hours) prior to sample collection.
+    range: integer
+    recommended: true
+    examples:
+      - value: '2'
+      - value: '5'
+      - value: '8'
+    annotations:
+      tier: Tier 2
+  fev1_fvc_ratio_postbd:
+    title: Fev1 fvc ratio postbd
+    description: Indicate the ratio of FEV1 to FVC after bronchodilator administration if available.
+    range: decimal
+    recommended: true
+    examples:
+      - value: '0.76'
+      - value: '0.80'
+      - value: '0.73'
+    annotations:
+      tier: Tier 2
+  fev1_fvc_ratio_prebd:
+    title: Fev1 fvc ratio prebd
+    description: Indicate the ratio of FEV1 to FVC before bronchodilator administration if available.
+    range: decimal
+    recommended: true
+    examples:
+      - value: '0.75'
+      - value: '0.79'
+      - value: '0.72'
+    annotations:
+      tier: Tier 2
+  fev1_milliliters_postbd:
+    title: Fev1 milliliters postbd
+    description: Indicate the measured FEV1 in milliliters after the administration of a bronchodilator if available.
+    range: integer
+    recommended: true
+    examples:
+      - value: '3500'
+      - value: '4200'
+      - value: '2800'
+    annotations:
+      tier: Tier 2
+  fev1_milliliters_prebd:
+    title: Fev1 milliliters prebd
+    description: >-
+      Indicate the measured FEV1 in milliliters before the administration of a bronchodilator if available.
+    range: integer
+    recommended: true
+    examples:
+      - value: '3500'
+      - value: '4200'
+      - value: '2800'
+    annotations:
+      tier: Tier 2
+  fev1_milliliters_predicted:
+    title: Fev1 milliliters predicted
+    description: >-
+      Indicate the predicted Forced Expiratory Volume in 1 second (FEV1) in milliliters, based on patient age,
+      sex, height, and ethnicity, if available.
+    range: integer
+    recommended: true
+    examples:
+      - value: '3500'
+      - value: '4200'
+      - value: '2800'
+    annotations:
+      tier: Tier 2
+  fev1_percent_of_predicted_postbd:
+    title: Fev1 percent of predicted postbd
+    description: >-
+      Indicate the percentage of the predicted FEV1 achieved after bronchodilator administration if available.
+    range: integer
+    recommended: true
+    examples:
+      - value: '80'
+      - value: '78'
+      - value: '105'
+    annotations:
+      tier: Tier 2
+  fev1_percent_of_predicted_prebd:
+    title: Fev1 percent of predicted prebd
+    description: >-
+      Indicate the percentage of the predicted FEV1 achieved before bronchodilator administration if available.
+    range: integer
+    recommended: true
+    examples:
+      - value: '80'
+      - value: '78'
+      - value: '105'
+    annotations:
+      tier: Tier 2
+  frc_abs_milliliters:
+    title: Frc abs milliliters
+    description: Indicate the Functional Residual Capacity (FRC) in absolute milliliters if available.
+    range: integer
+    recommended: true
+    examples:
+      - value: '3000'
+      - value: '3500'
+      - value: '2700'
+    annotations:
+      tier: Tier 2
+  frc_percent_of_predicted:
+    title: Frc percent of predicted
+    description: Indicate the percentage of the predicted FRC, based on patient demographics, if available.
+    range: integer
+    recommended: true
+    examples:
+      - value: '95'
+      - value: '88'
+      - value: '102'
+    annotations:
+      tier: Tier 2
+  fvc_milliliters_postbd:
+    title: Fvc milliliters postbd
+    description: Indicate the measured FVC in milliliters after bronchodilator administration if available.
+    range: integer
+    recommended: true
+    examples:
+      - value: '4200'
+      - value: '5000'
+      - value: '3700'
+    annotations:
+      tier: Tier 2
+  fvc_milliliters_prebd:
+    title: Fvc milliliters prebd
+    description: Indicate the measured FVC in milliliters before bronchodilator administration if available.
+    range: integer
+    recommended: true
+    examples:
+      - value: '4000'
+      - value: '4800'
+      - value: '3600'
+    annotations:
+      tier: Tier 2
+  fvc_milliliters_predicted:
+    title: Fvc milliliters predicted
+    description: >-
+      Indicate the predicted Forced Vital Capacity (FVC) in milliliters, based on patient age, sex, height, and
+      ethnicity, if available.
+    range: integer
+    recommended: true
+    examples:
+      - value: '4500'
+      - value: '5000'
+      - value: '3800'
+    annotations:
+      tier: Tier 2
+  fvc_percent_of_predicted_postbd:
+    title: Fvc percent of predicted postbd
+    description: >-
+      Indicate the percentage of the predicted FVC achieved after bronchodilator administration if available.
+    range: integer
+    recommended: true
+    examples:
+      - value: '93'
+      - value: '100'
+      - value: '97'
+    annotations:
+      tier: Tier 2
+  fvc_percent_of_predicted_prebd:
+    title: Fvc percent of predicted prebd
+    description: >-
+      Indicate the percentage of the predicted FVC achieved before bronchodilator administration if available.
+    range: integer
+    recommended: true
+    examples:
+      - value: '89'
+      - value: '96'
+      - value: '95'
+    annotations:
+      tier: Tier 2
+  geography_currentresidence_location_region:
+    title: Current Residence Location Region
+    description: Region of donor's residence.
+    range: string
+    recommended: true
+    examples:
+      - value: Massachusetts
+      - value: Catalonia
+      - value: Ondo
+      - value: Ontario
+    annotations:
+      tier: Tier 2
+  geography_placeofbirth_location_region:
+    title: Place Of Birth Location Region
+    description: Region of donor's place of birth.
+    range: string
+    recommended: true
+    examples:
+      - value: Massachusetts
+      - value: Catalonia
+      - value: Ondo
+      - value: Ontario
+    annotations:
+      tier: Tier 2
+  glomerular_filtration_rate:
+    title: Glomerular filtration rate
+    description: Glomerular filtration rate of donor at the time of sample collection in mL/min/1.73 m^2.
+    range: integer
+    recommended: true
+    examples:
+      - value: '100'
+      - value: '65'
+    annotations:
+      tier: Tier 2
+  gold_abe_assessment:
+    title: Gold abe assessment
+    description: >-
+      If donor has COPD, indicate the Global Initiative for Chronic Obstructive Lung Disease (GOLD) A, B, E assessment
+      group if available.
+    range: Tier2GoldAbeAssessment
+    recommended: true
+    examples:
+      - value: A
+      - value: B
+      - value: E
+    annotations:
+      tier: Tier 2
+  gold_stage:
+    title: Gold stage
+    description: If donor has COPD, indicating current GOLD stage.
+    range: Tier2GoldStage
+    recommended: true
+    examples:
+      - value: '1'
+      - value: '2'
+      - value: '3'
+      - value: '4'
+    annotations:
+      tier: Tier 2
+  gross_description:
+    title: Gross Description
+    description: Color, size, and other aspects of specimen as visible to naked eye.
+    range: string
+    recommended: true
+    examples:
+      - value: focal wedge shaped region of tan-orange discoloration
+      - value: cystic
+    annotations:
+      tier: Tier 2
+  growth_skin_hair_changes:
+    title: Growth spurt, skin and body hair changes
+    description: Details of growth spurt, skin changes, or growth of body hair
+    range: string
+    examples:
+      - value: Growth rate 6 cm per year
+      - value: Development of acne
+    annotations:
+      tier: Tier 2
+  hip_circumference:
+    title: Hip
+    description: >-
+      Hip circumference of the donor at the time of collection, in cm, measured at the widest part of the hips.
+    range: integer
+    annotations:
+      tier: Tier 2
+  histo_c1q_distribution:
+    title: C1q distribution
+    description: C1q deposition pattern on kidney histopathology.
+    range: Tier2HistoC1qDistribution
+    recommended: true
+    examples:
+      - value: glomeruli
+      - value: subendothelial
+      - value: subepithelial
+      - value: mesangial
+      - value: unknown
+    annotations:
+      tier: Tier 2
+  histo_c1q_presence:
+    title: C1q
+    description: C1q presence in kidney histopathology.
+    range: Tier2HistoC1qPresence
+    recommended: true
+    examples:
+      - value: 'yes'
+      - value: 'no'
+    annotations:
+      tier: Tier 2
+  histo_c3_distribution:
+    title: C3 distribution
+    description: C3 deposition pattern on kidney histopathology.
+    range: Tier2HistoC3Distribution
+    recommended: true
+    examples:
+      - value: glomeruli
+      - value: subendothelial
+      - value: subepithelial
+      - value: mesangial
+      - value: unknown
+    annotations:
+      tier: Tier 2
+  histo_c3_presence:
+    title: C3
+    description: C3 presence in kidney histopathology.
+    range: Tier2HistoC3Presence
+    recommended: true
+    examples:
+      - value: 'yes'
+      - value: 'no'
+    annotations:
+      tier: Tier 2
+  histo_glomerulosclerosis_percent:
+    title: Sclerotic glomeruli percentage
+    description: Sclerotic glomeruli percentage on histopathology.
+    range: integer
+    recommended: true
+    examples:
+      - value: '10'
+      - value: '5'
+    annotations:
+      tier: Tier 2
+  histo_iga_distribution:
+    title: IgA distribution
+    description: IgA deposition pattern on kidney histopathology.
+    range: Tier2HistoIgaDistribution
+    recommended: true
+    examples:
+      - value: glomeruli
+      - value: subendothelial
+      - value: subepithelial
+      - value: mesangial
+      - value: unknown
+    annotations:
+      tier: Tier 2
+  histo_iga_presence:
+    title: IgA
+    description: IgA presence in kidney histopathology.
+    range: Tier2HistoIgaPresence
+    recommended: true
+    examples:
+      - value: 'yes'
+      - value: 'no'
+    annotations:
+      tier: Tier 2
+  histo_igg_distribution:
+    title: IgG distribution
+    description: IgG deposition pattern on kidney histopathology.
+    range: Tier2HistoIggDistribution
+    recommended: true
+    examples:
+      - value: glomeruli
+      - value: subendothelial
+      - value: subepithelial
+      - value: mesangial
+      - value: unknown
+    annotations:
+      tier: Tier 2
+  histo_igg_presence:
+    title: IgG
+    description: IgG presence in kidney histopathology.
+    range: Tier2HistoIggPresence
+    recommended: true
+    examples:
+      - value: 'yes'
+      - value: 'no'
+    annotations:
+      tier: Tier 2
+  histo_igm_distribution:
+    title: IgM distribution
+    description: IgM deposition pattern on kidney histopathology.
+    range: Tier2HistoIgmDistribution
+    recommended: true
+    examples:
+      - value: glomeruli
+      - value: subendothelial
+      - value: subepithelial
+      - value: mesangial
+      - value: unknown
+    annotations:
+      tier: Tier 2
+  histo_igm_presence:
+    title: IgM
+    description: IgM presence in kidney histopathology.
+    range: Tier2HistoIgmPresence
+    recommended: true
+    examples:
+      - value: 'yes'
+      - value: 'no'
+    annotations:
+      tier: Tier 2
+  hla_typing:
+    title: HLA typing
+    description: 'HLA typing of the donor, one entry per locus, each as: locus, class, allele 1, allele 2, method.'
+    range: string
+    multivalued: true
+    examples:
+      - value: A,1,11:01,24:02,NGS || B,1,15:01,40:01,NGS || C,1,03:03,03:04,NGS
+    annotations:
+      tier: Tier 2
+  hormonal_contraceptive_type:
+    title: Hormonal contraceptive type
+    description: >-
+      If hormonal_contraceptive_use is current or former, specify the type. Route and formulation affect systemic
+      vs local hormone exposure.
+    range: Tier2HormonalContraceptiveType
+    examples:
+      - value: oral combined
+      - value: intrauterine levonorgestrel
+    annotations:
+      tier: Tier 2
+  hormonal_contraceptive_use:
+    title: Hormonal contraceptive use
+    description: >-
+      Whether the donor uses or has used hormonal contraceptives (oral, intrauterine, injectable, or implant).
+    range: Tier2HormonalContraceptiveUse
+    examples:
+      - value: never
+      - value: former
+    annotations:
+      tier: Tier 2
+  hospital_stay:
+    title: Hospital stay in last year
+    description: The total number of hours the patient was hospitalized
+    range: integer
+    examples:
+      - value: '0'
+      - value: '2'
+      - value: '3'
+      - value: '36'
+    annotations:
+      tier: Tier 2
+  household_smoking_exposure:
+    title: Household smoking exposure
+    description: >-
+      If the donor is exposed to passive smoking in their household or not (excluding if they are the ones smoking).
+    range: Tier2HouseholdSmokingExposure
+    recommended: true
+    examples:
+      - value: 'yes'
+      - value: 'no'
+    annotations:
+      tier: Tier 2
+  ic_milliliters:
+    title: Ic milliliters
+    description: Indicate the Inspiratory Capacity (IC) in milliliters if available.
+    range: integer
+    recommended: true
+    examples:
+      - value: '3500'
+      - value: '4000'
+      - value: '3200'
+    annotations:
+      tier: Tier 2
+  ic_percent_of_predicted:
+    title: Ic percent of predicted
+    description: Indicate the percentage of the predicted IC, based on patient demographics, if available.
+    range: integer
+    recommended: true
+    examples:
+      - value: '92'
+      - value: '85'
+      - value: '97'
+    annotations:
+      tier: Tier 2
+  icdas_score:
+    title: Icdas Score
+    description: >-
+      Specify the International Caries Detection and Assessment System (ICDAS) score of the donor. Available options
+      are 0: No Evidence of Caries; 1: First Visual Change in Enamel; 2: Distinct Visual Change in Enamel; 3:
+      Localized Enamel Breakdown; 4: Underlying Dark Shadow from Dentin; 5: Distinct Cavity with Visible Dentin;
+      6: Extensive Distinct Cavity with Visible Dentin
+    range: Tier2IcdasScore
+    examples:
+      - value: '0'
+      - value: '1'
+      - value: '2'
+      - value: '3'
+      - value: '4'
+      - value: '5'
+      - value: '6'
+    annotations:
+      tier: Tier 2
+  immunocomplex_deposition:
+    title: Immune Complex Deposition
+    description: Immunocomplex deposition on electron microscopy.
+    range: Tier2ImmunocomplexDeposition
+    recommended: true
+    examples:
+      - value: 'yes'
+      - value: 'no'
+    annotations:
+      tier: Tier 2
+  karyotypic_sex:
+    title: Sex
+    description: Sex chromosome complement of the donor.
+    range: Tier2KaryotypicSex
+    examples:
+      - value: XX
+      - value: XY
+    annotations:
+      tier: Tier 2
+  kco_mmol_min_kpa_l:
+    title: Kco mmol min kpa l
+    description: >-
+      Indicate the transfer coefficient of the lung for carbon monoxide (KCO) in mmol/min/kPa/L if available.
+    range: decimal
+    recommended: true
+    examples:
+      - value: '5'
+      - value: '6'
+      - value: '4.5'
+    annotations:
+      tier: Tier 2
+  kco_percent_of_predicted:
+    title: Kco percent of predicted
+    description: Indicate the percentage of the predicted KCO, based on patient demographics, if available.
+    range: integer
+    recommended: true
+    examples:
+      - value: '90'
+      - value: '98'
+      - value: '85'
+    annotations:
+      tier: Tier 2
+  lactation_status:
+    title: Lactation status
+    description: Whether the donor is currently lactating or has previously lactated.
+    range: Tier2LactationStatus
+    recommended: true
+    examples:
+      - value: former
+      - value: never
+      - value: active
+    annotations:
+      tier: Tier 2
+  mammographic_density_birads:
+    title: Mammographic density
+    description: >-
+      BI-RADS mammographic density category. Independent breast cancer risk factor (4-6x for extremely dense vs
+      fatty). Reflects stromal/epithelial composition ratio.
+    range: Tier2MammographicDensityBirads
+    recommended: true
+    examples:
+      - value: b scattered
+      - value: c heterogeneously dense
+    annotations:
+      tier: Tier 2
+  marijuana_inhaled_status:
+    title: Inhaled marijuana status
+    description: If the donor inhales or smokes marijuana, in the present, past or never.
+    range: Tier2MarijuanaInhaledStatus
+    recommended: true
+    examples:
+      - value: active
+      - value: former
+      - value: never
+    annotations:
+      tier: Tier 2
+  mash_grade_fibrosis:
+    title: MASH grade - fibrosis
+    description: MASLD and MASH grade - fibrosis (F) score
+    range: Tier2MashGradeFibrosis
+    examples:
+      - value: F2
+    annotations:
+      tier: Tier 2
+  mash_grade_steatosis:
+    title: MASH grade - steatosis
+    description: MASLD and MASH grade - steatosis (S)
+    range: Tier2MashGradeSteatosis
+    examples:
+      - value: S1
+    annotations:
+      tier: Tier 2
+  medication_within_last_month_pre_sample:
+    title: Medication in last month
+    description: Last known drug therapy given to the donor in the month before sample collection.
+    range: string
+    notes:
+      - This must be an NCIT term, or "unknown" or "not_shareable".
+    recommended: true
+    examples:
+      - value: NCIT:C389
+      - value: NCIT:C71534
+      - value: NCIT:C78113
+      - value: not_shareable
+    annotations:
+      tier: Tier 2
+  menopausal_hormone_therapy:
+    title: Menopausal hormone therapy
+    description: >-
+      Menopausal hormone therapy status. Combined estrogen-progestogen therapy carries higher breast cancer risk
+      than estrogen-only (WHI trial).
+    range: Tier2MenopausalHormoneTherapy
+    recommended: true
+    examples:
+      - value: never
+      - value: former
+      - value: current combined
+    annotations:
+      tier: Tier 2
+  menstrual_cycle_stage:
+    title: Menstrual cycle Stage
+    description: Menstrual cycle stage at the time of collection
+    range: Tier2MenstrualCycleStage
+    recommended: true
+    examples:
+      - value: menstruation
+      - value: follicular phase
+      - value: ovulation
+      - value: luteal phase
+    annotations:
+      tier: Tier 2
+  menstrual_cycle_stage_assessment_method:
+    title: Menstrual cycle Stage - assessment method
+    description: Method used to assess the menstrual stage
+    range: Tier2MenstrualCycleStageAssessmentMethod
+    examples:
+      - value: pathologist-based staging of endometrium
+      - value: day of the menstrual cycle
+      - value: days since LH surge
+      - value: ovarian ultrasound
+      - value: transcriptomics of endometrium/ovary
+    annotations:
+      tier: Tier 2
+  menstrual_frequency:
+    title: Menstrual frequency
+    description: >-
+      1) Regular, approx 28 days; 2) Oligo >35 days; 3) Have <6 menstruations per year; 4) Have <3 menstruations
+      per year
+    range: Tier2MenstrualFrequency
+    annotations:
+      tier: Tier 2
+  metastasis:
+    title: Metastasis
+    description: >-
+      Specify the metastasis of the donor's Head and Neck Squamous Cell Carcinoma. Available options are: M0:
+      No Distant Metastasis; M1: Distant Metastasis Present.
+    range: Tier2Metastasis
+    examples:
+      - value: M0
+      - value: M1
+    annotations:
+      tier: Tier 2
+  microscopic_description:
+    title: Microscopic Description
+    description: How the specimen looks under the microscope and how it compares with normal cells.
+    range: string
+    recommended: true
+    examples:
+      - value: no pathology
+      - value: infarct
+      - value: partial infarct
+      - value: remote infarct
+      - value: fibrotic area
+      - value: non-fibrotic area
+      - value: inflamed
+    annotations:
+      tier: Tier 2
+  microscopic_image:
+    title: Microscopic Images
+    description: List of filenames of photographs of specimen under microscope.
+    range: string
+    multivalued: true
+    recommended: true
+    examples:
+      - value: my_microscopic_image_file.jpg
+    annotations:
+      tier: Tier 2
+  mmrc_grade:
+    title: Mmrc grade
+    description: >-
+      If donor has COPD, indicate the Modified British Medical Research Council (mMRC) dyspnea scale grade if
+      available.
+    range: Tier2MmrcGrade
+    recommended: true
+    examples:
+      - value: '0'
+      - value: '1'
+      - value: '2'
+      - value: '3'
+      - value: '4'
+    annotations:
+      tier: Tier 2
+  mps_inducible_ischemic:
+    title: Mps - Inducible Ischemic
+    description: Left ventricular inducible ischemic percentage as measured by myocardial perfusion scintigraphy.
+    range: decimal
+    examples:
+      - value: '0'
+      - value: '5'
+      - value: '12'
+    annotations:
+      tier: Tier 2
+  mps_lvef:
+    title: Mps - Lvef
+    description: Left ventricular ejection fraction in percentage as measured by myocardial perfusion scintigraphy.
+    range: decimal
+    examples:
+      - value: '58'
+      - value: '60'
+      - value: '62'
+    annotations:
+      tier: Tier 2
+  mps_scar:
+    title: Mps - Scar
+    description: Left ventricular scar percentage as measured by myocardial perfusion scintigraphy.
+    range: decimal
+    examples:
+      - value: '0'
+      - value: '3'
+      - value: '10'
+    annotations:
+      tier: Tier 2
+  mps_time_offset:
+    title: Mps - Time Offset
+    description: Time between the test and the collection of the sample, in days.
+    range: integer
+    examples:
+      - value: '4'
+      - value: '20'
+      - value: '58'
+    annotations:
+      tier: Tier 2
+  mri_epicardial_lge:
+    title: Mri - Epicardial Lge
+    description: Late gadolinium enhancement (epicardial) as measured by MRI.
+    range: Tier2MriEpicardialLge
+    examples:
+      - value: 'yes'
+      - value: 'no'
+    annotations:
+      tier: Tier 2
+  mri_infarct_pattern_lge:
+    title: Mri - Infarct Pattern Lge
+    description: Late gadolinium enhancement (infarct pattern) as measured by MRI.
+    range: Tier2MriInfarctPatternLge
+    examples:
+      - value: 'yes'
+      - value: 'no'
+    annotations:
+      tier: Tier 2
+  mri_lv_mass:
+    title: Mri - Lv Mass
+    description: Left ventricular mass in grams as measured by MRI.
+    range: decimal
+    examples:
+      - value: '130'
+      - value: '120'
+      - value: '140'
+    annotations:
+      tier: Tier 2
+  mri_lv_mass_indexed:
+    title: Mri - Lv Mass Indexed
+    description: >-
+      Left ventricular mass indexed to body surface area in g/m^2 (indexed to body surface area) as measured by
+      MRI.
+    range: decimal
+    examples:
+      - value: '65'
+      - value: '60'
+      - value: '70'
+    annotations:
+      tier: Tier 2
+  mri_lvedv:
+    title: Mri - Lvedv
+    description: Left ventricular end-diastolic volume in mL as measured by MRI.
+    range: decimal
+    examples:
+      - value: '140'
+      - value: '150'
+      - value: '130'
+    annotations:
+      tier: Tier 2
+  mri_lvedv_indexed:
+    title: Mri - Lvedv Indexed
+    description: >-
+      Left ventricular end-diastolic volume indexed to body surface area in mL/m^2 (indexed to body surface area)
+      as measured by MRI.
+    range: decimal
+    examples:
+      - value: '75'
+      - value: '70'
+      - value: '80'
+    annotations:
+      tier: Tier 2
+  mri_lvef:
+    title: Mri - Lvef
+    description: Left ventricular ejection fraction measured by MRI.
+    range: decimal
+    examples:
+      - value: '55'
+      - value: '60'
+      - value: '58'
+    annotations:
+      tier: Tier 2
+  mri_lvesv:
+    title: Mri - Lvesv
+    description: Left ventricular end-systolic volume in mL as measured by MRI.
+    range: decimal
+    examples:
+      - value: '60'
+      - value: '55'
+      - value: '65'
+    annotations:
+      tier: Tier 2
+  mri_lvesv_indexed:
+    title: Mri - Lvesv Indexed
+    description: >-
+      Left ventricular end-systolic volume indexed to body surface area in mL/m^2 (indexed to body surface area)
+      as measured by MRI.
+    range: decimal
+    examples:
+      - value: '30'
+      - value: '28'
+      - value: '32'
+    annotations:
+      tier: Tier 2
+  mri_mid_wall_lge:
+    title: Mri - Mid Wall Lge
+    description: Late gadolinium enhancement (mid wall) as measured by MRI.
+    range: Tier2MriMidWallLge
+    examples:
+      - value: 'yes'
+      - value: 'no'
+    annotations:
+      tier: Tier 2
+  mri_myocardial_edema:
+    title: Mri - Myocardial Edema
+    description: Myocardial edema as measured by MRI.
+    range: Tier2MriMyocardialEdema
+    examples:
+      - value: 'yes'
+      - value: 'no'
+    annotations:
+      tier: Tier 2
+  mri_rv_ejection_fraction:
+    title: Mri - Rv Ejection Fraction
+    description: Right ventricular ejection fraction in percentage as measured by MRI.
+    range: decimal
+    examples:
+      - value: '50'
+      - value: '55'
+      - value: '60'
+    annotations:
+      tier: Tier 2
+  mri_time_offset:
+    title: Mri - Time Offset
+    description: Time between the test and the collection of the sample, in days.
+    range: integer
+    examples:
+      - value: '4'
+      - value: '20'
+      - value: '58'
+    annotations:
+      tier: Tier 2
+  nicu_time:
+    title: Time in NICU
+    description: Time spent in NICU reported in days
+    range: decimal
+    examples:
+      - value: '4'
+      - value: '14'
+      - value: '25'
+    annotations:
+      tier: Tier 2
+  node_involvement:
+    title: Node Involvement
+    description: >-
+      Specify the node involvement of the donor's Head and Neck Squamous Cell Carcinoma. Available options are:
+      N0: No Regional Lymph Node Involvement; N1: Metastasis in 1 to 3 Regional Lymph Nodes; N2: Metastasis in
+      4 or More Regional Lymph Nodes; N3: Metastasis in Distant Lymph Nodes.
+    range: Tier2NodeInvolvement
+    examples:
+      - value: N0
+      - value: N1
+      - value: N2
+      - value: N3
+    annotations:
+      tier: Tier 2
+  occlusion_class:
+    title: Occlusion Class
+    description: >-
+      Specify the occlusion class of the donor. Should be one of Class I (Normal); Class II Division 1 (Retrognathism
+      with Overjet); Class II Division 2 (Retrognathism with Overbite); Class III (Prognathism);
+    range: Tier2OcclusionClass
+    recommended: true
+    examples:
+      - value: class I
+      - value: class II division 1
+      - value: class II division 2
+      - value: class III
+    annotations:
+      tier: Tier 2
+  organ_donation_death_type:
+    title: Organ Donation Death Type
+    description: Type of death preceding organ donation. Enter only if sample was collected after organ donation.
+    range: Tier2OrganDonationDeathType
+    recommended: true
+    examples:
+      - value: donation after circulatory death (DCD)
+      - value: donation after brainstem death (DBD)
+    annotations:
+      tier: Tier 2
+  ovarian_volume:
+    title: Ultrasound - ovarian volume
+    description: Ovarian volume (mL) measured with vaginal ultrasound
+    range: integer
+    examples:
+      - value: '4'
+      - value: '15'
+    annotations:
+      tier: Tier 2
+  percentage_of_emphysema:
+    title: Percentage of emphysema
+    description: >-
+      If donor has COPD, Indicate the percentage of the lung that is affected by emphysema as judged based on
+      non-invasive imaging, such as from a CT scan.
+    range: integer
+    recommended: true
+    examples:
+      - value: '18'
+      - value: '37'
+      - value: '63'
+    annotations:
+      tier: Tier 2
+  periimplantitis_age:
+    title: Peri-Implantitis Age
+    description: Specify the age of the implant of the peri-implantitis diseased donor.
+    range: string
+    annotations:
+      tier: Tier 2
+  periimplantitis_bone_graft_type:
+    title: Peri-Implantitis Bone Graft Type
+    description: Specify the bone graft type of the implant of the peri-implantitis diseased donor.
+    range: Tier2PeriimplantitisBoneGraftType
+    examples:
+      - value: autografts
+      - value: allografts
+      - value: xenografts
+      - value: alloplasts
+      - value: growth factor enhanced graft
+    annotations:
+      tier: Tier 2
+  periimplantitis_bone_loss:
+    title: Peri-Implantitis Bone Loss
+    description: >-
+      Specify the length of the radiographic bone loss around the implant of the peri-implantitis diseased donor
+      in mm.
+    range: integer
+    annotations:
+      tier: Tier 2
+  periimplantitis_bop:
+    title: Peri-Implantitis Bop
+    description: Specify the bleeding on probing (BOP) of the peri-implantitis diseased donor.
+    range: string
+    annotations:
+      tier: Tier 2
+  periimplantitis_material:
+    title: Peri-Implantitis Material
+    description: Specify the material of the implant of the peri-implantitis diseased donor.
+    range: Tier2PeriimplantitisMaterial
+    examples:
+      - value: titanium
+      - value: zirconia
+    annotations:
+      tier: Tier 2
+  periimplantitis_pocket_depth:
+    title: Peri-Implantitis Pocket Depth
+    description: Specify the pocket depth of the implant of the peri-implantitis diseased donor.
+    range: string
+    annotations:
+      tier: Tier 2
+  periimplantitis_probing_depth:
+    title: Peri-Implantitis Probing Depth
+    description: Specify the probing depth of the implant of the peri-implantitis diseased donor.
+    range: string
+    annotations:
+      tier: Tier 2
+  periodontal_bop:
+    title: Bleeding on Probing (BOP)
+    description: Specify the Bleeding on Probing (BOP) of the donor.
+    range: Tier2PeriodontalBop
+    examples:
+      - value: 'yes'
+      - value: 'no'
+    annotations:
+      tier: Tier 2
+  periodontal_cal:
+    title: Clinical Attachment Loss (CAL)
+    description: Specify the Clinical Attachment Loss (CAL) of the donor in mm.
+    range: integer
+    examples:
+      - value: '3'
+      - value: '5'
+      - value: '9'
+    annotations:
+      tier: Tier 2
+  periodontal_cpi:
+    title: Community Periodontal Index (CPI)
+    description: >-
+      Specify the Community Periodontal Index (CPI) of the donor. Available options are 0: Healthy; 1: Bleeding
+      on Probing; 2: Calculus; 3: Shallow Pocket (4-5 mm); 4: Deep Pocket (6 mm or more)
+    range: Tier2PeriodontalCpi
+    examples:
+      - value: '0'
+      - value: '1'
+      - value: '2'
+      - value: '3'
+      - value: '4'
+    annotations:
+      tier: Tier 2
+  periodontal_exudate:
+    title: Periodontal Exudate
+    description: Specify if donor presents exudate or not.
+    range: Tier2PeriodontalExudate
+    examples:
+      - value: 'yes'
+      - value: 'no'
+    annotations:
+      tier: Tier 2
+  periodontal_gi:
+    title: Gingival Index (GI)
+    description: >-
+      Specify the Gingival Index (GI) of the donor. Available options are 0: Normal Gingiva; 1: Mild Inflammation;
+      2: Moderate Inflammation; 3: Severe Inflammation;
+    range: Tier2PeriodontalGi
+    examples:
+      - value: '0'
+      - value: '1'
+      - value: '2'
+      - value: '3'
+    annotations:
+      tier: Tier 2
+  periodontal_malocclusion:
+    title: Periodontal Malocclusion
+    description: Specify the donor's periodontal malocclusion.
+    range: Tier2PeriodontalMalocclusion
+    examples:
+      - value: normal
+      - value: crowding
+      - value: spacing
+      - value: deep bite
+      - value: open bite
+      - value: crossbite
+      - value: midline discrepancy
+    annotations:
+      tier: Tier 2
+  periodontal_mobility:
+    title: Periodontal Mobility
+    description: >-
+      Specify the donor's periodontal mobility. Available options are 0: No Mobility; 1: Slight Mobility (less
+      than 1 mm horizontal displacement); 2: Moderate Mobility (greater than 1 mm horizontal displacement); 3:
+      Severe Mobility (vertical as well as horizontal displacement);
+    range: Tier2PeriodontalMobility
+    examples:
+      - value: '0'
+      - value: '1'
+      - value: '2'
+      - value: '3'
+    annotations:
+      tier: Tier 2
+  periodontal_pi:
+    title: Plaque Index (PI)
+    description: >-
+      Specify the Plaque Index (PI) of the donor. Available options are 0: No Plaque; 1: A Film of Plaque Adhering
+      to the Free Gingival Margin and Adjacent Area of the Tooth; 2: Moderate Accumulation of Soft Deposits within
+      the Gingival Pocket, or the Tooth and Gingival Margin; 3: Abundance of Soft Matter within the Gingival Pocket
+      and/or on the Tooth and Gingival Margin;
+    range: Tier2PeriodontalPi
+    examples:
+      - value: '0'
+      - value: '1'
+      - value: '2'
+      - value: '3'
+    annotations:
+      tier: Tier 2
+  periodontal_ppd:
+    title: Pocket Probing Depth (PPD)
+    description: Specify the Pocket Probing Depth (PPD) of the donor in mm.
+    range: integer
+    examples:
+      - value: '3'
+      - value: '5'
+      - value: '9'
+    annotations:
+      tier: Tier 2
+  periodontal_tooth_number:
+    title: Periodontal Tooth Number(S)
+    description: Specify the tooth number that is affected by periodontitis.
+    range: integer
+    multivalued: true
+    examples:
+      - value: '12'
+      - value: 2 || 4
+      - value: '21'
+    annotations:
+      tier: Tier 2
+  pft_method:
+    title: Pft method
+    description: Indicate which Pulmonary Function Testings (PFTs) methods were performed.
+    range: Tier2PftMethod
+    multivalued: true
+    recommended: true
+    examples:
+      - value: spirometry
+      - value: plethysmography
+      - value: DLCO KCO test
+    annotations:
+      tier: Tier 2
+  pft_relative_time_point:
+    title: Pft relative time point
+    description: >-
+      If timepoint of sample collection (collection_time) and/or timepoint of PFT recording (pft_time_point) is
+      not available, indicate how many days prior or after sample collection the pulmonary function parameters
+      were assessed if available. E.g. if PFT recording 5 days prior to sample collection corresponds to "-5",
+      on the day of sample collection "0" and three days after sample collection "3".
+    range: integer
+    recommended: true
+    examples:
+      - value: '0'
+      - value: '-5'
+      - value: '12'
+    annotations:
+      tier: Tier 2
+  pft_time_point:
+    title: Pft time point
+    description: >-
+      Indicate at which date the Pulmonary Function Testing (PFT) were recorded as YYYY-MM-DD if available. If
+      this information is not shareable, please indicate 'not_shareable'.
+    range: Any
+    any_of:
+      - range: datetime
+      - range: date
+      - range: Tier2PftTimePoint
+    notes:
+      - A date (YYYY-MM-DD) or a date and time (YYYY-MM-DDThh:mm:ssZ), or not_shareable.
+    recommended: true
+    examples:
+      - value: '2024-11-14'
+      - value: '2019-01-31'
+      - value: not_shareable
+    annotations:
+      tier: Tier 2
+  pregnancy_birth_complication:
+    title: Complications during pregnancy and birth
+    description: Complications during pregnancy or birth, if any.
+    range: string
+    multivalued: true
+    examples:
+      - value: gestational diabetes
+      - value: emergency C-section
+      - value: premature birth
+      - value: large birthweight
+      - value: newborn complications
+    annotations:
+      tier: Tier 2
+  previous_disease_ontology_term_id:
+    title: Disease history
+    description: Past diseases of the donor that are no longer active.
+    range: string
+    notes:
+      - This must be a MONDO term.
+    multivalued: true
+    recommended: true
+    examples:
+      - value: MONDO:0005148
+      - value: MONDO:0004496
+      - value: MONDO:0100096
+      - value: MONDO:0000745
+    annotations:
+      tier: Tier 2
+  provera_bleeding:
+    title: Menstrual cycle stage - induced bleeding
+    description: Provera induced bleeding in women with irregular cycles
+    range: Tier2ProveraBleeding
+    annotations:
+      tier: Tier 2
+  puberty_stage:
+    title: Puberty stage
+    description: >-
+      Puberty Categorization based on answers provided in the following data for donors 8 years or older: Start
+      puberty, growth spurt, face skin changes, body hair Males only - deepening of voice or facial hair Puberty
+      stage for males is Prepubertal: if answers are both no (N) Midpubertal: if some but not all are reported
+      Postpubertal: if all are reported If data is incomplete or missing: based on testis tissue evaluation for
+      presence of spermatogonia, spermatids, and Sertoli cells. Start puberty, growth spurt, face skin changes,
+      body hair Females only - Breast growth Females only - Menstruating Puberty stage for females is Prepubertal:
+      if all answers are no Midpubertal: if any are present without (N) menarche (menstruating) Postpubertal:
+      if menarche (menstruating) is Y If data is incomplete or missing: based on age and assessment of ovarian
+      tissue if available.
+    range: Tier2PubertyStage
+    examples:
+      - value: postpubertal
+    annotations:
+      tier: Tier 2
+  receptor_status_er_pr:
+    title: Receptor status (ER/PR)
+    description: >-
+      Estrogen receptor (ER) and progesterone receptor (PR) status of the donor, if known from clinical records.
+    range: Tier2ReceptorStatusErPr
+    examples:
+      - value: ER+/PR+
+      - value: unknown
+      - value: not applicable
+    annotations:
+      tier: Tier 2
+  rv_milliliters:
+    title: Rv milliliters
+    description: Indicate the Residual Volume (RV) in milliliters if available.
+    range: integer
+    recommended: true
+    examples:
+      - value: '1500'
+      - value: '1800'
+      - value: '1400'
+    annotations:
+      tier: Tier 2
+  rv_percent_of_predicted:
+    title: Rv percent of predicted
+    description: Indicate the percentage of the predicted RV, based on patient demographics, if available.
+    range: integer
+    recommended: true
+    examples:
+      - value: '80'
+      - value: '90'
+      - value: '85'
+    annotations:
+      tier: Tier 2
+  sjogren_focus_score:
+    title: Sjogren Focus Score
+    description: Specify the focus score of the Sjögren's diseased donor in foci / 4 mm^2.
+    range: string
+    annotations:
+      tier: Tier 2
+  sjogren_ocular_staining_score:
+    title: Sjogren Ocular Staining Score
+    description: Specify the ocular staining score of the Sjogren's diseased donor.
+    range: string
+    annotations:
+      tier: Tier 2
+  sjogren_salivary_flow_rate:
+    title: Sjogren Salivary Flow Rate
+    description: Specify the salivary flow rate of the Sjogren's diseased donor in mL/min.
+    range: string
+    annotations:
+      tier: Tier 2
+  sjogren_salivary_ph:
+    title: Sjogren Salivary Ph
+    description: Specify the salivary pH of the Sjogren's diseased donor.
+    range: string
+    annotations:
+      tier: Tier 2
+  skin_care:
+    title: Skin care
+    description: Skin care or cosmetic products the donor used on the sampled skin.
+    range: string
+    notes:
+      - Free text, or "unknown".
+    multivalued: true
+    examples:
+      - value: retinol containing
+      - value: aluminum-ion containing deodorant
+      - value: unknown
+    annotations:
+      tier: Tier 2
+  skin_layer:
+    title: Skin layer
+    description: Layer of the skin the sample was taken from.
+    range: string
+    examples:
+      - value: epidermis
+      - value: dermis
+    annotations:
+      tier: Tier 2
+  skin_tone:
+    title: Skin tone
+    description: Skin tone of the donor according to the Fitzpatrick scale
+    range: Tier2SkinTone
+    examples:
+      - value: '4'
+    annotations:
+      tier: Tier 2
+  smoking_product_type:
+    title: Smoking Product Type
+    description: Type of smoking product the donor used.
+    range: Tier2SmokingProductType
+    recommended: true
+    examples:
+      - value: cigarettes
+      - value: cigars
+      - value: pipe
+      - value: e-cigarettes
+      - value: smokeless tobacco
+      - value: betel nut chewing
+      - value: other
+    annotations:
+      tier: Tier 2
+  socioeconomic_status:
+    title: Socioeconomic Status
+    description: Specify the socioeconomic status of the donor.
+    range: Tier2SocioeconomicStatus
+    recommended: true
+    examples:
+      - value: low
+      - value: middle
+      - value: high
+    annotations:
+      tier: Tier 2
+  subject_developmental_state:
+    title: Development stage
+    description: A term that may be associated with a development stage-related ontology term.
+    range: string
+    examples:
+      - value: Prenatal
+      - value: Postnatal
+    annotations:
+      tier: Tier 2
+  substance_duration_since_last_use:
+    title: Duration Since Last Substance Use
+    description: >-
+      If donor is no longer using, specify the number of years since substance usage cessation, if available.
+    range: integer
+    recommended: true
+    examples:
+      - value: '4'
+      - value: '20'
+      - value: '58'
+    annotations:
+      tier: Tier 2
+  substance_frequency:
+    title: Substance Use Frequency
+    description: Number of donor's substance usage per year.
+    range: integer
+    recommended: true
+    examples:
+      - value: '12'
+      - value: '50'
+      - value: '300'
+    annotations:
+      tier: Tier 2
+  substance_status:
+    title: Substance Status
+    description: Whether the donor currently uses, formerly used or has never used the substance in substance_type.
+    range: Tier2SubstanceStatus
+    recommended: true
+    examples:
+      - value: active
+      - value: former
+      - value: never
+    annotations:
+      tier: Tier 2
+  substance_type:
+    title: Substance Type
+    description: Any drug or substance the donor use/used.
+    range: Tier2SubstanceType
+    recommended: true
+    examples:
+      - value: marijuana
+      - value: cocaine
+      - value: heroin
+      - value: methamphetamine
+      - value: prescription drugs (non-medical use)
+      - value: other
+    annotations:
+      tier: Tier 2
+  substance_use_duration:
+    title: Duration Of Substance Use
+    description: Duration of donor's substance usage in years.
+    range: integer
+    recommended: true
+    examples:
+      - value: '4'
+      - value: '20'
+      - value: '58'
+    annotations:
+      tier: Tier 2
+  t1d_stage:
+    title: T1D stage
+    description: >-
+      Type 1 diabetes stage of the donor: at-risk (single or transient autoantibody, normal glucose), stage 1
+      (two or more autoantibodies, normal glucose), stage 2 (two or more autoantibodies, dysglycemia, e.g. HbA1c
+      ≥ 5.7%), stage 3 (one or more autoantibodies with diagnostic hyperglycemia, or a type 1 diabetes diagnosis).
+    range: Tier2T1dStage
+    examples:
+      - value: stage 2
+    annotations:
+      tier: Tier 2
+  time_of_death:
+    title: Time of death
+    description: Date and time when death was declared.
+    range: Any
+    any_of:
+      - range: datetime
+      - range: date
+      - range: Tier2TimeOfDeath
+    notes:
+      - A date (YYYY-MM-DD) or a date and time (YYYY-MM-DDThh:mm:ssZ), or unknown or not_shareable.
+    recommended: true
+    examples:
+      - value: '2016-01-21T00:00:00Z'
+      - value: '2016-03-21'
+    annotations:
+      tier: Tier 2
+  transplant_rejection_reason:
+    title: Transplant Rejection Reason
+    description: If the organ was evaluated for transplantation but rejected give the reason for rejection.
+    range: string
+    recommended: true
+    examples:
+      - value: Rejected because underlying malignant disease
+      - value: not evaluated for transplantation
+    annotations:
+      tier: Tier 2
+  treatments_history:
+    title: Treatments
+    description: Treatments the donor underwent before biomaterial collection.
+    range: string
+    multivalued: true
+    recommended: true
+    examples:
+      - value: History of Chest-Radiation Therapy
+      - value: History of Chemotherapy
+      - value: History with other known cardiotoxic agent
+      - value: Patient treated with antibiotics for a urinary tract infection
+      - value: Patient treated with chemotherapy (Epirubicin, cisplatin, capecitabine) to treat stomach cancer
+    annotations:
+      tier: Tier 2
+  tumor_size:
+    title: Tumor Size
+    description: >-
+      Specify the tumor size of the donor's Head and Neck Squamous Cell Carcinoma. Available options are: T0:
+      No Evidence of Primary Tumor; T1: Tumor ≤ 2 cm; T2: Tumor > 2 cm but ≤ 4 cm; T3: Tumor > 4 cm; T4: Tumor
+      Involves Adjacent Structures.
+    range: Tier2TumorSize
+    examples:
+      - value: T0
+      - value: T1
+      - value: T2
+      - value: T3
+      - value: T4
+    annotations:
+      tier: Tier 2
+  urine_albumin_creatinine_ratio:
+    title: uACR
+    description: Spot urine albumin to creatinine ratio (uACR) of donor at the time of sample collection.
+    range: integer
+    recommended: true
+    examples:
+      - value: '3'
+      - value: '30'
+      - value: '300'
+    annotations:
+      tier: Tier 2
+  urine_albumin_creatinine_ratio_unit:
+    title: uACR unit
+    description: Unit of urine albumin to creatinine ratio.
+    range: string
+    recommended: true
+    examples:
+      - value: mg/g
+      - value: mg/mmol
+    annotations:
+      tier: Tier 2
+  urine_protein_creatinine_ratio:
+    title: uPCR
+    description: Spot urine protein to creatinine ratio (uPCR) of donor at the time of sample collection.
+    range: integer
+    recommended: true
+    examples:
+      - value: '15'
+      - value: '50'
+      - value: '150'
+    annotations:
+      tier: Tier 2
+  urine_protein_creatinine_ratio_unit:
+    title: uPCR unit
+    description: Unit of urine protein to creatinine ratio.
+    range: string
+    recommended: true
+    examples:
+      - value: mg/g
+      - value: mg/mmol
+    annotations:
+      tier: Tier 2
+  urinetest_albuminuria_presence:
+    title: Albuminuria
+    description: Albumin presence in the urine (even microalbuminuria).
+    range: Tier2UrinetestAlbuminuriaPresence
+    recommended: true
+    examples:
+      - value: 'yes'
+      - value: 'no'
+    annotations:
+      tier: Tier 2
+  use_of_steroids_administration:
+    title: Use of steroids - administration
+    description: >-
+      How (cortico)steroids were administered, if used: systemically, topically with eye drops or ointments, or
+      by intravitreal injection.
+    range: Tier2UseOfSteroidsAdministration
+    recommended: true
+    examples:
+      - value: systemic
+      - value: topical
+      - value: injections
+      - value: no use of steroids
+    annotations:
+      tier: Tier 2
+  use_of_steroids_time:
+    title: Use of steroids - time
+    description: >-
+      How long (cortico)steroids were used, if used: long-term (more than 6 months), intermediate (3 to 6 months)
+      or short-term (up to 3 months).
+    range: Tier2UseOfSteroidsTime
+    recommended: true
+    examples:
+      - value: long-term
+      - value: intermediate
+      - value: short-term
+      - value: no use of steroids
+    annotations:
+      tier: Tier 2
+  vaping_status:
+    title: Vaping status
+    description: If the donor vapes/vaped or not.
+    range: Tier2VapingStatus
+    recommended: true
+    examples:
+      - value: active
+      - value: former
+      - value: never
+    annotations:
+      tier: Tier 2
+  viral_serology:
+    title: Multiple viral serologies
+    description: Serology tests performed on the donor.
+    range: Tier2ViralSerology
+    multivalued: true
+    annotations:
+      tier: Tier 2
+  voice_facial_hair_changes:
+    title: Voice and facial hair changes
+    description: Details of deepening of voice or hair growth on face
+    range: string
+    examples:
+      - value: Voice cracked
+      - value: no facial hair developed
+    annotations:
+      tier: Tier 2
+  waist_circumference:
+    title: Waist circumference
+    description: >-
+      Waist circumference of the donor at the time of collection, in cm, measured at the level of the umbilicus.
+    range: integer
+    recommended: true
+    examples:
+      - value: '60'
+      - value: '95'
+      - value: '153'
+    annotations:
+      tier: Tier 2
+  waist_hip_ratio:
+    title: Waist-Hip-Ratio
+    description: Waist-hip ratio of the donor at the time of collection.
+    range: decimal
+    recommended: true
+    examples:
+      - value: '0.85'
+      - value: '0.91'
+      - value: '0.88'
+    annotations:
+      tier: Tier 2
+  warm_ischemic_time:
+    title: Warm Ischemic Time
+    description: Warm ischemic time in minutes
+    range: decimal
+    recommended: true
+    examples:
+      - value: '10'
+      - value: '35'
+      - value: '3600'
+    annotations:
+      tier: Tier 2
+  weeks_gestation_born:
+    title: Weeks gestation born
+    description: If the donor was born prematurely, indicate at what week of pregnancy they were born
+    range: decimal
+    examples:
+      - value: '32'
+      - value: '35'
+    annotations:
+      tier: Tier 2
+  years_since_last_pregnancy:
+    title: Time since last pregnancy
+    description: Years since the donor's last pregnancy at time of sample collection.
+    range: integer
+    examples:
+      - value: '2'
+      - value: '10'
+      - value: '25'
+    annotations:
+      tier: Tier 2
   collected_tissue_processing:
     title: Collected Tissue Processing
     description: >-
-      A general description of the protocol. If possible specify in what container the tissue was collected in, and if
-      it was processed prior to storage or dissociation
+      A general description of the protocol. If possible specify in what container the tissue was collected in,
+      and if it was processed prior to storage or dissociation
     range: string
+    recommended: true
     examples:
-      - value: tissue collected in DMEM/F12 containing 10% FCS and washed in PBS. Frozen within 2h of surgery after all
-          fat trimmed off.
+      - value: >-
+          tissue collected in DMEM/F12 containing 10% FCS and washed in PBS. Frozen within 2h of surgery after
+          all fat trimmed off.
     annotations:
       tier: Tier 2
   tissue_transportation:
     title: Tissue Transportation
-    description: Was the sample transported at all? What are the details?
+    description: Whether the sample was transported, and if so, how.
     range: string
+    recommended: true
     examples:
       - value: snap frozen tissue shipped from Argentina to the UK on dry ice.
     annotations:
@@ -692,55 +4208,47 @@ slots:
   time_to_laboratory:
     title: Time to Laboratory
     description: >-
-      Transit time in hours between tissue collection and tissue processing, meaning either storage in the laboratory or
-      processing for sequencing.
+      Transit time in hours between tissue collection and tissue processing, meaning either storage in the laboratory
+      or processing for sequencing.
     range: decimal
+    recommended: true
     examples:
-      - value: '1.5'
       - value: '2'
+      - value: '5'
+      - value: '8'
+      - value: '1.5'
     annotations:
       tier: Tier 2
   side_of_tissue_collected:
     title: Side of Tissue Collected
-    description: The side of the donor the sample was collected from.
-    range: string
+    description: >-
+      The side of the donor (left or right) the sample was collected from. For paired organs such as eyes, the
+      side of the organ.
+    range: Tier2SideOfTissueCollected
+    recommended: true
     examples:
       - value: left
       - value: right
       - value: main-axis
-      - value: unknown
-    notes:
-      - left; right; main-axis; unknown
     annotations:
       tier: Tier 2
   sample_storage_method:
     title: Sample Storage Method
-    description: The method by which a biomaterial was stored before tissue dissociation or processing
-    range: string
+    description: The method by which the sample was stored before tissue dissociation or processing.
+    range: Tier2SampleStorageMethod
+    recommended: true
     examples:
-      - value: ambient temperature
-      - value: cut slide
       - value: fresh
-      - value: frozen at -70C
       - value: frozen at -80C
-      - value: frozen at -150C
       - value: frozen in liquid nitrogen
-      - value: frozen in vapor phase
-      - value: paraffin block
-      - value: RNAlater at 4C
-      - value: RNAlater at 25C
-      - value: RNAlater at -20C
-    notes:
-      - >-
-        ambient temperature; cut slide; fresh; frozen at -70C; frozen at -80C; frozen at -150C; frozen in liquid nitrogen;
-        frozen in vapor phase; paraffin block; RNAlater at 4C; RNAlater at 25C; RNAlater at -20C
     annotations:
       tier: Tier 2
   sample_storage_relative_time_point:
     title: Sample Storage Relative Time Point
     description: >-
-      Indicate the time interval between the sample collection and the sample storage in sample storage relative time units.
+      Time between sample collection and sample storage, in the unit given in sample_storage_relative_time_unit.
     range: integer
+    recommended: true
     examples:
       - value: '4'
       - value: '37'
@@ -749,23 +4257,23 @@ slots:
       tier: Tier 2
   sample_storage_relative_time_unit:
     title: Sample Storage Relative Time Unit
-    description: Indicate the Time units of the time interval between the sample collection and the sample storage.
-    range: string
+    description: Time unit of the interval between sample collection and sample storage.
+    range: Tier2SampleStorageRelativeTimeUnit
+    recommended: true
     examples:
       - value: day
       - value: week
       - value: month
       - value: year
-    notes:
-      - day; week; month; year
     annotations:
       tier: Tier 2
   sample_dissociation_relative_time_point:
     title: Sample Dissociation Relative Time Point
     description: >-
-      Indicate the time interval between the sample collection and the sample dissociation in sample dissociation relative
-      time unit.
+      Indicate the time interval between the sample collection and the sample dissociation in sample dissociation
+      relative time unit.
     range: integer
+    recommended: true
     examples:
       - value: '4'
       - value: '37'
@@ -776,21 +4284,25 @@ slots:
     title: Sample Dissociation Relative Time Unit
     description: >-
       Indicate the Time units of the time interval between the sample collection and the sample dissociation.
-    range: string
+    range: Tier2SampleDissociationRelativeTimeUnit
+    recommended: true
     examples:
       - value: day
       - value: week
       - value: month
       - value: year
-    notes:
-      - day; week; month; year
     annotations:
       tier: Tier 2
   digestion_temperature:
     title: Digestion Temperature
-    description: >-
-      The temperature that the tissue was digested with the digestion solution in Celsius degree or hot/ cold
-    range: string
+    description: Temperature at which the tissue was digested in the digestion solution, in degrees Celsius.
+    range: Any
+    any_of:
+      - range: decimal
+      - range: Tier2DigestionTemperature
+    notes:
+      - A decimal (degrees Celsius), or cold.
+    recommended: true
     examples:
       - value: '42'
       - value: '37'
@@ -801,21 +4313,398 @@ slots:
     title: Dissociation Description
     description: A general description for the dissociation protocol of the tissue.
     range: string
+    recommended: true
     annotations:
       tier: Tier 2
   dissociation_doi:
     title: Dissociation DOI
     description: The publication or protocols.io digital object identifier (doi) for the protocol.
     range: string
+    recommended: true
     examples:
       - value: 10.1073/pnas.2404775131
       - value: 10.1016/j.ajog.2016.07.031
     annotations:
       tier: Tier 2
+  adjacent_disease_free_text:
+    title: Adjacent disease
+    description: Short description of the disease(s) adjacent to the specimen's collection site (e.g. breast cancer).
+    range: string
+    multivalued: true
+    examples:
+      - value: Melanoma
+    annotations:
+      tier: Tier 2
+  amd_grade:
+    title: AMD grade
+    description: Age-related Macular Degeneration grade of the donor
+    range: Tier2AmdGrade
+    recommended: true
+    examples:
+      - value: early
+      - value: intermediate
+      - value: late wet
+    annotations:
+      tier: Tier 2
+  anatomical_position_breast:
+    title: Anatomical position
+    description: Anatomical position within the breast where sample was collected.
+    range: Tier2AnatomicalPositionBreast
+    recommended: true
+    examples:
+      - value: periareolar
+      - value: peripheral
+      - value: not applicable
+    annotations:
+      tier: Tier 2
+  biopsy_procedure:
+    title: Type of biopsy procedure
+    description: Type of biopsy procedure used in the sample collection.
+    range: Tier2BiopsyProcedure
+    recommended: true
+    examples:
+      - value: Bergstrom needle
+      - value: punch biopsy
+      - value: Mercedes needle, dry aspiration
+      - value: needle biopsy
+      - value: wedge biopsy
+    annotations:
+      tier: Tier 2
+  collection_time:
+    title: Sample collection time point
+    description: Date, or date and time, when the sample was collected.
+    range: Any
+    any_of:
+      - range: datetime
+      - range: date
+      - range: Tier2CollectionTime
+    notes:
+      - A date (YYYY-MM-DD) or a date and time (YYYY-MM-DDThh:mm:ssZ), or unknown or not_shareable.
+    recommended: true
+    examples:
+      - value: '2022-10-29'
+      - value: '2016-01-21T00:00:00Z'
+      - value: not_shareable
+    annotations:
+      tier: Tier 2
+  covid_fever:
+    title: Fever At Time Of Collection
+    description: Whether individual had fever at time of sample collection
+    range: Tier2CovidFever
+    recommended: true
+    examples:
+      - value: 'yes'
+      - value: 'no'
+      - value: unknown
+    annotations:
+      tier: Tier 2
+  covid_severity_broad:
+    title: Covid Severity At Sampling Time (Broad)
+    description: >-
+      Coarse severity of COVID at the time when the sample was taken. Categorization goes as follows: Disease
+      control: donor diseased but not COVID-19. Uninfected: no viral RNA detected. Mild: Asymptomatic - viral RNA
+      detected/ Symptomatic - independent/ Symptomatic - assistance needed/ Hospitalized - no oxygen therapy.
+      Moderate/Severe: Hospitalized - oxygen by mask or nasal prongs/ Hospitalized - oxygen by NIV or high flow.
+      Critical: Intubated and mechanical ventilation/ Mechanical ventilation or vasopressors/ Mechanical ventilation
+      and vasopressors, dialysis or ECMO. Dead
+    range: Tier2CovidSeverityBroad
+    recommended: true
+    examples:
+      - value: disease control
+      - value: uninfected
+      - value: mild
+      - value: moderate/severe
+      - value: critical
+      - value: dead
+    annotations:
+      tier: Tier 2
+  covid_severity_original:
+    title: Covid Severity Free Text At Sampling Time
+    description: Original annotation of severity
+    range: string
+    recommended: true
+    examples:
+      - value: mild
+      - value: severe
+      - value: moderate
+      - value: critical
+    annotations:
+      tier: Tier 2
+  covid_severity_who:
+    title: Covid Severity At Sampling Time According To Who Categories
+    description: >-
+      Severity of COVID-19 at the time the sample was taken, on the WHO Clinical Progression Scale (https://www.thelancet.com/journals/laninf/article/PIIS1473-3099(20)30483-7/fulltext):
+      0 uninfected, no viral RNA detected; 1 asymptomatic, viral RNA detected; 2 symptomatic, independent; 3 symptomatic,
+      assistance needed; 4 hospitalized, no oxygen therapy; 5 hospitalized, oxygen by mask or nasal prongs; 6
+      hospitalized, oxygen by NIV or high flow; 7 intubation and mechanical ventilation; 8 mechanical ventilation
+      or vasopressors; 9 mechanical ventilation and vasopressors, dialysis or ECMO; 10 dead.
+    range: Tier2CovidSeverityWho
+    recommended: true
+    examples:
+      - value: '0'
+      - value: '1'
+      - value: '2'
+      - value: '3'
+      - value: '4'
+      - value: '5'
+      - value: '6'
+      - value: '7'
+      - value: '8'
+      - value: '9'
+      - value: '10'
+    annotations:
+      tier: Tier 2
+  covid_severity_who_version:
+    title: Covid Severity Who Version
+    description: Reference (DOI) of the WHO version that was used to annotate the COVID severity.
+    range: string
+    recommended: true
+    examples:
+      - value: 10.1016/S1473-3099(20)30483-7
+    annotations:
+      tier: Tier 2
+  covid_treatment:
+    title: Covid Treatment Name At Sampling Time
+    description: Treatment given to the donor against COVID-19.
+    range: string
+    notes:
+      - This must be an NCIT term, or "unknown".
+    recommended: true
+    examples:
+      - value: unknown
+      - value: NCIT:C2322
+      - value: NCIT:C258
+      - value: NCIT:C574
+    annotations:
+      tier: Tier 2
+  covid_treatment_bool:
+    title: Covid Treatment Administered At Sampling Time
+    description: Whether the donor received any treatment against COVID-19.
+    range: Tier2CovidTreatmentBool
+    recommended: true
+    examples:
+      - value: 'yes'
+      - value: 'no'
+    annotations:
+      tier: Tier 2
+  cup_to_disc_ratio:
+    title: Cup to Disc Ratio
+    description: Any measurement of the Cup to Disk Ratio (CDR) of the donor
+    range: decimal
+    recommended: true
+    examples:
+      - value: '0.38'
+      - value: '0.24'
+      - value: '0.63'
+    annotations:
+      tier: Tier 2
+  digestion_solution:
+    title: Tissue digestion solution
+    description: Enzyme(s) or reagent(s) of the solution that was used for the digestion of the specimen.
+    range: Tier2DigestionSolution
+    multivalued: true
+    examples:
+      - value: detergent-based
+      - value: collagenase IV
+      - value: trypsin
+    annotations:
+      tier: Tier 2
+  experimental_condition:
+    title: Experimental condition
+    description: Whether the sample is used as a case, healthy control or disease control.
+    range: string
+    recommended: true
+    examples:
+      - value: healthy control
+      - value: disease control
+      - value: COVID case
+      - value: MAFLD disease case
+      - value: gestational diabetes case
+    annotations:
+      tier: Tier 2
+  indication_for_sampling:
+    title: Indication For Sampling
+    description: The medical reason for why the donor was sampled
+    range: string
+    recommended: true
+    examples:
+      - value: suspected IBD
+      - value: suspected cancer
+      - value: organ donor
+      - value: reduction mammoplasty
+      - value: prophylactic mastectomy
+    annotations:
+      tier: Tier 2
+  intraocular_pressure:
+    title: Intraocular pressure
+    description: Any measurement of the IntraOcular Pressure (IOP) of the donor in mmHg units
+    range: decimal
+    recommended: true
+    examples:
+      - value: '9.53'
+      - value: '15.2'
+      - value: '24'
+    annotations:
+      tier: Tier 2
+  macroscopic_appearance:
+    title: Macroscopic appearance
+    description: The macroscopic appearance of the tissue sampled
+    range: Tier2MacroscopicAppearance
+    recommended: true
+    examples:
+      - value: healthy
+      - value: inflamed
+      - value: ulcerated
+      - value: strictured
+      - value: polyp
+      - value: erythema
+    annotations:
+      tier: Tier 2
+  procedure:
+    title: Procedure
+    description: >-
+      Procedure used to obtain the donor's tissue sample, such as a surgery, endoscopy or postmortem collection.
+    range: string
+    recommended: true
+    examples:
+      - value: Roux en Y
+      - value: Lap band
+      - value: vertical sleeve gastrectomy
+      - value: colonoscopy
+      - value: endoscopy
+      - value: laparoscopic surgery
+      - value: postmortem
+      - value: thoracic surgery
+      - value: reduction mammoplasty
+      - value: mastectomy
+      - value: breast milk expression
+    annotations:
+      tier: Tier 2
+  protocol_tissue_dissociation:
+    title: Tissue dissociation protocol
+    description: The dissociation process that was used for the dissociation.
+    range: Tier2ProtocolTissueDissociation
+    recommended: true
+    examples:
+      - value: collagenase D + DNAse
+      - value: cold protease 1h
+      - value: other
+    annotations:
+      tier: Tier 2
+  protocol_tissue_dissociation_free_text:
+    title: Tissue dissociation protocol free text
+    description: A free text option to describe dissociation process if not listed in available options.
+    range: string
+    recommended: true
+    examples:
+      - value: Collagenase IV and I at 37°C for 8h
+    annotations:
+      tier: Tier 2
+  sample_collection_relevant_time_point:
+    title: Sampling Timepoint Relevant To Context
+    description: The numerical value in timepoint unit associated with sampling
+    range: integer
+    recommended: true
+    examples:
+      - value: '2'
+      - value: '3'
+      - value: '14'
+    annotations:
+      tier: Tier 2
+  sample_collection_relevant_time_point_context:
+    title: Sampling Timepoint Context
+    description: Relevance of the sampling timepoint 0, with respect to the disease stage
+    range: string
+    recommended: true
+    examples:
+      - value: symptom onset
+      - value: diagnosis
+      - value: hospitalization
+      - value: hospital discharge
+    annotations:
+      tier: Tier 2
+  sample_collection_relevant_time_point_unit:
+    title: Sampling Timepoint Unit
+    description: Time unit of the sampling timepoint
+    range: string
+    recommended: true
+    examples:
+      - value: hour
+      - value: day
+      - value: month
+    annotations:
+      tier: Tier 2
+  sample_cultured:
+    title: Sample cultured
+    description: Whether the sample was cultured before processing.
+    range: Tier2SampleCultured
+    examples:
+      - value: 'no'
+    annotations:
+      tier: Tier 2
+  specimen_disease_free_text:
+    title: Known sample disease(s)
+    description: Short description of known disease(s) of the specimen.
+    range: string
+    multivalued: true
+    examples:
+      - value: normal
+    annotations:
+      tier: Tier 2
+  sun_exposure:
+    title: Sun exposure
+    description: Sun exposure of the sampled collected.
+    range: Tier2SunExposure
+    examples:
+      - value: rarely
+    annotations:
+      tier: Tier 2
+  symptoms_onset_time:
+    title: Time Since Symptom Onset At Day 0
+    description: Numeric value of symptoms' duration before the sampling time point
+    range: integer
+    recommended: true
+    examples:
+      - value: '2'
+      - value: '3'
+      - value: '14'
+    annotations:
+      tier: Tier 2
+  symptoms_onset_time_unit:
+    title: Time Since Symptom Onset At Day 0 Timepoint Unit
+    description: Time unit of the time since symptom onset at day 0
+    range: string
+    recommended: true
+    examples:
+      - value: hour
+      - value: day
+      - value: month
+    annotations:
+      tier: Tier 2
+  total_ischemic_time:
+    title: Ischemic time
+    description: >-
+      Total time, in minutes, between when the specimen stopped receiving oxygen and when it was preserved or
+      processed, covering both warm and cold ischemia.
+    range: decimal
+    annotations:
+      tier: Tier 2
+  transplant_status:
+    title: Transplant Status
+    description: Whether the organ was transplanted or explanted before biomaterial collection.
+    range: Tier2TransplantStatus
+    recommended: true
+    examples:
+      - value: explanted organ
+      - value: transplanted organ
+      - value: no transplant
+    annotations:
+      tier: Tier 2
   cell_suspension_storage_time:
     title: Cell Suspension Storage Time
-    description: Length of time the biomaterial was stored prior to library prepration in Storage time units.
+    description: Length of time the biomaterial was stored prior to library preparation in Storage time units.
     range: integer
+    recommended: true
     examples:
       - value: '4'
       - value: '37'
@@ -825,22 +4714,22 @@ slots:
   cell_suspension_storage_time_unit:
     title: Cell Suspension Storage Time Unit
     description: A term that may be associated with a time unit-related ontology term.
-    range: string
+    range: Tier2CellSuspensionStorageTimeUnit
+    recommended: true
     examples:
       - value: day
       - value: week
       - value: month
       - value: year
-    notes:
-      - day; week; month; year
     annotations:
       tier: Tier 2
   library_prep_relative_time_point:
     title: Library Prep Relative Time Point
     description: >-
-      Indicate the time interval between the sample collection and the library preparation in library preparation relative
-      time unit.
+      Indicate the time interval between the sample collection and the library preparation in library preparation
+      relative time unit.
     range: integer
+    recommended: true
     examples:
       - value: '4'
       - value: '37'
@@ -851,13 +4740,41 @@ slots:
     title: Library Prep Relative Time Unit
     description: >-
       Indicate the Time units of the time interval between the sample collection and the library preparation.
-    range: string
+    range: Tier2LibraryPrepRelativeTimeUnit
+    recommended: true
     examples:
       - value: day
       - value: week
       - value: month
       - value: year
-    notes:
-      - day; week; month; year
     annotations:
       tier: Tier 2
+  nuclei_yield:
+    title: Nuclei yield
+    description: Number of nuclei sequenced per mg of tissue.
+    range: integer
+    recommended: true
+    examples:
+      - value: '20'
+      - value: '32'
+      - value: '56'
+    annotations:
+      tier: Tier 2
+  processing_time:
+    title: Processing time
+    description: Library preparation time in minutes.
+    range: decimal
+    recommended: true
+    examples:
+      - value: '2'
+      - value: '5'
+      - value: '8'
+    annotations:
+      tier: Tier 2
+
+classes:
+  # The range of a slot whose any_of mixes a type with words (`digestion_temperature`): without it the schema's
+  # default range, string, would also apply, and a number would fail
+  Any:
+    description: Any value; the slot's any_of says which values are allowed.
+    class_uri: linkml:Any

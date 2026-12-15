@@ -1,0 +1,65 @@
+id: https://github.com/clevercanary/hca-validation-tools/schema/tier_2/bionetwork/development
+name: hca-validation-tier-2-development
+title: Development BioNetwork Tier 2 Extensions
+description: Development network Tier 2 donor and sample metadata, collected under managed access
+license: MIT
+
+prefixes:
+  linkml: https://w3id.org/linkml/
+  hca: https://github.com/clevercanary/hca-validation-tools/schema/
+
+default_prefix: hca
+default_range: string
+
+imports:
+  - linkml:types
+  - ../classes
+
+classes:
+  DevelopmentTier2Donor:
+    is_a: Tier2Donor
+    description: Development BioNetwork Tier 2 donor metadata, collected under managed access.
+    annotations:
+      bioNetwork: development
+    slots:
+      - age_value
+      - age_unit
+      - bmi
+      - height
+      - weight
+      - ethnicity_selfreported_free_text
+      - ethnicity_question_text
+      - comorbidity_ontology_term_id
+      - history_of_injury_type
+      - alcohol_status
+      - alcohol_type
+      - alcohol_usage_duration
+      - alcohol_units
+      - smoking_status
+      - smoking_pack_years
+      - age_at_menarche
+      - breast_growth
+      - cause_of_death
+      - days_on_ventilator
+      - gross_description
+      - growth_skin_hair_changes
+      - household_smoking_exposure
+      - nicu_time
+      - organ_donation_death_type
+      - pregnancy_birth_complication
+      - previous_disease_ontology_term_id
+      - puberty_stage
+      - smoking_product_type
+      - substance_status
+      - substance_type
+      - time_of_death
+      - treatments_history
+      - voice_facial_hair_changes
+      - weeks_gestation_born
+  DevelopmentTier2Sample:
+    is_a: Tier2Sample
+    description: Development BioNetwork Tier 2 sample metadata, collected under managed access.
+    annotations:
+      bioNetwork: development
+    slots:
+      - total_ischemic_time

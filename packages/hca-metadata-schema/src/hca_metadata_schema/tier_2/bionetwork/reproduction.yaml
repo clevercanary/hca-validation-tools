@@ -1,0 +1,100 @@
+id: https://github.com/clevercanary/hca-validation-tools/schema/tier_2/bionetwork/reproduction
+name: hca-validation-tier-2-reproduction
+title: Reproduction BioNetwork Tier 2 Extensions
+description: Reproduction network Tier 2 donor and sample metadata, collected under managed access
+license: MIT
+
+prefixes:
+  linkml: https://w3id.org/linkml/
+  hca: https://github.com/clevercanary/hca-validation-tools/schema/
+
+default_prefix: hca
+default_range: string
+
+imports:
+  - linkml:types
+  - ../classes
+
+classes:
+  ReproductionTier2Donor:
+    is_a: Tier2Donor
+    description: Reproduction BioNetwork Tier 2 donor metadata, collected under managed access.
+    annotations:
+      bioNetwork: reproduction
+    slots:
+      - age_value
+      - age_unit
+      - bmi
+      - height
+      - weight
+      - genderidentity_selfreported
+      - ethnicity_selfreported_free_text
+      - ethnicity_question_text
+      - language_donor_primary_language
+      - geography_currentresidence_location_country_state
+      - geography_currentresidence_location_granular
+      - comorbidity_ontology_term_id
+      - medication
+      - diet_meat_consumption
+      - treatments
+      - previous_surgery
+      - smoking_status
+      - geography_collectionsite_latitude_longitude
+      - geography_currentresidence_duration
+      - geography_currentresidence_urbanrural
+      - geography_placeofbirth_location_country_state
+      - geography_placeofbirth_location_granular
+      - geography_placeofbirth_duration
+      - geography_placeofbirth_urbanrural
+      - ethnicity_parents_selfreported_free_text
+      - language_mother_father_tongue
+      - age_at_menarche
+      - menopausal_status
+      - parity
+      - gravidity
+      - age_at_first_pregnancy
+      - antral_follicle_count
+      - bloodtest_androstenedione
+      - bloodtest_cortisol
+      - bloodtest_dhea
+      - bloodtest_dht
+      - bloodtest_estrogen
+      - bloodtest_fasting_glucose
+      - bloodtest_fasting_insulin
+      - bloodtest_fsh
+      - bloodtest_ft4
+      - bloodtest_homa_ir
+      - bloodtest_lh
+      - bloodtest_progesterone
+      - bloodtest_prolactin
+      - bloodtest_shbg
+      - bloodtest_testosterone
+      - bloodtest_time_offset
+      - bloodtest_tsh
+      - contraception_type
+      - endometrium_thickness
+      - hip_circumference
+      - karyotypic_sex
+      - menstrual_cycle_stage
+      - menstrual_cycle_stage_assessment_method
+      - menstrual_frequency
+      - ovarian_volume
+      - provera_bleeding
+      - substance_duration_since_last_use
+      - substance_frequency
+      - substance_status
+      - substance_type
+      - substance_use_duration
+      - waist_circumference
+      - waist_hip_ratio
+      - years_since_last_pregnancy
+  ReproductionTier2Sample:
+    is_a: Tier2Sample
+    description: Reproduction BioNetwork Tier 2 sample metadata, collected under managed access.
+    annotations:
+      bioNetwork: reproduction
+    slots:
+      - digestion_temperature
+      - collection_time
+      - digestion_solution
+      - procedure

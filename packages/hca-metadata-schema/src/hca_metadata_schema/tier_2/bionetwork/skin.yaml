@@ -1,0 +1,43 @@
+id: https://github.com/clevercanary/hca-validation-tools/schema/tier_2/bionetwork/skin
+name: hca-validation-tier-2-skin
+title: Skin BioNetwork Tier 2 Extensions
+description: Skin network Tier 2 donor and sample metadata, collected under managed access
+license: MIT
+
+prefixes:
+  linkml: https://w3id.org/linkml/
+  hca: https://github.com/clevercanary/hca-validation-tools/schema/
+
+default_prefix: hca
+default_range: string
+
+imports:
+  - linkml:types
+  - ../classes
+
+classes:
+  SkinTier2Donor:
+    is_a: Tier2Donor
+    description: Skin BioNetwork Tier 2 donor metadata, collected under managed access.
+    annotations:
+      bioNetwork: skin
+    slots:
+      - ethnicity_selfreported_free_text
+      - comorbidity_ontology_term_id
+      - smoking_status
+      - menopausal_status
+      - puberty_stage
+      - skin_care
+      - skin_layer
+      - skin_tone
+      - subject_developmental_state
+  SkinTier2Sample:
+    is_a: Tier2Sample
+    description: Skin BioNetwork Tier 2 sample metadata, collected under managed access.
+    annotations:
+      bioNetwork: skin
+    slots:
+      - adjacent_disease_free_text
+      - sample_cultured
+      - specimen_disease_free_text
+      - sun_exposure

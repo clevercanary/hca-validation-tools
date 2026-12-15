@@ -14,6 +14,7 @@ default_range: string
 imports:
   - linkml:types
   - ../classes
+
 classes:
   MusculoskeletalTier2Donor:
     is_a: Tier2Donor
@@ -27,18 +28,18 @@ classes:
       - height
       - weight
       - genderidentity_selfreported
-      - ethnicity_selfreported_freetext
+      - ethnicity_selfreported_free_text
       - ethnicity_question_text
       - language_donor_primary_language
       - geography_currentresidence_location_country_state
       - geography_currentresidence_location_granular
       - occupation
-      - comorbidities
+      - comorbidity_ontology_term_id
       - genotype
       - medication
       - diet_meat_consumption
-      - medical_test_results
-      - treatments
+      - medical_test_result
+      - treatments_history
       - previous_surgery
       - previous_surgery_relative_time_point
       - previous_surgery_relative_time_unit
@@ -53,7 +54,7 @@ classes:
       - years_since_smoking_cessation
       - smoking_pack_years
       - nutritional_state
-      - physical_activity_physical_exposure
+      - physical_activity
       - handedness
       - microanatomical_region
       - geography_collectionsite_latitude_longitude
@@ -63,12 +64,12 @@ classes:
       - geography_placeofbirth_location_granular
       - geography_placeofbirth_duration
       - geography_placeofbirth_urbanrural
-      - ethnicity_parents_selfreported_freetext
+      - ethnicity_parents_selfreported_free_text
       - language_mother_father_tongue
-      - menarche_age
-      - reproductive_menopause
-      - reproductive_number_children
-      - reproductive_number_pregnancies
+      - age_at_menarche
+      - menopausal_status
+      - parity
+      - gravidity
   MusculoskeletalTier2Sample:
     is_a: Tier2Sample
     description: Musculoskeletal BioNetwork Tier 2 sample metadata, collected under managed access.

@@ -1,0 +1,92 @@
+id: https://github.com/clevercanary/hca-validation-tools/schema/tier_2/bionetwork/kidney
+name: hca-validation-tier-2-kidney
+title: Kidney BioNetwork Tier 2 Extensions
+description: Kidney network Tier 2 donor and sample metadata, collected under managed access
+license: MIT
+
+prefixes:
+  linkml: https://w3id.org/linkml/
+  hca: https://github.com/clevercanary/hca-validation-tools/schema/
+
+default_prefix: hca
+default_range: string
+
+imports:
+  - linkml:types
+  - ../classes
+
+classes:
+  KidneyTier2Donor:
+    is_a: Tier2Donor
+    description: Kidney BioNetwork Tier 2 donor metadata, collected under managed access.
+    annotations:
+      bioNetwork: kidney
+    slots:
+      - age_value
+      - age_unit
+      - bmi
+      - height
+      - weight
+      - genderidentity_selfreported
+      - ethnicity_selfreported_free_text
+      - ethnicity_question_text
+      - language_donor_primary_language
+      - geography_currentresidence_location_country_state
+      - geography_currentresidence_location_granular
+      - comorbidity_ontology_term_id
+      - diet_meat_consumption
+      - smoking_status
+      - years_since_smoking_cessation
+      - smoking_pack_years
+      - geography_collectionsite_latitude_longitude
+      - geography_currentresidence_duration
+      - geography_currentresidence_urbanrural
+      - geography_placeofbirth_location_country_state
+      - geography_placeofbirth_location_granular
+      - geography_placeofbirth_duration
+      - geography_placeofbirth_urbanrural
+      - ethnicity_parents_selfreported_free_text
+      - language_mother_father_tongue
+      - age_at_menarche
+      - menopausal_status
+      - parity
+      - gravidity
+      - bloodtest_ana_ab_presence
+      - bloodtest_anca_ab_presence
+      - bloodtest_bicarbonate
+      - bloodtest_bicarbonate_unit
+      - bloodtest_creatinine
+      - bloodtest_creatinine_unit
+      - bloodtest_gbm_ab_presence
+      - bloodtest_potassium
+      - bloodtest_potassium_unit
+      - bloodtest_sodium
+      - bloodtest_sodium_unit
+      - glomerular_filtration_rate
+      - histo_c1q_distribution
+      - histo_c1q_presence
+      - histo_c3_distribution
+      - histo_c3_presence
+      - histo_glomerulosclerosis_percent
+      - histo_iga_distribution
+      - histo_iga_presence
+      - histo_igg_distribution
+      - histo_igg_presence
+      - histo_igm_distribution
+      - histo_igm_presence
+      - immunocomplex_deposition
+      - medication_within_last_month_pre_sample
+      - urine_albumin_creatinine_ratio
+      - urine_albumin_creatinine_ratio_unit
+      - urine_protein_creatinine_ratio
+      - urine_protein_creatinine_ratio_unit
+      - urinetest_albuminuria_presence
+  KidneyTier2Sample:
+    is_a: Tier2Sample
+    description: Kidney BioNetwork Tier 2 sample metadata, collected under managed access.
+    annotations:
+      bioNetwork: kidney
+    slots:
+      - collection_time
+      - protocol_tissue_dissociation
+      - protocol_tissue_dissociation_free_text

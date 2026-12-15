@@ -17,7 +17,23 @@ default_range: string
 imports:
   - linkml:types
   - ../enums
+  - ./enums
   - ./classes
   - ./slots
+  - ./bionetwork/adipose
+  - ./bionetwork/breast
+  - ./bionetwork/development
+  - ./bionetwork/eye
   - ./bionetwork/genetic-diversity
+  - ./bionetwork/gut
+  - ./bionetwork/heart
+  - ./bionetwork/immune
+  - ./bionetwork/kidney
+  - ./bionetwork/liver
+  - ./bionetwork/lung
   - ./bionetwork/musculoskeletal
+  - ./bionetwork/nervous-system
+  - ./bionetwork/oral-and-craniofacial
+  - ./bionetwork/pancreas
+  - ./bionetwork/reproduction
+  - ./bionetwork/skin

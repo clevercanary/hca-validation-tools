@@ -1,0 +1,36 @@
+id: https://github.com/clevercanary/hca-validation-tools/schema/tier_2/bionetwork/nervous-system
+name: hca-validation-tier-2-nervous-system
+title: Nervous System BioNetwork Tier 2 Extensions
+description: Nervous System network Tier 2 donor and sample metadata, collected under managed access
+license: MIT
+
+prefixes:
+  linkml: https://w3id.org/linkml/
+  hca: https://github.com/clevercanary/hca-validation-tools/schema/
+
+default_prefix: hca
+default_range: string
+
+imports:
+  - linkml:types
+  - ../classes
+
+classes:
+  NervousSystemTier2Donor:
+    is_a: Tier2Donor
+    description: Nervous System BioNetwork Tier 2 donor metadata, collected under managed access.
+    annotations:
+      bioNetwork: nervous-system
+    slots:
+      - age_value
+      - age_unit
+      - ethnicity_selfreported_free_text
+      - comorbidity_ontology_term_id
+      - cause_of_death
+  NervousSystemTier2Sample:
+    is_a: Tier2Sample
+    description: Nervous System BioNetwork Tier 2 sample metadata, collected under managed access.
+    annotations:
+      bioNetwork: nervous-system
+    slots:
+      - total_ischemic_time

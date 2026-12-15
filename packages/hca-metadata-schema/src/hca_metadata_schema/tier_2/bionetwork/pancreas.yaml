@@ -1,0 +1,71 @@
+id: https://github.com/clevercanary/hca-validation-tools/schema/tier_2/bionetwork/pancreas
+name: hca-validation-tier-2-pancreas
+title: Pancreas BioNetwork Tier 2 Extensions
+description: Pancreas network Tier 2 donor metadata, collected under managed access
+license: MIT
+
+prefixes:
+  linkml: https://w3id.org/linkml/
+  hca: https://github.com/clevercanary/hca-validation-tools/schema/
+
+default_prefix: hca
+default_range: string
+
+imports:
+  - linkml:types
+  - ../classes
+
+classes:
+  PancreasTier2Donor:
+    is_a: Tier2Donor
+    description: Pancreas BioNetwork Tier 2 donor metadata, collected under managed access.
+    annotations:
+      bioNetwork: pancreas
+    slots:
+      - age_value
+      - age_unit
+      - bmi
+      - height
+      - weight
+      - genderidentity_selfreported
+      - ethnicity_selfreported_free_text
+      - ethnicity_question_text
+      - language_donor_primary_language
+      - geography_currentresidence_location_country_state
+      - geography_currentresidence_location_granular
+      - comorbidity_ontology_term_id
+      - medication
+      - diet_meat_consumption
+      - alcohol_status
+      - smoking_status
+      - geography_collectionsite_latitude_longitude
+      - geography_currentresidence_duration
+      - geography_currentresidence_urbanrural
+      - geography_placeofbirth_location_country_state
+      - geography_placeofbirth_location_granular
+      - geography_placeofbirth_duration
+      - geography_placeofbirth_urbanrural
+      - ethnicity_parents_selfreported_free_text
+      - language_mother_father_tongue
+      - age_at_menarche
+      - menopausal_status
+      - parity
+      - gravidity
+      - ancestry_genetic
+      - blood_type
+      - bloodtest_c_peptide
+      - bloodtest_gad
+      - bloodtest_hba1c
+      - bloodtest_hba1c_unit
+      - bloodtest_ia2
+      - bloodtest_iaa
+      - bloodtest_znt8
+      - cause_of_death
+      - derived_diabetes_status
+      - diabetes_duration
+      - diabetic_status
+      - disease_family_history
+      - hla_typing
+      - hospital_stay
+      - organ_donation_death_type
+      - t1d_stage
