@@ -454,6 +454,25 @@ slots:
         If organism_ontology_term_id is "NCBITaxon:9606" for *Homo sapiens*, this should be an HsapDv term. If organism_ontology_term_id is "NCBITaxon:10090" for *Mus musculus*, this should be an MmusDv term.
 
         **Requirements for data contributors adhering to GDPR or like standards**: HCA requests that you do not submit year-specific terms. Refer to broader age bracket terms as needed.
+
+        The allowed terms are:
+
+        - `HsapDv:0000003`: Carnegie stage 01
+        - `HsapDv:0000046`: 9th week post-fertilization stage
+        - `HsapDv:0000264`: pediatric stage (0-14 years)
+        - `HsapDv:0000268`: 15-19 year-old
+        - `HsapDv:0000237`: third decade stage (20-29 years)
+        - `HsapDv:0000238`: fourth decade stage (30-39 years)
+        - `HsapDv:0000239`: fifth decade stage (40-49 years)
+        - `HsapDv:0000240`: sixth decade stage (50-59 years)
+        - `HsapDv:0000241`: seventh decade stage (60-69 years)
+        - `HsapDv:0000242`: eighth decade stage (70-79 years)
+        - `HsapDv:0000243`: ninth decade stage (80-89 years)
+        - `HsapDv:0000244`: tenth decade stage (90-99 years)
+        - `HsapDv:0000245`: eleventh decade stage (100-109 years)
+        - `MmusDv:0000001`: life cycle
+        - `MmusDv:0000002`: embryonic stage
+        - `unknown`: not known
     comments:
       - Developmental stage is a key biological covariate for interpreting cell state and comparing samples across donors.
 

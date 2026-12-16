@@ -280,6 +280,11 @@ def display_range(schemaview: SchemaView, slot_info, schema_enum_names: set[str]
     return schemaview.type_ancestors(name)[-1]
 
 
+def notes_name_every_value(notes: str, permissible_values: list[str]) -> bool:
+    """Whether every value appears in the notes quoted, as `value` or "value"."""
+    return all(f"`{value}`" in notes or f'"{value}"' in notes for value in permissible_values)
+
+
 def slot_to_attribute(schemaview: SchemaView, slot_info, schema_enum_names: set[str]) -> dict[str, Any]:
     """Convert an induced slot into a data dictionary attribute.
 
@@ -321,10 +326,11 @@ def slot_to_attribute(schemaview: SchemaView, slot_info, schema_enum_names: set[
     if notes:
         attribute["values"] = notes
 
-    # If this is an enum, append its permissible values after any notes rather than replacing them (#762)
+    # If this is an enum, append its permissible values after any notes rather than replacing them (#762),
+    # unless the notes already list every one (#984)
     if slot_info.range in schema_enum_names:
         permissible_values = list(schemaview.induced_enum(slot_info.range).permissible_values or {})
-        if permissible_values:
+        if permissible_values and not (notes and notes_name_every_value(notes, permissible_values)):
             listed = "; ".join(permissible_values)
             attribute["values"] = f"{notes}\n\n{listed}" if notes else listed
 
