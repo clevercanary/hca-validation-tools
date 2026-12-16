@@ -209,6 +209,11 @@ same way across networks.
        values mean something else.
      - **Moved to another field:** musculoskeletal's `treatments` (`treatments_history`, which keeps its meaning:
        treatments before sample collection). `treatments` now means treatments at the time of collection (Q102).
+     - **One value became several:** `medication`, `previous_surgery`, `previous_surgery_relative_time_point`,
+       `previous_surgery_relative_time_unit` and `treatments` now take several values, joined with `" || "`.
+     - **Moved to the dictionary's Library section:** `cell_suspension_storage_time`,
+       `cell_suspension_storage_time_unit`, `library_prep_relative_time_point` and `library_prep_relative_time_unit`,
+       from the Sample section. They are still sample fields.
 
 10.2 The release that encodes this review is therefore a breaking release of `hca-metadata-schema`: a minor
      version bump, with `!` in the pull request title, and the fields in 10.1 listed in the pull request description.
