@@ -15,34 +15,20 @@ imports:
   - linkml:types
 
 enums:
-  Tier2AgeUnit:
-    description: The allowed values of `age_unit`.
+  Tier2TimeUnit:
+    description: >-
+      The allowed values of `age_unit`, `previous_surgery_relative_time_unit`, `history_of_injury_type_relative_time_unit`,
+      `sample_storage_relative_time_unit`, `sample_dissociation_relative_time_unit`, `cell_suspension_storage_time_unit`
+      and `library_prep_relative_time_unit`.
     permissible_values:
       day: {}
       week: {}
       month: {}
       year: {}
-  Tier2DietMeatConsumption:
-    description: The allowed values of `diet_meat_consumption`.
-    permissible_values:
-      'yes': {}
-      'no': {}
-  Tier2PreviousSurgeryRelativeTimeUnit:
-    description: The allowed values of `previous_surgery_relative_time_unit`.
-    permissible_values:
-      day: {}
-      week: {}
-      month: {}
-      year: {}
-  Tier2HistoryOfInjuryTypeRelativeTimeUnit:
-    description: The allowed values of `history_of_injury_type_relative_time_unit`.
-    permissible_values:
-      day: {}
-      week: {}
-      month: {}
-      year: {}
-  Tier2AlcoholStatus:
-    description: The allowed values of `alcohol_status`.
+  Tier2ActiveFormerNever:
+    description: >-
+      The allowed values of `alcohol_status`, `smoking_status`, `marijuana_inhaled_status`, `substance_status`
+      and `vaping_status`.
     permissible_values:
       active: {}
       former: {}
@@ -53,12 +39,6 @@ enums:
       beer: {}
       liquor: {}
       wine: {}
-  Tier2SmokingStatus:
-    description: The allowed values of `smoking_status`.
-    permissible_values:
-      active: {}
-      former: {}
-      never: {}
   Tier2NutritionalState:
     description: The allowed values of `nutritional_state`.
     permissible_values:
@@ -73,14 +53,9 @@ enums:
       right: {}
       ambidextrous: {}
       unknown: {}
-  Tier2GeographyCurrentresidenceUrbanrural:
-    description: The allowed values of `geography_currentresidence_urbanrural`.
-    permissible_values:
-      urban: {}
-      suburban: {}
-      rural: {}
-  Tier2GeographyPlaceofbirthUrbanrural:
-    description: The allowed values of `geography_placeofbirth_urbanrural`.
+  Tier2UrbanSuburbanRural:
+    description: >-
+      The allowed values of `geography_currentresidence_urbanrural` and `geography_placeofbirth_urbanrural`.
     permissible_values:
       urban: {}
       suburban: {}
@@ -104,21 +79,6 @@ enums:
       O-: {}
       AB+: {}
       AB-: {}
-  Tier2BloodtestAnaAbPresence:
-    description: The allowed values of `bloodtest_ana_ab_presence`.
-    permissible_values:
-      'yes': {}
-      'no': {}
-  Tier2BloodtestAncaAbPresence:
-    description: The allowed values of `bloodtest_anca_ab_presence`.
-    permissible_values:
-      'yes': {}
-      'no': {}
-  Tier2BloodtestGbmAbPresence:
-    description: The allowed values of `bloodtest_gbm_ab_presence`.
-    permissible_values:
-      'yes': {}
-      'no': {}
   Tier2BrcaGenotype:
     description: The allowed values of `brca_genotype`.
     permissible_values:
@@ -129,17 +89,12 @@ enums:
       PALB2: {}
       none: {}
       unknown: {}
-  Tier2BreastCancerHistory:
-    description: The allowed values of `breast_cancer_history`.
+  Tier2YesNoUnknown:
+    description: The allowed values of `breast_cancer_history` and `covid_fever`.
     permissible_values:
       'yes': {}
       'no': {}
       unknown: {}
-  Tier2Cardioplegia:
-    description: The allowed values of `cardioplegia`.
-    permissible_values:
-      'yes': {}
-      'no': {}
   Tier2ChewingEfficiency:
     description: The allowed values of `chewing_efficiency`.
     permissible_values:
@@ -153,8 +108,8 @@ enums:
       PCDAI: {}
       wPCDAI: {}
       PUCAI: {}
-  Tier2CmvSerology:
-    description: The allowed values of `cmv_serology`.
+  Tier2PositiveNegative:
+    description: The allowed values of `cmv_serology` and `ebv_serology`.
     permissible_values:
       positive: {}
       negative: {}
@@ -177,8 +132,8 @@ enums:
       COPD with allergy: {}
       COPD with chronic mucus hypersecretion: {}
       COPD with frequent exacerbations: {}
-  Tier2CovidMaxSeverityBroad:
-    description: The allowed values of `covid_max_severity_broad`.
+  Tier2CovidSeverityBroad:
+    description: The allowed values of `covid_max_severity_broad` and `covid_severity_broad`.
     permissible_values:
       disease control: {}
       uninfected: {}
@@ -186,8 +141,8 @@ enums:
       moderate/severe: {}
       critical: {}
       dead: {}
-  Tier2CovidMaxSeverityWho:
-    description: The allowed values of `covid_max_severity_who`.
+  Tier2CovidSeverityWho:
+    description: The allowed values of `covid_max_severity_who` and `covid_severity_who`.
     permissible_values:
       '0': {}
       '1': {}
@@ -207,11 +162,6 @@ enums:
       dentin: {}
       cementum/root: {}
       recurrent: {}
-  Tier2DefinedDiet:
-    description: The allowed values of `defined_diet`.
-    permissible_values:
-      'yes': {}
-      'no': {}
   Tier2DentalCareType:
     description: The allowed values of `dental_care_type`.
     permissible_values:
@@ -315,47 +265,16 @@ enums:
       mesenteric lymph node: {}
       small intestine: {}
       colon: {}
-  Tier2EbvSerology:
-    description: The allowed values of `ebv_serology`.
-    permissible_values:
-      positive: {}
-      negative: {}
   Tier2EcgLbbbRbbbIvcd:
     description: The allowed values of `ecg_lbbb_rbbb_ivcd`.
     permissible_values:
       LBBB: {}
       RBBB: {}
       IVCD: {}
-  Tier2EchoAorticRegurgitation:
-    description: The allowed values of `echo_aortic_regurgitation`.
-    permissible_values:
-      'no': {}
-      mild: {}
-      moderate: {}
-      severe: {}
-  Tier2EchoAorticStenosis:
-    description: The allowed values of `echo_aortic_stenosis`.
-    permissible_values:
-      'no': {}
-      mild: {}
-      moderate: {}
-      severe: {}
-  Tier2EchoMitralRegurgitation:
-    description: The allowed values of `echo_mitral_regurgitation`.
-    permissible_values:
-      'no': {}
-      mild: {}
-      moderate: {}
-      severe: {}
-  Tier2EchoMitralStenosis:
-    description: The allowed values of `echo_mitral_stenosis`.
-    permissible_values:
-      'no': {}
-      mild: {}
-      moderate: {}
-      severe: {}
-  Tier2EchoTricuspidRegurgitation:
-    description: The allowed values of `echo_tricuspid_regurgitation`.
+  Tier2EchoSeverity:
+    description: >-
+      The allowed values of `echo_aortic_regurgitation`, `echo_aortic_stenosis`, `echo_mitral_regurgitation`,
+      `echo_mitral_stenosis` and `echo_tricuspid_regurgitation`.
     permissible_values:
       'no': {}
       mild: {}
@@ -391,71 +310,16 @@ enums:
       '2': {}
       '3': {}
       '4': {}
-  Tier2HistoC1qDistribution:
-    description: The allowed values of `histo_c1q_distribution`.
+  Tier2HistoDistribution:
+    description: >-
+      The allowed values of `histo_c1q_distribution`, `histo_c3_distribution`, `histo_iga_distribution`, `histo_igg_distribution`
+      and `histo_igm_distribution`.
     permissible_values:
       glomeruli: {}
       subendothelial: {}
       subepithelial: {}
       mesangial: {}
       unknown: {}
-  Tier2HistoC1qPresence:
-    description: The allowed values of `histo_c1q_presence`.
-    permissible_values:
-      'yes': {}
-      'no': {}
-  Tier2HistoC3Distribution:
-    description: The allowed values of `histo_c3_distribution`.
-    permissible_values:
-      glomeruli: {}
-      subendothelial: {}
-      subepithelial: {}
-      mesangial: {}
-      unknown: {}
-  Tier2HistoC3Presence:
-    description: The allowed values of `histo_c3_presence`.
-    permissible_values:
-      'yes': {}
-      'no': {}
-  Tier2HistoIgaDistribution:
-    description: The allowed values of `histo_iga_distribution`.
-    permissible_values:
-      glomeruli: {}
-      subendothelial: {}
-      subepithelial: {}
-      mesangial: {}
-      unknown: {}
-  Tier2HistoIgaPresence:
-    description: The allowed values of `histo_iga_presence`.
-    permissible_values:
-      'yes': {}
-      'no': {}
-  Tier2HistoIggDistribution:
-    description: The allowed values of `histo_igg_distribution`.
-    permissible_values:
-      glomeruli: {}
-      subendothelial: {}
-      subepithelial: {}
-      mesangial: {}
-      unknown: {}
-  Tier2HistoIggPresence:
-    description: The allowed values of `histo_igg_presence`.
-    permissible_values:
-      'yes': {}
-      'no': {}
-  Tier2HistoIgmDistribution:
-    description: The allowed values of `histo_igm_distribution`.
-    permissible_values:
-      glomeruli: {}
-      subendothelial: {}
-      subepithelial: {}
-      mesangial: {}
-      unknown: {}
-  Tier2HistoIgmPresence:
-    description: The allowed values of `histo_igm_presence`.
-    permissible_values:
-      'yes': {}
-      'no': {}
   Tier2HormonalContraceptiveType:
     description: The allowed values of `hormonal_contraceptive_type`.
     permissible_values:
@@ -466,18 +330,13 @@ enums:
       implant: {}
       other: {}
       unknown: {}
-  Tier2HormonalContraceptiveUse:
-    description: The allowed values of `hormonal_contraceptive_use`.
+  Tier2ActiveFormerNeverUnknown:
+    description: The allowed values of `hormonal_contraceptive_use` and `lactation_status`.
     permissible_values:
       active: {}
       former: {}
       never: {}
       unknown: {}
-  Tier2HouseholdSmokingExposure:
-    description: The allowed values of `household_smoking_exposure`.
-    permissible_values:
-      'yes': {}
-      'no': {}
   Tier2IcdasScore:
     description: The allowed values of `icdas_score`.
     permissible_values:
@@ -488,11 +347,6 @@ enums:
       '4': {}
       '5': {}
       '6': {}
-  Tier2ImmunocomplexDeposition:
-    description: The allowed values of `immunocomplex_deposition`.
-    permissible_values:
-      'yes': {}
-      'no': {}
   Tier2KaryotypicSex:
     description: The allowed values of `karyotypic_sex`.
     permissible_values:
@@ -507,13 +361,6 @@ enums:
       XYY: {}
       other: {}
       unknown: {}
-  Tier2LactationStatus:
-    description: The allowed values of `lactation_status`.
-    permissible_values:
-      active: {}
-      former: {}
-      never: {}
-      unknown: {}
   Tier2MammographicDensityBirads:
     description: The allowed values of `mammographic_density_birads`.
     permissible_values:
@@ -522,12 +369,6 @@ enums:
       c heterogeneously dense: {}
       d extremely dense: {}
       unknown: {}
-  Tier2MarijuanaInhaledStatus:
-    description: The allowed values of `marijuana_inhaled_status`.
-    permissible_values:
-      active: {}
-      former: {}
-      never: {}
   Tier2MashGradeFibrosis:
     description: The allowed values of `mash_grade_fibrosis`.
     permissible_values:
@@ -592,26 +433,6 @@ enums:
       '2': {}
       '3': {}
       '4': {}
-  Tier2MriEpicardialLge:
-    description: The allowed values of `mri_epicardial_lge`.
-    permissible_values:
-      'yes': {}
-      'no': {}
-  Tier2MriInfarctPatternLge:
-    description: The allowed values of `mri_infarct_pattern_lge`.
-    permissible_values:
-      'yes': {}
-      'no': {}
-  Tier2MriMidWallLge:
-    description: The allowed values of `mri_mid_wall_lge`.
-    permissible_values:
-      'yes': {}
-      'no': {}
-  Tier2MriMyocardialEdema:
-    description: The allowed values of `mri_myocardial_edema`.
-    permissible_values:
-      'yes': {}
-      'no': {}
   Tier2NodeInvolvement:
     description: The allowed values of `node_involvement`.
     permissible_values:
@@ -646,11 +467,6 @@ enums:
     permissible_values:
       titanium: {}
       zirconia: {}
-  Tier2PeriodontalBop:
-    description: The allowed values of `periodontal_bop`.
-    permissible_values:
-      'yes': {}
-      'no': {}
   Tier2PeriodontalCpi:
     description: The allowed values of `periodontal_cpi`.
     permissible_values:
@@ -659,11 +475,6 @@ enums:
       '2': {}
       '3': {}
       '4': {}
-  Tier2PeriodontalExudate:
-    description: The allowed values of `periodontal_exudate`.
-    permissible_values:
-      'yes': {}
-      'no': {}
   Tier2PeriodontalGi:
     description: The allowed values of `periodontal_gi`.
     permissible_values:
@@ -701,11 +512,10 @@ enums:
       spirometry: {}
       plethysmography: {}
       DLCO KCO test: {}
-  Tier2ProveraBleeding:
-    description: The allowed values of `provera_bleeding`.
+  Tier2PftTimePoint:
+    description: The words `pft_time_point` takes instead of a value.
     permissible_values:
-      'yes': {}
-      'no': {}
+      not_shareable: {}
   Tier2PubertyStage:
     description: The allowed values of `puberty_stage`.
     permissible_values:
@@ -747,12 +557,6 @@ enums:
       low: {}
       middle: {}
       high: {}
-  Tier2SubstanceStatus:
-    description: The allowed values of `substance_status`.
-    permissible_values:
-      active: {}
-      former: {}
-      never: {}
   Tier2SubstanceType:
     description: The allowed values of `substance_type`.
     permissible_values:
@@ -770,10 +574,6 @@ enums:
       stage 2: {}
       stage 3: {}
       unknown: {}
-  Tier2PftTimePoint:
-    description: The words `pft_time_point` takes instead of a value.
-    permissible_values:
-      not_shareable: {}
   Tier2TimeOfDeath:
     description: The words `time_of_death` takes instead of a value.
     permissible_values:
@@ -787,11 +587,6 @@ enums:
       T2: {}
       T3: {}
       T4: {}
-  Tier2UrinetestAlbuminuriaPresence:
-    description: The allowed values of `urinetest_albuminuria_presence`.
-    permissible_values:
-      'yes': {}
-      'no': {}
   Tier2UseOfSteroidsAdministration:
     description: The allowed values of `use_of_steroids_administration`.
     permissible_values:
@@ -806,12 +601,6 @@ enums:
       intermediate: {}
       short-term: {}
       no use of steroids: {}
-  Tier2VapingStatus:
-    description: The allowed values of `vaping_status`.
-    permissible_values:
-      active: {}
-      former: {}
-      never: {}
   Tier2ViralSerology:
     description: The allowed values of `viral_serology`.
     permissible_values:
@@ -846,20 +635,6 @@ enums:
       RNAlater at 4C: {}
       RNAlater at 25C: {}
       RNAlater at -20C: {}
-  Tier2SampleStorageRelativeTimeUnit:
-    description: The allowed values of `sample_storage_relative_time_unit`.
-    permissible_values:
-      day: {}
-      week: {}
-      month: {}
-      year: {}
-  Tier2SampleDissociationRelativeTimeUnit:
-    description: The allowed values of `sample_dissociation_relative_time_unit`.
-    permissible_values:
-      day: {}
-      week: {}
-      month: {}
-      year: {}
   Tier2DigestionTemperature:
     description: The words `digestion_temperature` takes instead of a value.
     permissible_values:
@@ -888,8 +663,8 @@ enums:
     description: The allowed values of `biopsy_procedure`.
     permissible_values:
       Bergstrom needle: {}
-      'Mercedes needle, dry aspiration': {}
-      'Mercedes needle, tumescent lidocaine "wet" aspiration': {}
+      Mercedes needle, dry aspiration: {}
+      Mercedes needle, tumescent lidocaine "wet" aspiration: {}
       needle biopsy: {}
       punch biopsy: {}
       wedge biopsy: {}
@@ -898,40 +673,6 @@ enums:
     permissible_values:
       unknown: {}
       not_shareable: {}
-  Tier2CovidFever:
-    description: The allowed values of `covid_fever`.
-    permissible_values:
-      'yes': {}
-      'no': {}
-      unknown: {}
-  Tier2CovidSeverityBroad:
-    description: The allowed values of `covid_severity_broad`.
-    permissible_values:
-      disease control: {}
-      uninfected: {}
-      mild: {}
-      moderate/severe: {}
-      critical: {}
-      dead: {}
-  Tier2CovidSeverityWho:
-    description: The allowed values of `covid_severity_who`.
-    permissible_values:
-      '0': {}
-      '1': {}
-      '2': {}
-      '3': {}
-      '4': {}
-      '5': {}
-      '6': {}
-      '7': {}
-      '8': {}
-      '9': {}
-      '10': {}
-  Tier2CovidTreatmentBool:
-    description: The allowed values of `covid_treatment_bool`.
-    permissible_values:
-      'yes': {}
-      'no': {}
   Tier2DigestionSolution:
     description: The allowed values of `digestion_solution`.
     permissible_values:
@@ -976,11 +717,6 @@ enums:
       mechanical dissociation (chilled) + detergent-based nuclei isolation: {}
       mechanical dissociation (frozen) + citric-acid based nuclei isolation: {}
       other: {}
-  Tier2SampleCultured:
-    description: The allowed values of `sample_cultured`.
-    permissible_values:
-      'yes': {}
-      'no': {}
   Tier2SunExposure:
     description: The allowed values of `sun_exposure`.
     permissible_values:
@@ -997,17 +733,3 @@ enums:
       explanted organ: {}
       transplanted organ: {}
       no transplant: {}
-  Tier2CellSuspensionStorageTimeUnit:
-    description: The allowed values of `cell_suspension_storage_time_unit`.
-    permissible_values:
-      day: {}
-      week: {}
-      month: {}
-      year: {}
-  Tier2LibraryPrepRelativeTimeUnit:
-    description: The allowed values of `library_prep_relative_time_unit`.
-    permissible_values:
-      day: {}
-      week: {}
-      month: {}
-      year: {}

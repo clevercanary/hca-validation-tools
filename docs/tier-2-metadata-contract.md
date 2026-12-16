@@ -4,7 +4,7 @@
 **Date:** 2026-12-08
 **Prompted by:** #790 (encode the networks' Tier 2 Sheets in the schema). The field-by-field decisions are in the
 Tier 2 Field Decisions review; this document records the rules those decisions follow. Questions only the
-networks can answer are in `tier-2-network-questions.md` (Q01–Q139), cited here by number.
+networks can answer are in `tier-2-network-questions.md` (Q01–Q141), cited here by number.
 
 A contributor fills in Tier 2 from the dictionary alone, so every field must say what it holds, in one way, the
 same way across networks.
@@ -211,7 +211,9 @@ same way across networks.
        treatments before sample collection). `treatments` now means treatments at the time of collection (Q102).
 
 10.2 The release that encodes this review is therefore a breaking release of `hca-metadata-schema`: a minor
-     version bump, with `!` in the pull request title and a `BREAKING CHANGE:` footer naming the fields in 10.1.
+     version bump, with `!` in the pull request title, and the fields in 10.1 listed in the pull request description.
+     A `BREAKING CHANGE:` footer would not reach `main`: the repository squash-merges with a blank body
+     (`schema-version-contract.md` §2.2).
 
 10.3 A released name is kept unless the review decided to change it. `microanatomical_region` keeps its released
      name (decided 2026-12-08).
@@ -270,8 +272,9 @@ same way across networks.
   Platelet count unit`). Only titles that misdescribe a field are corrected (liver's AST, Q141;
   `gross_description`, Q28). A title rule, and a pass over every title, are deferred until the network review is
   done.
-- **Blood tests don't all say when the test was taken.** 49 of 58 say "in the last blood test of the donor before
-  collection". `bloodtest_fsh` and `bloodtest_c_peptide` say nothing about timing, and kidney's four tests that no
+- **Blood tests don't all say when the test was taken, or say it one way.** 36 of the 57 tests say "in the last
+  blood test of the donor before collection"; others say "prior to biopsy collection" or "most recent blood test".
+  `bloodtest_fsh` and `bloodtest_c_peptide` say nothing about timing, and kidney's four tests that no
   other network shares say "at the time of sample collection" (Q103).
 - **The levels are not enforced.** The h5ad validator keeps its own requirement levels and needs updating to
   match 2.1–2.5.

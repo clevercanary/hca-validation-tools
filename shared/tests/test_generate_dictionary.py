@@ -991,6 +991,12 @@ def test_tier_2_menstrual_frequency_is_one_of_its_codes(tier_2_validator, value,
     assert (not _tier_2_errors(tier_2_validator, "ReproductionTier2Donor", record)) is valid
 
 
+@pytest.mark.parametrize("value, valid", [("no", True), ("maybe", False)])
+def test_tier_2_yes_no_field_takes_tier_1_yes_no(tier_2_validator, value, valid):
+    record = {"donor_id": "D1", "cardioplegia": value}
+    assert (not _tier_2_errors(tier_2_validator, "HeartTier2Donor", record)) is valid
+
+
 def test_tier_1_schema_has_no_tier_2_class_or_slot(schemaview):
     # Tier 2 has its own root: the validators' schema, and the Tier 1 and core dictionaries, never see it.
     tier_2 = SchemaView(str(TIER_2_SCHEMA_PATH), merge_imports=True)

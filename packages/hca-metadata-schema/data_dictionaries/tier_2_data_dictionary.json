@@ -533,7 +533,7 @@
             ]
           },
           "rationale": "Diet can impact cellular and molecular phenotypes.",
-          "values": "yes; no"
+          "values": "no; yes"
         },
         {
           "name": "medical_test_result",
@@ -1638,7 +1638,7 @@
               "kidney"
             ]
           },
-          "values": "yes; no"
+          "values": "no; yes"
         },
         {
           "name": "bloodtest_anca_ab_presence",
@@ -1657,7 +1657,7 @@
               "kidney"
             ]
           },
-          "values": "yes; no"
+          "values": "no; yes"
         },
         {
           "name": "bloodtest_androstenedione",
@@ -2180,7 +2180,7 @@
               "kidney"
             ]
           },
-          "values": "yes; no"
+          "values": "no; yes"
         },
         {
           "name": "bloodtest_hba1c",
@@ -3471,7 +3471,7 @@
               "heart"
             ]
           },
-          "values": "yes; no"
+          "values": "no; yes"
         },
         {
           "name": "caries_tooth_number",
@@ -3838,7 +3838,7 @@
               "gut"
             ]
           },
-          "values": "yes; no"
+          "values": "no; yes"
         },
         {
           "name": "dental_care_type",
@@ -5334,7 +5334,7 @@
               "kidney"
             ]
           },
-          "values": "yes; no"
+          "values": "no; yes"
         },
         {
           "name": "histo_c3_distribution",
@@ -5375,7 +5375,7 @@
               "kidney"
             ]
           },
-          "values": "yes; no"
+          "values": "no; yes"
         },
         {
           "name": "histo_glomerulosclerosis_percent",
@@ -5434,7 +5434,7 @@
               "kidney"
             ]
           },
-          "values": "yes; no"
+          "values": "no; yes"
         },
         {
           "name": "histo_igg_distribution",
@@ -5475,7 +5475,7 @@
               "kidney"
             ]
           },
-          "values": "yes; no"
+          "values": "no; yes"
         },
         {
           "name": "histo_igm_distribution",
@@ -5516,7 +5516,7 @@
               "kidney"
             ]
           },
-          "values": "yes; no"
+          "values": "no; yes"
         },
         {
           "name": "hla_typing",
@@ -5613,7 +5613,7 @@
               "oral-and-craniofacial"
             ]
           },
-          "values": "yes; no"
+          "values": "no; yes"
         },
         {
           "name": "ic_milliliters",
@@ -5694,7 +5694,7 @@
               "kidney"
             ]
           },
-          "values": "yes; no"
+          "values": "no; yes"
         },
         {
           "name": "karyotypic_sex",
@@ -6128,7 +6128,7 @@
               "heart"
             ]
           },
-          "values": "yes; no"
+          "values": "no; yes"
         },
         {
           "name": "mri_infarct_pattern_lge",
@@ -6147,7 +6147,7 @@
               "heart"
             ]
           },
-          "values": "yes; no"
+          "values": "no; yes"
         },
         {
           "name": "mri_lv_mass",
@@ -6299,7 +6299,7 @@
               "heart"
             ]
           },
-          "values": "yes; no"
+          "values": "no; yes"
         },
         {
           "name": "mri_myocardial_edema",
@@ -6318,7 +6318,7 @@
               "heart"
             ]
           },
-          "values": "yes; no"
+          "values": "no; yes"
         },
         {
           "name": "mri_rv_ejection_fraction",
@@ -6605,7 +6605,7 @@
               "oral-and-craniofacial"
             ]
           },
-          "values": "yes; no"
+          "values": "no; yes"
         },
         {
           "name": "periodontal_cal",
@@ -6665,7 +6665,7 @@
               "oral-and-craniofacial"
             ]
           },
-          "values": "yes; no"
+          "values": "no; yes"
         },
         {
           "name": "periodontal_gi",
@@ -6908,7 +6908,7 @@
               "reproduction"
             ]
           },
-          "values": "yes; no"
+          "values": "no; yes"
         },
         {
           "name": "puberty_stage",
@@ -7471,7 +7471,7 @@
               "kidney"
             ]
           },
-          "values": "yes; no"
+          "values": "no; yes"
         },
         {
           "name": "use_of_steroids_administration",
@@ -8158,7 +8158,7 @@
               "immune"
             ]
           },
-          "values": "yes; no"
+          "values": "no; yes"
         },
         {
           "name": "cup_to_disc_ratio",
@@ -8430,7 +8430,7 @@
               "skin"
             ]
           },
-          "values": "yes; no"
+          "values": "no; yes"
         },
         {
           "name": "specimen_disease_free_text",

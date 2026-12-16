@@ -15,6 +15,7 @@ default_range: string
 
 imports:
   - linkml:types
+  - ../enums
   - ./enums
 
 slots:
@@ -58,7 +59,7 @@ slots:
   age_unit:
     title: Age Unit
     description: Age unit (week, month, year) for the age_value.
-    range: Tier2AgeUnit
+    range: Tier2TimeUnit
     recommended: true
     examples:
       - value: day
@@ -286,7 +287,7 @@ slots:
     description: >-
       Dietary patterns of donor – meat (chicken, seafood, fish, pork, lamb, beef, etc.) consumption versus meat-free
       diet – at time of sample collection. Fill yes if donor consumes meat or no if donor does not consumes meat.
-    range: Tier2DietMeatConsumption
+    range: YesNoEnum
     recommended: true
     examples:
       - value: 'yes'
@@ -354,7 +355,7 @@ slots:
   previous_surgery_relative_time_unit:
     title: Previous Surgery Relative Time Unit
     description: Indicate the Time units of the time interval between the surgery and the sample collection.
-    range: Tier2PreviousSurgeryRelativeTimeUnit
+    range: Tier2TimeUnit
     multivalued: true
     recommended: true
     examples:
@@ -391,7 +392,7 @@ slots:
   history_of_injury_type_relative_time_unit:
     title: History of Injury Type Relative Time Unit
     description: Indicate the Time units of the time interval between the injury and the sample collection.
-    range: Tier2HistoryOfInjuryTypeRelativeTimeUnit
+    range: Tier2TimeUnit
     recommended: true
     examples:
       - value: day
@@ -403,7 +404,7 @@ slots:
   alcohol_status:
     title: Alcohol Status
     description: Whether the donor currently drinks, formerly drank or has never drunk alcohol.
-    range: Tier2AlcoholStatus
+    range: Tier2ActiveFormerNever
     recommended: true
     examples:
       - value: active
@@ -447,7 +448,7 @@ slots:
   smoking_status:
     title: Smoking Status
     description: Whether the donor currently smokes, formerly smoked or has never smoked.
-    range: Tier2SmokingStatus
+    range: Tier2ActiveFormerNever
     recommended: true
     examples:
       - value: active
@@ -559,7 +560,7 @@ slots:
   geography_currentresidence_urbanrural:
     title: Geography Currentresidence Urban Rural
     description: Urban, suburban, or rural descriptor of current residence.
-    range: Tier2GeographyCurrentresidenceUrbanrural
+    range: Tier2UrbanSuburbanRural
     examples:
       - value: urban
       - value: suburban
@@ -611,7 +612,7 @@ slots:
   geography_placeofbirth_urbanrural:
     title: Geography Place of Birth Urban Rural
     description: Urban, suburban, or rural descriptor of place of birth.
-    range: Tier2GeographyPlaceofbirthUrbanrural
+    range: Tier2UrbanSuburbanRural
     examples:
       - value: urban
       - value: suburban
@@ -824,7 +825,7 @@ slots:
   bloodtest_ana_ab_presence:
     title: ANA
     description: Antinuclear (ANA) antibodies presence in the serum at the time of sample collection.
-    range: Tier2BloodtestAnaAbPresence
+    range: YesNoEnum
     recommended: true
     examples:
       - value: 'yes'
@@ -835,7 +836,7 @@ slots:
     title: ANCA
     description: >-
       Anti-neutrophil cytoplasmic (ANCA) antibodies presence in the serum at the time of sample collection.
-    range: Tier2BloodtestAncaAbPresence
+    range: YesNoEnum
     recommended: true
     examples:
       - value: 'yes'
@@ -915,7 +916,8 @@ slots:
   bloodtest_c_peptide:
     title: C-Peptide
     description: >-
-      The concentration of C-Peptide in the blood in ng/mL, a marker used to assess insulin production and pancreatic function
+      The concentration of C-Peptide in the blood in ng/mL, a marker used to assess insulin production and pancreatic
+      function
     range: decimal
     examples:
       - value: '1.8'
@@ -1114,7 +1116,7 @@ slots:
     title: anti-GBM
     description: >-
       Anti-Glomerular Basement Membrane (anti-GBM) antibodies presence in the serum at the time of sample collection.
-    range: Tier2BloodtestGbmAbPresence
+    range: YesNoEnum
     recommended: true
     examples:
       - value: 'yes'
@@ -1318,7 +1320,8 @@ slots:
     range: string
     recommended: true
     comments:
-      - HOMA-IR has no unit. Its value depends on the units of bloodtest_fasting_glucose and bloodtest_fasting_insulin.
+      - >-
+        HOMA-IR has no unit. Its value depends on the units of bloodtest_fasting_glucose and bloodtest_fasting_insulin.
     annotations:
       tier: Tier 2
   bloodtest_hs_troponin_i:
@@ -1726,7 +1729,7 @@ slots:
   breast_cancer_history:
     title: Cancer history
     description: History of breast cancer in the donor.
-    range: Tier2BreastCancerHistory
+    range: Tier2YesNoUnknown
     recommended: true
     examples:
       - value: 'no'
@@ -1768,7 +1771,7 @@ slots:
   cardioplegia:
     title: Cardioplegia
     description: Cardioplegia applied right before or during time of biomaterial collection.
-    range: Tier2Cardioplegia
+    range: YesNoEnum
     recommended: true
     examples:
       - value: 'yes'
@@ -1844,7 +1847,7 @@ slots:
   cmv_serology:
     title: CMV
     description: Cytomegalovirus (CMV) serology result of the donor.
-    range: Tier2CmvSerology
+    range: Tier2PositiveNegative
     examples:
       - value: negative
     annotations:
@@ -1898,7 +1901,7 @@ slots:
       - oxygen by mask or nasal prongs/ Hospitalized - oxygen by NIV or high flow. Critical: Intubated and mechanical
       ventilation/ Mechanical ventilation or vasopressors/ Mechanical ventilation and vasopressors, dialysis or
       ECMO. Dead
-    range: Tier2CovidMaxSeverityBroad
+    range: Tier2CovidSeverityBroad
     recommended: true
     examples:
       - value: disease control
@@ -1928,7 +1931,7 @@ slots:
       assistance needed; 4 hospitalized, no oxygen therapy; 5 hospitalized, oxygen by mask or nasal prongs; 6
       hospitalized, oxygen by NIV or high flow; 7 intubation and mechanical ventilation; 8 mechanical ventilation
       or vasopressors; 9 mechanical ventilation and vasopressors, dialysis or ECMO; 10 dead.
-    range: Tier2CovidMaxSeverityWho
+    range: Tier2CovidSeverityWho
     recommended: true
     examples:
       - value: '0'
@@ -1989,7 +1992,7 @@ slots:
   defined_diet:
     title: Defined Diet
     description: if the donor was on a defined diet at time of sampling
-    range: Tier2DefinedDiet
+    range: YesNoEnum
     recommended: true
     examples:
       - value: 'yes'
@@ -2259,7 +2262,7 @@ slots:
   ebv_serology:
     title: EBV
     description: Epstein-Barr virus (EBV) serology result of the donor.
-    range: Tier2EbvSerology
+    range: Tier2PositiveNegative
     examples:
       - value: positive
     annotations:
@@ -2343,7 +2346,7 @@ slots:
   echo_aortic_regurgitation:
     title: Echo - Aortic Regurgitation
     description: Aortic regurgitation as measured by echocardiogram.
-    range: Tier2EchoAorticRegurgitation
+    range: Tier2EchoSeverity
     examples:
       - value: 'no'
       - value: mild
@@ -2354,7 +2357,7 @@ slots:
   echo_aortic_stenosis:
     title: Echo - Aortic Stenosis
     description: Aortic stenosis as measured by echocardiogram.
-    range: Tier2EchoAorticStenosis
+    range: Tier2EchoSeverity
     examples:
       - value: 'no'
       - value: mild
@@ -2483,7 +2486,7 @@ slots:
   echo_mitral_regurgitation:
     title: Echo - Mitral Regurgitation
     description: Mitral regurgitation as measured by echocardiogram.
-    range: Tier2EchoMitralRegurgitation
+    range: Tier2EchoSeverity
     examples:
       - value: 'no'
       - value: mild
@@ -2494,7 +2497,7 @@ slots:
   echo_mitral_stenosis:
     title: Echo - Mitral Stenosis
     description: Mitral stenosis as measured by echocardiogram.
-    range: Tier2EchoMitralStenosis
+    range: Tier2EchoSeverity
     examples:
       - value: 'no'
       - value: mild
@@ -2545,7 +2548,7 @@ slots:
   echo_tricuspid_regurgitation:
     title: Echo - Tricuspid Regurgitation
     description: Tricuspid regurgitation as measured by echocardiogram.
-    range: Tier2EchoTricuspidRegurgitation
+    range: Tier2EchoSeverity
     examples:
       - value: 'no'
       - value: mild
@@ -2849,7 +2852,7 @@ slots:
   histo_c1q_distribution:
     title: C1q distribution
     description: C1q deposition pattern on kidney histopathology.
-    range: Tier2HistoC1qDistribution
+    range: Tier2HistoDistribution
     recommended: true
     examples:
       - value: glomeruli
@@ -2862,7 +2865,7 @@ slots:
   histo_c1q_presence:
     title: C1q
     description: C1q presence in kidney histopathology.
-    range: Tier2HistoC1qPresence
+    range: YesNoEnum
     recommended: true
     examples:
       - value: 'yes'
@@ -2872,7 +2875,7 @@ slots:
   histo_c3_distribution:
     title: C3 distribution
     description: C3 deposition pattern on kidney histopathology.
-    range: Tier2HistoC3Distribution
+    range: Tier2HistoDistribution
     recommended: true
     examples:
       - value: glomeruli
@@ -2885,7 +2888,7 @@ slots:
   histo_c3_presence:
     title: C3
     description: C3 presence in kidney histopathology.
-    range: Tier2HistoC3Presence
+    range: YesNoEnum
     recommended: true
     examples:
       - value: 'yes'
@@ -2905,7 +2908,7 @@ slots:
   histo_iga_distribution:
     title: IgA distribution
     description: IgA deposition pattern on kidney histopathology.
-    range: Tier2HistoIgaDistribution
+    range: Tier2HistoDistribution
     recommended: true
     examples:
       - value: glomeruli
@@ -2918,7 +2921,7 @@ slots:
   histo_iga_presence:
     title: IgA
     description: IgA presence in kidney histopathology.
-    range: Tier2HistoIgaPresence
+    range: YesNoEnum
     recommended: true
     examples:
       - value: 'yes'
@@ -2928,7 +2931,7 @@ slots:
   histo_igg_distribution:
     title: IgG distribution
     description: IgG deposition pattern on kidney histopathology.
-    range: Tier2HistoIggDistribution
+    range: Tier2HistoDistribution
     recommended: true
     examples:
       - value: glomeruli
@@ -2941,7 +2944,7 @@ slots:
   histo_igg_presence:
     title: IgG
     description: IgG presence in kidney histopathology.
-    range: Tier2HistoIggPresence
+    range: YesNoEnum
     recommended: true
     examples:
       - value: 'yes'
@@ -2951,7 +2954,7 @@ slots:
   histo_igm_distribution:
     title: IgM distribution
     description: IgM deposition pattern on kidney histopathology.
-    range: Tier2HistoIgmDistribution
+    range: Tier2HistoDistribution
     recommended: true
     examples:
       - value: glomeruli
@@ -2964,7 +2967,7 @@ slots:
   histo_igm_presence:
     title: IgM
     description: IgM presence in kidney histopathology.
-    range: Tier2HistoIgmPresence
+    range: YesNoEnum
     recommended: true
     examples:
       - value: 'yes'
@@ -2995,7 +2998,7 @@ slots:
     title: Hormonal contraceptive use
     description: >-
       Whether the donor uses or has used hormonal contraceptives (oral, intrauterine, injectable, or implant).
-    range: Tier2HormonalContraceptiveUse
+    range: Tier2ActiveFormerNeverUnknown
     examples:
       - value: never
       - value: former
@@ -3016,7 +3019,7 @@ slots:
     title: Household smoking exposure
     description: >-
       If the donor is exposed to passive smoking in their household or not (excluding if they are the ones smoking).
-    range: Tier2HouseholdSmokingExposure
+    range: YesNoEnum
     recommended: true
     examples:
       - value: 'yes'
@@ -3066,7 +3069,7 @@ slots:
   immunocomplex_deposition:
     title: Immune Complex Deposition
     description: Immunocomplex deposition on electron microscopy.
-    range: Tier2ImmunocomplexDeposition
+    range: YesNoEnum
     recommended: true
     examples:
       - value: 'yes'
@@ -3108,7 +3111,7 @@ slots:
   lactation_status:
     title: Lactation status
     description: Whether the donor is currently lactating or has previously lactated.
-    range: Tier2LactationStatus
+    range: Tier2ActiveFormerNeverUnknown
     recommended: true
     examples:
       - value: former
@@ -3131,7 +3134,7 @@ slots:
   marijuana_inhaled_status:
     title: Inhaled marijuana status
     description: If the donor inhales or smokes marijuana, in the present, past or never.
-    range: Tier2MarijuanaInhaledStatus
+    range: Tier2ActiveFormerNever
     recommended: true
     examples:
       - value: active
@@ -3308,7 +3311,7 @@ slots:
   mri_epicardial_lge:
     title: Mri - Epicardial Lge
     description: Late gadolinium enhancement (epicardial) as measured by MRI.
-    range: Tier2MriEpicardialLge
+    range: YesNoEnum
     examples:
       - value: 'yes'
       - value: 'no'
@@ -3317,7 +3320,7 @@ slots:
   mri_infarct_pattern_lge:
     title: Mri - Infarct Pattern Lge
     description: Late gadolinium enhancement (infarct pattern) as measured by MRI.
-    range: Tier2MriInfarctPatternLge
+    range: YesNoEnum
     examples:
       - value: 'yes'
       - value: 'no'
@@ -3402,7 +3405,7 @@ slots:
   mri_mid_wall_lge:
     title: Mri - Mid Wall Lge
     description: Late gadolinium enhancement (mid wall) as measured by MRI.
-    range: Tier2MriMidWallLge
+    range: YesNoEnum
     examples:
       - value: 'yes'
       - value: 'no'
@@ -3411,7 +3414,7 @@ slots:
   mri_myocardial_edema:
     title: Mri - Myocardial Edema
     description: Myocardial edema as measured by MRI.
-    range: Tier2MriMyocardialEdema
+    range: YesNoEnum
     examples:
       - value: 'yes'
       - value: 'no'
@@ -3563,7 +3566,7 @@ slots:
   periodontal_bop:
     title: Bleeding on Probing (BOP)
     description: Specify the Bleeding on Probing (BOP) of the donor.
-    range: Tier2PeriodontalBop
+    range: YesNoEnum
     examples:
       - value: 'yes'
       - value: 'no'
@@ -3596,7 +3599,7 @@ slots:
   periodontal_exudate:
     title: Periodontal Exudate
     description: Specify if donor presents exudate or not.
-    range: Tier2PeriodontalExudate
+    range: YesNoEnum
     examples:
       - value: 'yes'
       - value: 'no'
@@ -3756,7 +3759,7 @@ slots:
   provera_bleeding:
     title: Menstrual cycle stage - induced bleeding
     description: Provera induced bleeding in women with irregular cycles
-    range: Tier2ProveraBleeding
+    range: YesNoEnum
     annotations:
       tier: Tier 2
   puberty_stage:
@@ -3924,7 +3927,7 @@ slots:
   substance_status:
     title: Substance Status
     description: Whether the donor currently uses, formerly used or has never used the substance in substance_type.
-    range: Tier2SubstanceStatus
+    range: Tier2ActiveFormerNever
     recommended: true
     examples:
       - value: active
@@ -4068,7 +4071,7 @@ slots:
   urinetest_albuminuria_presence:
     title: Albuminuria
     description: Albumin presence in the urine (even microalbuminuria).
-    range: Tier2UrinetestAlbuminuriaPresence
+    range: YesNoEnum
     recommended: true
     examples:
       - value: 'yes'
@@ -4106,7 +4109,7 @@ slots:
   vaping_status:
     title: Vaping status
     description: If the donor vapes/vaped or not.
-    range: Tier2VapingStatus
+    range: Tier2ActiveFormerNever
     recommended: true
     examples:
       - value: active
@@ -4258,7 +4261,7 @@ slots:
   sample_storage_relative_time_unit:
     title: Sample Storage Relative Time Unit
     description: Time unit of the interval between sample collection and sample storage.
-    range: Tier2SampleStorageRelativeTimeUnit
+    range: Tier2TimeUnit
     recommended: true
     examples:
       - value: day
@@ -4284,7 +4287,7 @@ slots:
     title: Sample Dissociation Relative Time Unit
     description: >-
       Indicate the Time units of the time interval between the sample collection and the sample dissociation.
-    range: Tier2SampleDissociationRelativeTimeUnit
+    range: Tier2TimeUnit
     recommended: true
     examples:
       - value: day
@@ -4390,7 +4393,7 @@ slots:
   covid_fever:
     title: Fever At Time Of Collection
     description: Whether individual had fever at time of sample collection
-    range: Tier2CovidFever
+    range: Tier2YesNoUnknown
     recommended: true
     examples:
       - value: 'yes'
@@ -4402,8 +4405,8 @@ slots:
     title: Covid Severity At Sampling Time (Broad)
     description: >-
       Coarse severity of COVID at the time when the sample was taken. Categorization goes as follows: Disease
-      control: donor diseased but not COVID-19. Uninfected: no viral RNA detected. Mild: Asymptomatic - viral RNA
-      detected/ Symptomatic - independent/ Symptomatic - assistance needed/ Hospitalized - no oxygen therapy.
+      control: donor diseased but not COVID-19. Uninfected: no viral RNA detected. Mild: Asymptomatic - viral
+      RNA detected/ Symptomatic - independent/ Symptomatic - assistance needed/ Hospitalized - no oxygen therapy.
       Moderate/Severe: Hospitalized - oxygen by mask or nasal prongs/ Hospitalized - oxygen by NIV or high flow.
       Critical: Intubated and mechanical ventilation/ Mechanical ventilation or vasopressors/ Mechanical ventilation
       and vasopressors, dialysis or ECMO. Dead
@@ -4480,7 +4483,7 @@ slots:
   covid_treatment_bool:
     title: Covid Treatment Administered At Sampling Time
     description: Whether the donor received any treatment against COVID-19.
-    range: Tier2CovidTreatmentBool
+    range: YesNoEnum
     recommended: true
     examples:
       - value: 'yes'
@@ -4637,7 +4640,7 @@ slots:
   sample_cultured:
     title: Sample cultured
     description: Whether the sample was cultured before processing.
-    range: Tier2SampleCultured
+    range: YesNoEnum
     examples:
       - value: 'no'
     annotations:
@@ -4714,7 +4717,7 @@ slots:
   cell_suspension_storage_time_unit:
     title: Cell Suspension Storage Time Unit
     description: A term that may be associated with a time unit-related ontology term.
-    range: Tier2CellSuspensionStorageTimeUnit
+    range: Tier2TimeUnit
     recommended: true
     examples:
       - value: day
@@ -4740,7 +4743,7 @@ slots:
     title: Library Prep Relative Time Unit
     description: >-
       Indicate the Time units of the time interval between the sample collection and the library preparation.
-    range: Tier2LibraryPrepRelativeTimeUnit
+    range: Tier2TimeUnit
     recommended: true
     examples:
       - value: day
