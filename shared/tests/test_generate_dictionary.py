@@ -882,6 +882,61 @@ def tier_2_validator():
     return Validator(str(TIER_2_SCHEMA_PATH), validation_plugins=[JsonschemaValidationPlugin(closed=True)])
 
 
+# Contract rule 7.7: Tier 2 titles are in Title Case, abbreviations in their usual form (#986).
+_TITLE_SMALL_WORDS = frozenset([
+    "a", "an", "and", "as", "at", "by", "for", "from", "in", "of", "on", "or", "over", "per", "the", "to", "vs", "with",
+])  # fmt: skip
+_CAPITAL_ABBREVIATIONS = [
+    "PFT", "FVC", "FEV1", "BOP", "BD", "COPD", "CAT", "DLCO", "FRC", "IC", "RV", "KCO", "GOLD", "ABE", "COVID", "WHO",
+    "DMFS", "DMFT", "ICDAS", "ECG", "MRI", "MPS", "LA", "LAV", "LV", "LVEDV", "LVEF", "LVESV", "LGE", "FAC", "PW",
+    "RVSP", "TAPSE", "LBBB", "RBBB", "IVCD", "PR", "QRS", "QT",
+]  # fmt: skip
+_MIXED_CASE = ["mMRC", "hs", "kPa", "mmol", "min", "L", "uACR", "uPCR", "pH"]
+_USUAL_FORM = {word.lower(): word for word in _CAPITAL_ABBREVIATIONS + _MIXED_CASE}
+
+
+def _title_case_breaks(title):
+    breaks = []
+    words = [w for w in re.split(r"[\s\-/(),]+", title.replace("(s)", "")) if w and not w[0].isdigit()]
+    for position, word in enumerate(words):
+        if word.lower() in _USUAL_FORM:
+            ok = word == _USUAL_FORM[word.lower()]
+        elif position > 0 and word.lower() in _TITLE_SMALL_WORDS:
+            ok = word.islower()
+        else:
+            ok = word[0].isupper()
+        if not ok:
+            breaks.append(word)
+    return breaks
+
+
+@pytest.mark.parametrize(
+    ("title", "breaks"),
+    [
+        ("Peri-implantitis Bop", ["implantitis", "Bop"]),
+        ("Age at pft", ["pft"]),
+        ("Cause Of Death", ["Of"]),
+        ("Gold Stage", ["Gold"]),
+        ("Mri - Lvef", ["Mri", "Lvef"]),
+        ("Known sample disease(s)", ["sample", "disease"]),
+        ("Peri-Implantitis BOP", []),
+        ("Age at PFT", []),
+        ("Cause of Death", []),
+        ("GOLD Stage", []),
+        ("MRI - LVEF", []),
+        ("Known Sample Disease(s)", []),
+        ("Blood Test - hs Troponin I", []),
+    ],
+)
+def test_title_case_breaks(title, breaks):
+    assert _title_case_breaks(title) == breaks
+
+
+def test_tier_2_titles_are_title_case(tier_2_attributes):
+    breaking = {name: _title_case_breaks(a["title"]) for name, a in tier_2_attributes.items()}
+    assert {name: words for name, words in breaking.items() if words} == {}
+
+
 def _tier_2_errors(validator, target_class, record):
     return [result.message for result in validator.validate(record, target_class).results]
 
