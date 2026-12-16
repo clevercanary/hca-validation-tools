@@ -23,7 +23,7 @@ upload = ["hca-smart-sync==0.4.*"]
 Homepage = "https://github.com/clevercanary/hca-validation-tools"
 
 [dependency-groups]
-dev = ["pytest>=8.0,<9", "pytest-cov>=7,<8", "hca-smart-sync==0.4.*"]
+dev = ["pytest>=9.0.3,<10", "pytest-cov>=7,<8", "hca-smart-sync==0.4.*"]
 
 [tool.pytest.ini_options]
 filterwarnings = [
