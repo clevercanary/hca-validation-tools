@@ -1,0 +1,168 @@
+id: https://github.com/clevercanary/hca-validation-tools/schema/tier_2/bionetwork/heart
+name: hca-validation-tier-2-heart
+title: Heart BioNetwork Tier 2 Extensions
+description: Heart network Tier 2 donor and sample metadata, collected under managed access
+license: MIT
+
+prefixes:
+  linkml: https://w3id.org/linkml/
+  hca: https://github.com/clevercanary/hca-validation-tools/schema/
+
+default_prefix: hca
+default_range: string
+
+imports:
+  - linkml:types
+  - ../classes
+
+classes:
+  HeartTier2Donor:
+    is_a: Tier2Donor
+    description: Heart BioNetwork Tier 2 donor metadata, collected under managed access.
+    annotations:
+      bioNetwork: heart
+    slots:
+      - age_value
+      - age_unit
+      - bmi
+      - height
+      - weight
+      - genderidentity_selfreported
+      - ethnicity_selfreported_free_text
+      - ethnicity_question_text
+      - language_donor_primary_language
+      - geography_currentresidence_location_country_state
+      - geography_currentresidence_location_granular
+      - comorbidity_ontology_term_id
+      - genotype
+      - medication
+      - diet_meat_consumption
+      - alcohol_units
+      - smoking_status
+      - years_since_smoking_cessation
+      - smoking_pack_years
+      - physical_activity
+      - geography_collectionsite_latitude_longitude
+      - geography_currentresidence_duration
+      - geography_currentresidence_urbanrural
+      - geography_placeofbirth_location_country_state
+      - geography_placeofbirth_location_granular
+      - geography_placeofbirth_duration
+      - geography_placeofbirth_urbanrural
+      - ethnicity_parents_selfreported_free_text
+      - language_mother_father_tongue
+      - age_at_menarche
+      - menopausal_status
+      - parity
+      - gravidity
+      - bloodtest_alt
+      - bloodtest_alt_unit
+      - bloodtest_bnp
+      - bloodtest_bnp_unit
+      - bloodtest_creatinine
+      - bloodtest_creatinine_unit
+      - bloodtest_ft4
+      - bloodtest_ft4_unit
+      - bloodtest_hba1c
+      - bloodtest_hba1c_unit
+      - bloodtest_hdl
+      - bloodtest_hdl_unit
+      - bloodtest_hematocrit
+      - bloodtest_hematocrit_unit
+      - bloodtest_hemoglobin
+      - bloodtest_hemoglobin_unit
+      - bloodtest_hs_troponin_i
+      - bloodtest_hs_troponin_i_unit
+      - bloodtest_hs_troponin_t
+      - bloodtest_hs_troponin_t_unit
+      - bloodtest_non_hdl
+      - bloodtest_non_hdl_unit
+      - bloodtest_ntprobnp
+      - bloodtest_ntprobnp_unit
+      - bloodtest_platelet_count
+      - bloodtest_platelet_count_unit
+      - bloodtest_potassium
+      - bloodtest_potassium_unit
+      - bloodtest_random_glucose
+      - bloodtest_random_glucose_unit
+      - bloodtest_sodium
+      - bloodtest_sodium_unit
+      - bloodtest_time_offset
+      - bloodtest_total_bilirubin
+      - bloodtest_total_bilirubin_unit
+      - bloodtest_total_cholesterol
+      - bloodtest_total_cholesterol_unit
+      - bloodtest_triglycerides
+      - bloodtest_triglycerides_unit
+      - bloodtest_tsh
+      - bloodtest_tsh_unit
+      - bloodtest_urea
+      - bloodtest_urea_unit
+      - bloodtest_white_blood_cell_count
+      - bloodtest_white_blood_cell_count_unit
+      - cardioplegia
+      - cause_of_death
+      - cold_ischemic_time
+      - device_treatment
+      - ecg_heart_rate
+      - ecg_heart_rhythm
+      - ecg_lbbb_rbbb_ivcd
+      - ecg_pr_interval_duration
+      - ecg_qrs_complex_duration
+      - ecg_qt_interval_corrected
+      - ecg_time_offset
+      - echo_aortic_regurgitation
+      - echo_aortic_stenosis
+      - echo_estimated_rvsp
+      - echo_la_dimension
+      - echo_lav_indexed
+      - echo_lv_mass
+      - echo_lv_mass_indexed
+      - echo_lv_septum_thickness
+      - echo_lvedv
+      - echo_lvedv_indexed
+      - echo_lvef
+      - echo_lvesv
+      - echo_lvesv_indexed
+      - echo_mitral_regurgitation
+      - echo_mitral_stenosis
+      - echo_pw_thickness
+      - echo_rv_fac
+      - echo_tapse
+      - echo_time_offset
+      - echo_tricuspid_regurgitation
+      - microscopic_description
+      - microscopic_image
+      - mps_inducible_ischemic
+      - mps_lvef
+      - mps_scar
+      - mps_time_offset
+      - mri_epicardial_lge
+      - mri_infarct_pattern_lge
+      - mri_lv_mass
+      - mri_lv_mass_indexed
+      - mri_lvedv
+      - mri_lvedv_indexed
+      - mri_lvef
+      - mri_lvesv
+      - mri_lvesv_indexed
+      - mri_mid_wall_lge
+      - mri_myocardial_edema
+      - mri_rv_ejection_fraction
+      - mri_time_offset
+      - organ_donation_death_type
+      - previous_disease_ontology_term_id
+      - substance_duration_since_last_use
+      - substance_frequency
+      - substance_type
+      - substance_use_duration
+      - transplant_rejection_reason
+      - treatments_history
+      - warm_ischemic_time
+  HeartTier2Sample:
+    is_a: Tier2Sample
+    description: Heart BioNetwork Tier 2 sample metadata, collected under managed access.
+    annotations:
+      bioNetwork: heart
+    slots:
+      - transplant_status

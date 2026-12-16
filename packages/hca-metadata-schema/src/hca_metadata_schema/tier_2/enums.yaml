@@ -1,0 +1,735 @@
+id: https://github.com/clevercanary/hca-validation-tools/schema/tier_2/enums
+name: hca-validation-tier-2-enums
+title: Tier 2 Enums
+description: The allowed values of Tier 2 fields that take a fixed list.
+license: MIT
+
+prefixes:
+  linkml: https://w3id.org/linkml/
+  hca: https://github.com/clevercanary/hca-validation-tools/schema/
+
+default_prefix: hca
+default_range: string
+
+imports:
+  - linkml:types
+
+enums:
+  Tier2TimeUnit:
+    description: >-
+      The allowed values of `age_unit`, `previous_surgery_relative_time_unit`, `history_of_injury_type_relative_time_unit`,
+      `sample_storage_relative_time_unit`, `sample_dissociation_relative_time_unit`, `cell_suspension_storage_time_unit`
+      and `library_prep_relative_time_unit`.
+    permissible_values:
+      day: {}
+      week: {}
+      month: {}
+      year: {}
+  Tier2ActiveFormerNever:
+    description: >-
+      The allowed values of `alcohol_status`, `smoking_status`, `marijuana_inhaled_status`, `substance_status`
+      and `vaping_status`.
+    permissible_values:
+      active: {}
+      former: {}
+      never: {}
+  Tier2AlcoholType:
+    description: The allowed values of `alcohol_type`.
+    permissible_values:
+      beer: {}
+      liquor: {}
+      wine: {}
+  Tier2NutritionalState:
+    description: The allowed values of `nutritional_state`.
+    permissible_values:
+      normal: {}
+      fasting: {}
+      feeding tube: {}
+      feeding tube removed: {}
+  Tier2Handedness:
+    description: The allowed values of `handedness`.
+    permissible_values:
+      left: {}
+      right: {}
+      ambidextrous: {}
+      unknown: {}
+  Tier2UrbanSuburbanRural:
+    description: >-
+      The allowed values of `geography_currentresidence_urbanrural` and `geography_placeofbirth_urbanrural`.
+    permissible_values:
+      urban: {}
+      suburban: {}
+      rural: {}
+  Tier2MenopausalStatus:
+    description: The allowed values of `menopausal_status`.
+    permissible_values:
+      pre-menopausal: {}
+      peri-menopausal: {}
+      post-menopausal: {}
+      post-menopausal (induced): {}
+      not applicable: {}
+  Tier2BloodType:
+    description: The allowed values of `blood_type`.
+    permissible_values:
+      A+: {}
+      A-: {}
+      B+: {}
+      B-: {}
+      O+: {}
+      O-: {}
+      AB+: {}
+      AB-: {}
+  Tier2BrcaGenotype:
+    description: The allowed values of `brca_genotype`.
+    permissible_values:
+      BRCA1: {}
+      BRCA2: {}
+      TP53: {}
+      ATM: {}
+      PALB2: {}
+      none: {}
+      unknown: {}
+  Tier2YesNoUnknown:
+    description: The allowed values of `breast_cancer_history` and `covid_fever`.
+    permissible_values:
+      'yes': {}
+      'no': {}
+      unknown: {}
+  Tier2ChewingEfficiency:
+    description: The allowed values of `chewing_efficiency`.
+    permissible_values:
+      normal: {}
+      mildly reduced: {}
+      moderately reduced: {}
+      severely reduced: {}
+  Tier2ClinicalActivityScoreName:
+    description: The allowed values of `clinical_activity_score_name`.
+    permissible_values:
+      PCDAI: {}
+      wPCDAI: {}
+      PUCAI: {}
+  Tier2PositiveNegative:
+    description: The allowed values of `cmv_serology` and `ebv_serology`.
+    permissible_values:
+      positive: {}
+      negative: {}
+  Tier2ContraceptionType:
+    description: The allowed values of `contraception_type`.
+    permissible_values:
+      hormonal contraception pill: {}
+      hormonal intrauterine device: {}
+      copper coil: {}
+      permanent contraception: {}
+      no contraception: {}
+  Tier2CopdPhenotype:
+    description: The allowed values of `copd_phenotype`.
+    permissible_values:
+      COPD not otherwise specified: {}
+      COPD with emphysema: {}
+      COPD with bronchitis: {}
+      COPD with history of asthma: {}
+      COPD with >300 eos in blood: {}
+      COPD with allergy: {}
+      COPD with chronic mucus hypersecretion: {}
+      COPD with frequent exacerbations: {}
+  Tier2CovidSeverityBroad:
+    description: The allowed values of `covid_max_severity_broad` and `covid_severity_broad`.
+    permissible_values:
+      disease control: {}
+      uninfected: {}
+      mild: {}
+      moderate/severe: {}
+      critical: {}
+      dead: {}
+  Tier2CovidSeverityWho:
+    description: The allowed values of `covid_max_severity_who` and `covid_severity_who`.
+    permissible_values:
+      '0': {}
+      '1': {}
+      '2': {}
+      '3': {}
+      '4': {}
+      '5': {}
+      '6': {}
+      '7': {}
+      '8': {}
+      '9': {}
+      '10': {}
+  Tier2DecayType:
+    description: The allowed values of `decay_type`.
+    permissible_values:
+      enamel: {}
+      dentin: {}
+      cementum/root: {}
+      recurrent: {}
+  Tier2DentalCareType:
+    description: The allowed values of `dental_care_type`.
+    permissible_values:
+      brushing: {}
+      flossing: {}
+      mouthwash: {}
+      water flosser: {}
+      interdental brushes: {}
+      tongue scraper: {}
+      professional cleaning: {}
+      dental sealants: {}
+      fluoride treatment: {}
+  Tier2DentalPain:
+    description: The allowed values of `dental_pain`.
+    permissible_values:
+      no pain: {}
+      mild pain: {}
+      moderate pain: {}
+      severe pain: {}
+      persistent pain: {}
+  Tier2DentalPreventiveMeasure:
+    description: The allowed values of `dental_preventive_measure`.
+    permissible_values:
+      regular dental check-ups: {}
+      fluoride treatments: {}
+      dental sealants: {}
+      oral prophylaxis: {}
+      oral health education: {}
+  Tier2DerivedDiabetesStatus:
+    description: The allowed values of `derived_diabetes_status`.
+    permissible_values:
+      normal: {}
+      prediabetes: {}
+      diabetes: {}
+  Tier2DesquamativeType:
+    description: The allowed values of `desquamative_type`.
+    permissible_values:
+      lichen planus: {}
+      pemphigus vulgaris: {}
+      mucous membrane pemphigoid: {}
+      erythema multiforme: {}
+      lupus erythematosus: {}
+      chronic ulcerative stomatitis: {}
+      paraneoplastic pemphigus: {}
+      linear IgA disease: {}
+      dermatitis herpetiformis: {}
+      epidermolysis bullosa: {}
+      Stevens-Johnson syndrome/toxic epidermal necrolysis: {}
+  Tier2DeviceTreatment:
+    description: The allowed values of `device_treatment`.
+    permissible_values:
+      ECMO: {}
+      IABP: {}
+      Impella: {}
+      LVAD: {}
+      RVAD: {}
+      PPM: {}
+      ICD: {}
+      CRT: {}
+  Tier2DiabeticStatus:
+    description: The allowed values of `diabetic_status`.
+    permissible_values:
+      no diabetes: {}
+      prediabetes: {}
+      type 1 diabetes mellitus: {}
+      type 2 diabetes mellitus: {}
+      gestational diabetes: {}
+      maturity onset diabetes of the young (MODY): {}
+      monogenic diabetes: {}
+      neonatal diabetes: {}
+      type 3c diabetes: {}
+      steroid-induced diabetes: {}
+      cystic fibrosis-related diabetes: {}
+  Tier2DietSpecific:
+    description: The allowed values of `diet_specific`.
+    permissible_values:
+      gluten free: {}
+      fodmap: {}
+      baby formula: {}
+      breastfeeding: {}
+      elimination: {}
+      keto: {}
+      paleo: {}
+  Tier2DiseaseLocation:
+    description: The allowed values of `disease_location`.
+    permissible_values:
+      duodenum: {}
+      jejunum: {}
+      ileum: {}
+      ascending colon: {}
+      hepatic flexure: {}
+      transverse colon: {}
+      splenic flexure: {}
+      descending colon: {}
+      sigmoid colon: {}
+      rectum: {}
+      anal canal: {}
+      caecum: {}
+      gastrointestinal system mesentery: {}
+      vermiform appendix: {}
+      mesenteric lymph node: {}
+      small intestine: {}
+      colon: {}
+  Tier2EcgLbbbRbbbIvcd:
+    description: The allowed values of `ecg_lbbb_rbbb_ivcd`.
+    permissible_values:
+      LBBB: {}
+      RBBB: {}
+      IVCD: {}
+  Tier2EchoSeverity:
+    description: >-
+      The allowed values of `echo_aortic_regurgitation`, `echo_aortic_stenosis`, `echo_mitral_regurgitation`,
+      `echo_mitral_stenosis` and `echo_tricuspid_regurgitation`.
+    permissible_values:
+      'no': {}
+      mild: {}
+      moderate: {}
+      severe: {}
+  Tier2EducationLevel:
+    description: The allowed values of `education_level`.
+    permissible_values:
+      no formal education: {}
+      primary education: {}
+      secondary education: {}
+      technical education: {}
+      bachelor's degree: {}
+      master's degree: {}
+      doctoral degree: {}
+  Tier2FamilyHistoryBreastCancer:
+    description: The allowed values of `family_history_breast_cancer`.
+    permissible_values:
+      yes first degree: {}
+      yes second degree: {}
+      'no': {}
+      unknown: {}
+  Tier2GoldAbeAssessment:
+    description: The allowed values of `gold_abe_assessment`.
+    permissible_values:
+      A: {}
+      B: {}
+      E: {}
+  Tier2GoldStage:
+    description: The allowed values of `gold_stage`.
+    permissible_values:
+      '1': {}
+      '2': {}
+      '3': {}
+      '4': {}
+  Tier2HistoDistribution:
+    description: >-
+      The allowed values of `histo_c1q_distribution`, `histo_c3_distribution`, `histo_iga_distribution`, `histo_igg_distribution`
+      and `histo_igm_distribution`.
+    permissible_values:
+      glomeruli: {}
+      subendothelial: {}
+      subepithelial: {}
+      mesangial: {}
+      unknown: {}
+  Tier2HormonalContraceptiveType:
+    description: The allowed values of `hormonal_contraceptive_type`.
+    permissible_values:
+      oral combined: {}
+      oral progestogen only: {}
+      intrauterine levonorgestrel: {}
+      injectable: {}
+      implant: {}
+      other: {}
+      unknown: {}
+  Tier2ActiveFormerNeverUnknown:
+    description: The allowed values of `hormonal_contraceptive_use` and `lactation_status`.
+    permissible_values:
+      active: {}
+      former: {}
+      never: {}
+      unknown: {}
+  Tier2IcdasScore:
+    description: The allowed values of `icdas_score`.
+    permissible_values:
+      '0': {}
+      '1': {}
+      '2': {}
+      '3': {}
+      '4': {}
+      '5': {}
+      '6': {}
+  Tier2KaryotypicSex:
+    description: The allowed values of `karyotypic_sex`.
+    permissible_values:
+      XX: {}
+      XY: {}
+      XO: {}
+      XXY: {}
+      XXX: {}
+      XXYY: {}
+      XXXY: {}
+      XXXX: {}
+      XYY: {}
+      other: {}
+      unknown: {}
+  Tier2MammographicDensityBirads:
+    description: The allowed values of `mammographic_density_birads`.
+    permissible_values:
+      a fatty: {}
+      b scattered: {}
+      c heterogeneously dense: {}
+      d extremely dense: {}
+      unknown: {}
+  Tier2MashGradeFibrosis:
+    description: The allowed values of `mash_grade_fibrosis`.
+    permissible_values:
+      F0: {}
+      F1: {}
+      F2: {}
+      F3: {}
+      F4: {}
+  Tier2MashGradeSteatosis:
+    description: The allowed values of `mash_grade_steatosis`.
+    permissible_values:
+      S0: {}
+      S1: {}
+      S2: {}
+      S3: {}
+      S4: {}
+  Tier2MenopausalHormoneTherapy:
+    description: The allowed values of `menopausal_hormone_therapy`.
+    permissible_values:
+      current estrogen only: {}
+      current combined: {}
+      former: {}
+      never: {}
+      unknown: {}
+      not applicable: {}
+  Tier2MenstrualCycleStage:
+    description: The allowed values of `menstrual_cycle_stage`.
+    permissible_values:
+      menstruation: {}
+      follicular phase: {}
+      ovulation: {}
+      luteal phase: {}
+  Tier2MenstrualCycleStageAssessmentMethod:
+    description: The allowed values of `menstrual_cycle_stage_assessment_method`.
+    permissible_values:
+      pathologist-based staging of endometrium: {}
+      day of the menstrual cycle: {}
+      days since LH surge: {}
+      ovarian ultrasound: {}
+      transcriptomics of endometrium/ovary: {}
+  Tier2MenstrualFrequency:
+    description: The allowed values of `menstrual_frequency`.
+    permissible_values:
+      '1':
+        description: Regular, approx 28 days.
+      '2':
+        description: Oligo >35 days.
+      '3':
+        description: Have <6 menstruations per year.
+      '4':
+        description: Have <3 menstruations per year.
+  Tier2Metastasis:
+    description: The allowed values of `metastasis`.
+    permissible_values:
+      M0: {}
+      M1: {}
+  Tier2MmrcGrade:
+    description: The allowed values of `mmrc_grade`.
+    permissible_values:
+      '0': {}
+      '1': {}
+      '2': {}
+      '3': {}
+      '4': {}
+  Tier2NodeInvolvement:
+    description: The allowed values of `node_involvement`.
+    permissible_values:
+      N0: {}
+      N1: {}
+      N2: {}
+      N3: {}
+  Tier2OcclusionClass:
+    description: The allowed values of `occlusion_class`.
+    permissible_values:
+      class I: {}
+      class II division 1: {}
+      class II division 2: {}
+      class III: {}
+  Tier2OrganDonationDeathType:
+    description: The allowed values of `organ_donation_death_type`.
+    permissible_values:
+      donation after circulatory death (DCD): {}
+      donation after brainstem death (DBD): {}
+      natural death donation: {}
+      medical assistance in dying: {}
+  Tier2PeriimplantitisBoneGraftType:
+    description: The allowed values of `periimplantitis_bone_graft_type`.
+    permissible_values:
+      autografts: {}
+      allografts: {}
+      xenografts: {}
+      alloplasts: {}
+      growth factor enhanced graft: {}
+  Tier2PeriimplantitisMaterial:
+    description: The allowed values of `periimplantitis_material`.
+    permissible_values:
+      titanium: {}
+      zirconia: {}
+  Tier2PeriodontalCpi:
+    description: The allowed values of `periodontal_cpi`.
+    permissible_values:
+      '0': {}
+      '1': {}
+      '2': {}
+      '3': {}
+      '4': {}
+  Tier2PeriodontalGi:
+    description: The allowed values of `periodontal_gi`.
+    permissible_values:
+      '0': {}
+      '1': {}
+      '2': {}
+      '3': {}
+  Tier2PeriodontalMalocclusion:
+    description: The allowed values of `periodontal_malocclusion`.
+    permissible_values:
+      normal: {}
+      crowding: {}
+      spacing: {}
+      deep bite: {}
+      open bite: {}
+      crossbite: {}
+      midline discrepancy: {}
+  Tier2PeriodontalMobility:
+    description: The allowed values of `periodontal_mobility`.
+    permissible_values:
+      '0': {}
+      '1': {}
+      '2': {}
+      '3': {}
+  Tier2PeriodontalPi:
+    description: The allowed values of `periodontal_pi`.
+    permissible_values:
+      '0': {}
+      '1': {}
+      '2': {}
+      '3': {}
+  Tier2PftMethod:
+    description: The allowed values of `pft_method`.
+    permissible_values:
+      spirometry: {}
+      plethysmography: {}
+      DLCO KCO test: {}
+  Tier2PftTimePoint:
+    description: The words `pft_time_point` takes instead of a value.
+    permissible_values:
+      not_shareable: {}
+  Tier2PubertyStage:
+    description: The allowed values of `puberty_stage`.
+    permissible_values:
+      prepubertal: {}
+      midpubertal: {}
+      postpubertal: {}
+      unknown: {}
+  Tier2ReceptorStatusErPr:
+    description: The allowed values of `receptor_status_er_pr`.
+    permissible_values:
+      ER+/PR+: {}
+      ER+/PR-: {}
+      ER-/PR+: {}
+      ER-/PR-: {}
+      unknown: {}
+      not applicable: {}
+  Tier2SkinTone:
+    description: The allowed values of `skin_tone`.
+    permissible_values:
+      '1': {}
+      '2': {}
+      '3': {}
+      '4': {}
+      '5': {}
+      '6': {}
+  Tier2SmokingProductType:
+    description: The allowed values of `smoking_product_type`.
+    permissible_values:
+      cigarettes: {}
+      cigars: {}
+      pipe: {}
+      e-cigarettes: {}
+      smokeless tobacco: {}
+      betel nut chewing: {}
+      other: {}
+  Tier2SocioeconomicStatus:
+    description: The allowed values of `socioeconomic_status`.
+    permissible_values:
+      low: {}
+      middle: {}
+      high: {}
+  Tier2SubstanceType:
+    description: The allowed values of `substance_type`.
+    permissible_values:
+      marijuana: {}
+      cocaine: {}
+      heroin: {}
+      methamphetamine: {}
+      prescription drugs (non-medical use): {}
+      other: {}
+  Tier2T1dStage:
+    description: The allowed values of `t1d_stage`.
+    permissible_values:
+      at-risk: {}
+      stage 1: {}
+      stage 2: {}
+      stage 3: {}
+      unknown: {}
+  Tier2TimeOfDeath:
+    description: The words `time_of_death` takes instead of a value.
+    permissible_values:
+      unknown: {}
+      not_shareable: {}
+  Tier2TumorSize:
+    description: The allowed values of `tumor_size`.
+    permissible_values:
+      T0: {}
+      T1: {}
+      T2: {}
+      T3: {}
+      T4: {}
+  Tier2UseOfSteroidsAdministration:
+    description: The allowed values of `use_of_steroids_administration`.
+    permissible_values:
+      systemic: {}
+      topical: {}
+      injections: {}
+      no use of steroids: {}
+  Tier2UseOfSteroidsTime:
+    description: The allowed values of `use_of_steroids_time`.
+    permissible_values:
+      long-term: {}
+      intermediate: {}
+      short-term: {}
+      no use of steroids: {}
+  Tier2ViralSerology:
+    description: The allowed values of `viral_serology`.
+    permissible_values:
+      CMV: {}
+      EBV: {}
+      HBV: {}
+      HCV: {}
+      HIV: {}
+      HTLV: {}
+      syphilis: {}
+      toxoplasma: {}
+      West Nile virus: {}
+  Tier2SideOfTissueCollected:
+    description: The allowed values of `side_of_tissue_collected`.
+    permissible_values:
+      left: {}
+      right: {}
+      main-axis: {}
+      unknown: {}
+  Tier2SampleStorageMethod:
+    description: The allowed values of `sample_storage_method`.
+    permissible_values:
+      ambient temperature: {}
+      cut slide: {}
+      fresh: {}
+      frozen at -70C: {}
+      frozen at -80C: {}
+      frozen at -150C: {}
+      frozen in liquid nitrogen: {}
+      frozen in vapor phase: {}
+      paraffin block: {}
+      RNAlater at 4C: {}
+      RNAlater at 25C: {}
+      RNAlater at -20C: {}
+  Tier2DigestionTemperature:
+    description: The words `digestion_temperature` takes instead of a value.
+    permissible_values:
+      cold: {}
+  Tier2AmdGrade:
+    description: The allowed values of `amd_grade`.
+    permissible_values:
+      early: {}
+      intermediate: {}
+      late wet: {}
+      late dry: {}
+  Tier2AnatomicalPositionBreast:
+    description: The allowed values of `anatomical_position_breast`.
+    permissible_values:
+      nipple: {}
+      periareolar: {}
+      peripheral: {}
+      central: {}
+      upper outer quadrant: {}
+      upper inner quadrant: {}
+      lower outer quadrant: {}
+      lower inner quadrant: {}
+      not applicable: {}
+      other: {}
+  Tier2BiopsyProcedure:
+    description: The allowed values of `biopsy_procedure`.
+    permissible_values:
+      Bergstrom needle: {}
+      Mercedes needle, dry aspiration: {}
+      Mercedes needle, tumescent lidocaine "wet" aspiration: {}
+      needle biopsy: {}
+      punch biopsy: {}
+      wedge biopsy: {}
+  Tier2CollectionTime:
+    description: The words `collection_time` takes instead of a value.
+    permissible_values:
+      unknown: {}
+      not_shareable: {}
+  Tier2DigestionSolution:
+    description: The allowed values of `digestion_solution`.
+    permissible_values:
+      citric-acid based: {}
+      detergent-based: {}
+      lysis buffer: {}
+      Accutase: {}
+      collagenase: {}
+      collagenase A: {}
+      collagenase D: {}
+      collagenase I: {}
+      collagenase II: {}
+      collagenase IV: {}
+      dispase: {}
+      dispase II: {}
+      DNAse I: {}
+      elastase: {}
+      hyaluronidase: {}
+      Liberase: {}
+      papain: {}
+      protease: {}
+      TrypLE: {}
+      trypsin: {}
+  Tier2MacroscopicAppearance:
+    description: The allowed values of `macroscopic_appearance`.
+    permissible_values:
+      healthy: {}
+      inflamed: {}
+      ulcerated: {}
+      strictured: {}
+      polyp: {}
+      erythema: {}
+  Tier2ProtocolTissueDissociation:
+    description: The allowed values of `protocol_tissue_dissociation`.
+    permissible_values:
+      collagenase D + DNAse: {}
+      dispase + collagenase: {}
+      cold protease 1h: {}
+      collagenase + elastase + DNAse: {}
+      cold protease overnight: {}
+      collagenase A + DNAse: {}
+      mechanical dissociation (chilled) + detergent-based nuclei isolation: {}
+      mechanical dissociation (frozen) + citric-acid based nuclei isolation: {}
+      other: {}
+  Tier2SunExposure:
+    description: The allowed values of `sun_exposure`.
+    permissible_values:
+      very frequently: {}
+      often: {}
+      sometimes: {}
+      rarely: {}
+      very rarely: {}
+      never: {}
+      unknown: {}
+  Tier2TransplantStatus:
+    description: The allowed values of `transplant_status`.
+    permissible_values:
+      explanted organ: {}
+      transplanted organ: {}
+      no transplant: {}

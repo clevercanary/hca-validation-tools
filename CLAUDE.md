@@ -8,7 +8,7 @@ HCA Validation Tools is a multi-service validation system for Human Cell Atlas (
 
 ## Contracts
 
-Five documents state rules that code review checks changes against, rather than
+Six documents state rules that code review checks changes against, rather than
 leaving each caller to improvise. Read the relevant one before changing the code
 it governs; none repeats what the code already says.
 
@@ -36,6 +36,12 @@ it governs; none repeats what the code already says.
   lives, how it is bumped, and which schema changes are breaking. Governs every
   change under `packages/hca-metadata-schema/`, including whatever regenerates
   its data dictionaries.
+- **`docs/tier-2-metadata-contract.md`** — Tier 2 fields: which record a field
+  belongs to, its requirement level, and how its name, type, allowed values,
+  multiple values, description and examples are written. Governs
+  `packages/hca-metadata-schema/src/hca_metadata_schema/tier_2/` and
+  `shared/src/hca_validation/data_dictionary/tier_2_dictionary.yaml`. The
+  questions it waits on are in `docs/tier-2-network-questions.md`.
 
 ## Build Commands
 
@@ -207,7 +213,7 @@ make batch-publish-container ENV=dev     # then ENV=prod, from main
 - LinkML YAML schemas in `packages/hca-metadata-schema/src/hca_metadata_schema/` define entities (Dataset, Donor, Sample, Cell)
 - `make gen-schema` generates Pydantic models to `packages/hca-metadata-schema/src/hca_metadata_schema/generated/core.py`
 - Bionetwork-specific schemas (adipose, gut, musculoskeletal) extend the core schema
-- Tier 2 metadata has its own schema root, `tier_2/tier_2.yaml`, released at the core schema's version: `Tier2Donor` and `Tier2Sample` hold the ID that joins a record to Tier 1, and each network extends them (`MusculoskeletalTier2Donor` in `tier_2/bionetwork/`), with the fields in `tier_2/slots.yaml`. It imports nothing from Tier 1 but its enums (for the `BioNetwork` keys), and `core.yaml` doesn't import it, so the validators and the generated models never see it; only the Tier 2 data dictionary reads it (#790)
+- Tier 2 metadata has its own schema root, `tier_2/tier_2.yaml`, released at the core schema's version: `Tier2Donor` and `Tier2Sample` hold the ID that joins a record to Tier 1, and each of the 17 networks with a Tier 2 Sheet extends them (`MusculoskeletalTier2Donor` in `tier_2/bionetwork/`), with the fields in `tier_2/slots.yaml` and their allowed values in `tier_2/enums.yaml`. As in Tier 1, a library field is a sample field, shown in the dictionary's Library section. It imports nothing from Tier 1 but its enums (for the `BioNetwork` keys), and `core.yaml` doesn't import it, so the validators and the generated models never see it; only the Tier 2 data dictionary reads it (#790)
 
 **Service Independence:**
 - Each service has its own `pyproject.toml` and uv environment (project-local `.venv/`)

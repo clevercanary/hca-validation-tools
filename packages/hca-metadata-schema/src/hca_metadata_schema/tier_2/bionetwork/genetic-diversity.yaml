@@ -14,6 +14,7 @@ default_range: string
 imports:
   - linkml:types
   - ../classes
+
 classes:
   GeneticDiversityTier2Donor:
     is_a: Tier2Donor
@@ -27,7 +28,7 @@ classes:
       - height
       - weight
       - genderidentity_selfreported
-      - ethnicity_selfreported_freetext
+      - ethnicity_selfreported_free_text
       - ethnicity_question_text
       - language_donor_primary_language
       - geography_currentresidence_location_country_state
@@ -42,9 +43,11 @@ classes:
       - geography_placeofbirth_location_granular
       - geography_placeofbirth_duration
       - geography_placeofbirth_urbanrural
-      - ethnicity_parents_selfreported_freetext
+      - ethnicity_parents_selfreported_free_text
       - language_mother_father_tongue
-      - menarche_age
-      - reproductive_menopause
-      - reproductive_number_children
-      - reproductive_number_pregnancies
+      - age_at_menarche
+      - menopausal_status
+      - parity
+      - gravidity
+      - geography_currentresidence_location_region
+      - geography_placeofbirth_location_region

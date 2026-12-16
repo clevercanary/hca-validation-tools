@@ -16,6 +16,7 @@ prefixes:
 imports:
   - linkml:types
 
+
 classes:
   DonorSection:
     title: Donor
@@ -28,17 +29,17 @@ classes:
       - height
       - weight
       - genderidentity_selfreported
-      - ethnicity_selfreported_freetext
+      - ethnicity_selfreported_free_text
       - ethnicity_question_text
       - language_donor_primary_language
       - geography_currentresidence_location_country_state
       - geography_currentresidence_location_granular
       - occupation
-      - comorbidities
+      - comorbidity_ontology_term_id
       - genotype
       - medication
       - diet_meat_consumption
-      - medical_test_results
+      - medical_test_result
       - treatments
       - previous_surgery
       - previous_surgery_relative_time_point
@@ -54,7 +55,7 @@ classes:
       - years_since_smoking_cessation
       - smoking_pack_years
       - nutritional_state
-      - physical_activity_physical_exposure
+      - physical_activity
       - handedness
       - microanatomical_region
       - geography_collectionsite_latitude_longitude
@@ -64,12 +65,338 @@ classes:
       - geography_placeofbirth_location_granular
       - geography_placeofbirth_duration
       - geography_placeofbirth_urbanrural
-      - ethnicity_parents_selfreported_freetext
+      - ethnicity_parents_selfreported_free_text
       - language_mother_father_tongue
-      - menarche_age
-      - reproductive_menopause
-      - reproductive_number_children
-      - reproductive_number_pregnancies
+      - age_at_menarche
+      - menopausal_status
+      - parity
+      - gravidity
+      - age_at_first_pregnancy
+      - age_at_menopause
+      - age_at_pft
+      - ancestry_genetic
+      - ancestry_genetic_datatype
+      - ancestry_genetic_pipeline
+      - antral_follicle_count
+      - blood_type
+      - bloodtest_alt
+      - bloodtest_alt_unit
+      - bloodtest_ana_ab_presence
+      - bloodtest_anca_ab_presence
+      - bloodtest_androstenedione
+      - bloodtest_androstenedione_unit
+      - bloodtest_ast
+      - bloodtest_ast_unit
+      - bloodtest_bicarbonate
+      - bloodtest_bicarbonate_unit
+      - bloodtest_bnp
+      - bloodtest_bnp_unit
+      - bloodtest_c_peptide
+      - bloodtest_cortisol
+      - bloodtest_creatinine
+      - bloodtest_creatinine_unit
+      - bloodtest_dhea
+      - bloodtest_dhea_unit
+      - bloodtest_dht
+      - bloodtest_estradiol
+      - bloodtest_estrogen
+      - bloodtest_estrogen_unit
+      - bloodtest_fasting_glucose
+      - bloodtest_fasting_glucose_unit
+      - bloodtest_fasting_insulin
+      - bloodtest_fasting_insulin_unit
+      - bloodtest_free_fatty_acid
+      - bloodtest_free_fatty_acid_unit
+      - bloodtest_fsh
+      - bloodtest_ft4
+      - bloodtest_ft4_unit
+      - bloodtest_gad
+      - bloodtest_gbm_ab_presence
+      - bloodtest_hba1c
+      - bloodtest_hba1c_unit
+      - bloodtest_hdl
+      - bloodtest_hdl_unit
+      - bloodtest_hematocrit
+      - bloodtest_hematocrit_unit
+      - bloodtest_hemoglobin
+      - bloodtest_hemoglobin_unit
+      - bloodtest_hepatitis_b_core_antigen
+      - bloodtest_hepatitis_b_core_antigen_unit
+      - bloodtest_hepatitis_b_e_antigen
+      - bloodtest_hepatitis_b_e_antigen_unit
+      - bloodtest_hepatitis_b_surface_antibody
+      - bloodtest_hepatitis_b_surface_antibody_unit
+      - bloodtest_hepatitis_b_surface_antigen
+      - bloodtest_hepatitis_b_surface_antigen_unit
+      - bloodtest_hepatitis_c_antibody
+      - bloodtest_hepatitis_c_antibody_unit
+      - bloodtest_hepatitis_c_genotype
+      - bloodtest_hepatitis_c_viral_load
+      - bloodtest_hepatitis_c_viral_load_unit
+      - bloodtest_hiv_viral_load
+      - bloodtest_hiv_viral_load_unit
+      - bloodtest_homa_ir
+      - bloodtest_homa_ir_unit
+      - bloodtest_hs_troponin_i
+      - bloodtest_hs_troponin_i_unit
+      - bloodtest_hs_troponin_t
+      - bloodtest_hs_troponin_t_unit
+      - bloodtest_ia2
+      - bloodtest_iaa
+      - bloodtest_ldl
+      - bloodtest_ldl_unit
+      - bloodtest_lh
+      - bloodtest_non_hdl
+      - bloodtest_non_hdl_unit
+      - bloodtest_ntprobnp
+      - bloodtest_ntprobnp_unit
+      - bloodtest_platelet_count
+      - bloodtest_platelet_count_unit
+      - bloodtest_potassium
+      - bloodtest_potassium_unit
+      - bloodtest_progesterone
+      - bloodtest_prolactin
+      - bloodtest_random_glucose
+      - bloodtest_random_glucose_unit
+      - bloodtest_shbg
+      - bloodtest_shbg_unit
+      - bloodtest_sodium
+      - bloodtest_sodium_unit
+      - bloodtest_testosterone
+      - bloodtest_testosterone_unit
+      - bloodtest_time_offset
+      - bloodtest_total_bilirubin
+      - bloodtest_total_bilirubin_unit
+      - bloodtest_total_cholesterol
+      - bloodtest_total_cholesterol_unit
+      - bloodtest_triglycerides
+      - bloodtest_triglycerides_unit
+      - bloodtest_tsh
+      - bloodtest_tsh_unit
+      - bloodtest_urea
+      - bloodtest_urea_unit
+      - bloodtest_white_blood_cell_count
+      - bloodtest_white_blood_cell_count_unit
+      - bloodtest_znt8
+      - brca_genotype
+      - breast_cancer_history
+      - breast_growth
+      - breastfeeding_duration_months
+      - brushing_frequency
+      - cardioplegia
+      - caries_tooth_number
+      - cat_score
+      - cause_of_death
+      - chewing_efficiency
+      - clinical_activity_score
+      - clinical_activity_score_name
+      - cmv_serology
+      - cold_ischemic_time
+      - contraception_type
+      - copd_phenotype
+      - covid_max_severity_broad
+      - covid_max_severity_time
+      - covid_max_severity_who
+      - covid_strain
+      - days_on_ventilator
+      - days_since_lmp
+      - decay_type
+      - defined_diet
+      - dental_care_type
+      - dental_pain
+      - dental_preventive_measure
+      - dental_treatment_type
+      - dental_visits_frequency
+      - derived_diabetes_status
+      - desquamative_type
+      - device_treatment
+      - diabetes_duration
+      - diabetic_status
+      - diet_specific
+      - disease_condition_definition
+      - disease_family_history
+      - disease_free_text
+      - disease_location
+      - dlco_milliliters
+      - dlco_percent_of_predicted
+      - dmfs_index
+      - dmft_index
+      - ebv_serology
+      - ecg_heart_rate
+      - ecg_heart_rhythm
+      - ecg_lbbb_rbbb_ivcd
+      - ecg_pr_interval_duration
+      - ecg_qrs_complex_duration
+      - ecg_qt_interval_corrected
+      - ecg_time_offset
+      - echo_aortic_regurgitation
+      - echo_aortic_stenosis
+      - echo_estimated_rvsp
+      - echo_la_dimension
+      - echo_lav_indexed
+      - echo_lv_mass
+      - echo_lv_mass_indexed
+      - echo_lv_septum_thickness
+      - echo_lvedv
+      - echo_lvedv_indexed
+      - echo_lvef
+      - echo_lvesv
+      - echo_lvesv_indexed
+      - echo_mitral_regurgitation
+      - echo_mitral_stenosis
+      - echo_pw_thickness
+      - echo_rv_fac
+      - echo_tapse
+      - echo_time_offset
+      - echo_tricuspid_regurgitation
+      - education_level
+      - endometrium_thickness
+      - family_history_breast_cancer
+      - fasting_time
+      - fev1_fvc_ratio_postbd
+      - fev1_fvc_ratio_prebd
+      - fev1_milliliters_postbd
+      - fev1_milliliters_prebd
+      - fev1_milliliters_predicted
+      - fev1_percent_of_predicted_postbd
+      - fev1_percent_of_predicted_prebd
+      - frc_abs_milliliters
+      - frc_percent_of_predicted
+      - fvc_milliliters_postbd
+      - fvc_milliliters_prebd
+      - fvc_milliliters_predicted
+      - fvc_percent_of_predicted_postbd
+      - fvc_percent_of_predicted_prebd
+      - geography_currentresidence_location_region
+      - geography_placeofbirth_location_region
+      - glomerular_filtration_rate
+      - gold_abe_assessment
+      - gold_stage
+      - gross_description
+      - growth_skin_hair_changes
+      - hip_circumference
+      - histo_c1q_distribution
+      - histo_c1q_presence
+      - histo_c3_distribution
+      - histo_c3_presence
+      - histo_glomerulosclerosis_percent
+      - histo_iga_distribution
+      - histo_iga_presence
+      - histo_igg_distribution
+      - histo_igg_presence
+      - histo_igm_distribution
+      - histo_igm_presence
+      - hla_typing
+      - hormonal_contraceptive_type
+      - hormonal_contraceptive_use
+      - hospital_stay
+      - household_smoking_exposure
+      - ic_milliliters
+      - ic_percent_of_predicted
+      - icdas_score
+      - immunocomplex_deposition
+      - karyotypic_sex
+      - kco_mmol_min_kpa_l
+      - kco_percent_of_predicted
+      - lactation_status
+      - mammographic_density_birads
+      - marijuana_inhaled_status
+      - mash_grade_fibrosis
+      - mash_grade_steatosis
+      - medication_within_last_month_pre_sample
+      - menopausal_hormone_therapy
+      - menstrual_cycle_stage
+      - menstrual_cycle_stage_assessment_method
+      - menstrual_frequency
+      - metastasis
+      - microscopic_description
+      - microscopic_image
+      - mmrc_grade
+      - mps_inducible_ischemic
+      - mps_lvef
+      - mps_scar
+      - mps_time_offset
+      - mri_epicardial_lge
+      - mri_infarct_pattern_lge
+      - mri_lv_mass
+      - mri_lv_mass_indexed
+      - mri_lvedv
+      - mri_lvedv_indexed
+      - mri_lvef
+      - mri_lvesv
+      - mri_lvesv_indexed
+      - mri_mid_wall_lge
+      - mri_myocardial_edema
+      - mri_rv_ejection_fraction
+      - mri_time_offset
+      - nicu_time
+      - node_involvement
+      - occlusion_class
+      - organ_donation_death_type
+      - ovarian_volume
+      - percentage_of_emphysema
+      - periimplantitis_age
+      - periimplantitis_bone_graft_type
+      - periimplantitis_bone_loss
+      - periimplantitis_bop
+      - periimplantitis_material
+      - periimplantitis_pocket_depth
+      - periimplantitis_probing_depth
+      - periodontal_bop
+      - periodontal_cal
+      - periodontal_cpi
+      - periodontal_exudate
+      - periodontal_gi
+      - periodontal_malocclusion
+      - periodontal_mobility
+      - periodontal_pi
+      - periodontal_ppd
+      - periodontal_tooth_number
+      - pft_method
+      - pft_relative_time_point
+      - pft_time_point
+      - pregnancy_birth_complication
+      - previous_disease_ontology_term_id
+      - provera_bleeding
+      - puberty_stage
+      - receptor_status_er_pr
+      - rv_milliliters
+      - rv_percent_of_predicted
+      - sjogren_focus_score
+      - sjogren_ocular_staining_score
+      - sjogren_salivary_flow_rate
+      - sjogren_salivary_ph
+      - skin_care
+      - skin_layer
+      - skin_tone
+      - smoking_product_type
+      - socioeconomic_status
+      - subject_developmental_state
+      - substance_duration_since_last_use
+      - substance_frequency
+      - substance_status
+      - substance_type
+      - substance_use_duration
+      - t1d_stage
+      - time_of_death
+      - transplant_rejection_reason
+      - treatments_history
+      - tumor_size
+      - urine_albumin_creatinine_ratio
+      - urine_albumin_creatinine_ratio_unit
+      - urine_protein_creatinine_ratio
+      - urine_protein_creatinine_ratio_unit
+      - urinetest_albuminuria_presence
+      - use_of_steroids_administration
+      - use_of_steroids_time
+      - vaping_status
+      - viral_serology
+      - voice_facial_hair_changes
+      - waist_circumference
+      - waist_hip_ratio
+      - warm_ischemic_time
+      - weeks_gestation_born
+      - years_since_last_pregnancy
   SampleSection:
     title: Sample
     mixins:
@@ -87,7 +414,45 @@ classes:
       - digestion_temperature
       - dissociation_description
       - dissociation_doi
+      - adjacent_disease_free_text
+      - amd_grade
+      - anatomical_position_breast
+      - biopsy_procedure
+      - collection_time
+      - covid_fever
+      - covid_severity_broad
+      - covid_severity_original
+      - covid_severity_who
+      - covid_severity_who_version
+      - covid_treatment
+      - covid_treatment_bool
+      - cup_to_disc_ratio
+      - digestion_solution
+      - experimental_condition
+      - indication_for_sampling
+      - intraocular_pressure
+      - macroscopic_appearance
+      - procedure
+      - protocol_tissue_dissociation
+      - protocol_tissue_dissociation_free_text
+      - sample_collection_relevant_time_point
+      - sample_collection_relevant_time_point_context
+      - sample_collection_relevant_time_point_unit
+      - sample_cultured
+      - specimen_disease_free_text
+      - sun_exposure
+      - symptoms_onset_time
+      - symptoms_onset_time_unit
+      - total_ischemic_time
+      - transplant_status
+  LibrarySection:
+    title: Library
+    mixins:
+      - Tier2Sample
+    slots:
       - cell_suspension_storage_time
       - cell_suspension_storage_time_unit
       - library_prep_relative_time_point
       - library_prep_relative_time_unit
+      - nuclei_yield
+      - processing_time

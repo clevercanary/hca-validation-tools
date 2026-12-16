@@ -6,9 +6,12 @@ Tests for data dictionary generation: the folding of bionetwork subclass slots i
 import json
 import re
 import textwrap
+from collections import Counter
 
 import pytest
 from hca_metadata_schema import TIER_2_SCHEMA_PATH
+from linkml.validator import Validator
+from linkml.validator.plugins import JsonschemaValidationPlugin
 from linkml_runtime import SchemaView
 from linkml_runtime.linkml_model import Example, SlotDefinition
 
@@ -832,107 +835,36 @@ def test_tier_1_keeps_the_library_fields_strongly_recommended(tier_1_dictionary)
     assert required["library_preparation_batch"] == required["library_sequencing_run"] == "strongly recommended"
 
 
-# The HCA Data Portal's Tier 2 dictionary, laid out by tier_2_dictionary.yaml (#790)
+# The Tier 2 dictionary, laid out by tier_2_dictionary.yaml and generated from the Tier 2 review (#790)
 
-# The portal's tier-2.json fields, in its order
-_TIER_2_DONOR_FIELDS = [
-    "age_value",
-    "age_unit",
-    "bmi",
-    "height",
-    "weight",
-    "genderidentity_selfreported",
-    "ethnicity_selfreported_freetext",
-    "ethnicity_question_text",
-    "language_donor_primary_language",
-    "geography_currentresidence_location_country_state",
-    "geography_currentresidence_location_granular",
-    "occupation",
-    "comorbidities",
-    "genotype",
-    "medication",
-    "diet_meat_consumption",
-    "medical_test_results",
-    "treatments",
-    "previous_surgery",
-    "previous_surgery_relative_time_point",
-    "previous_surgery_relative_time_unit",
-    "history_of_injury_type",
-    "history_of_injury_type_relative_time_point",
-    "history_of_injury_type_relative_time_unit",
-    "alcohol_status",
-    "alcohol_type",
-    "alcohol_usage_duration",
-    "alcohol_units",
-    "smoking_status",
-    "years_since_smoking_cessation",
-    "smoking_pack_years",
-    "nutritional_state",
-    "physical_activity_physical_exposure",
-    "handedness",
-    "microanatomical_region",
-    "geography_collectionsite_latitude_longitude",
-    "geography_currentresidence_duration",
-    "geography_currentresidence_urbanrural",
-    "geography_placeofbirth_location_country_state",
-    "geography_placeofbirth_location_granular",
-    "geography_placeofbirth_duration",
-    "geography_placeofbirth_urbanrural",
-    "ethnicity_parents_selfreported_freetext",
-    "language_mother_father_tongue",
-    "menarche_age",
-    "reproductive_menopause",
-    "reproductive_number_children",
-    "reproductive_number_pregnancies",
+_TIER_2_NETWORKS = [
+    "adipose",
+    "breast",
+    "development",
+    "eye",
+    "genetic-diversity",
+    "gut",
+    "heart",
+    "immune",
+    "kidney",
+    "liver",
+    "lung",
+    "musculoskeletal",
+    "nervous-system",
+    "oral-and-craniofacial",
+    "pancreas",
+    "reproduction",
+    "skin",
 ]
-_TIER_2_SAMPLE_FIELDS = [
-    "collected_tissue_processing",
-    "tissue_transportation",
-    "time_to_laboratory",
-    "side_of_tissue_collected",
-    "sample_storage_method",
-    "sample_storage_relative_time_point",
-    "sample_storage_relative_time_unit",
-    "sample_dissociation_relative_time_point",
-    "sample_dissociation_relative_time_unit",
-    "digestion_temperature",
-    "dissociation_description",
-    "dissociation_doi",
+_TIER_2_SAMPLE_NETWORKS = set(_TIER_2_NETWORKS) - {"genetic-diversity", "oral-and-craniofacial", "pancreas"}
+_TIER_2_LIBRARY_FIELDS = [
     "cell_suspension_storage_time",
     "cell_suspension_storage_time_unit",
     "library_prep_relative_time_point",
     "library_prep_relative_time_unit",
+    "nuclei_yield",
+    "processing_time",
 ]
-# The fields the portal also scopes to genetic-diversity; every Tier 2 field is musculoskeletal
-_TIER_2_GENETIC_DIVERSITY_FIELDS = {
-    "age_unit",
-    "age_value",
-    "bmi",
-    "diet_meat_consumption",
-    "ethnicity_parents_selfreported_freetext",
-    "ethnicity_question_text",
-    "ethnicity_selfreported_freetext",
-    "genderidentity_selfreported",
-    "geography_collectionsite_latitude_longitude",
-    "geography_currentresidence_duration",
-    "geography_currentresidence_location_country_state",
-    "geography_currentresidence_location_granular",
-    "geography_currentresidence_urbanrural",
-    "geography_placeofbirth_duration",
-    "geography_placeofbirth_location_country_state",
-    "geography_placeofbirth_location_granular",
-    "geography_placeofbirth_urbanrural",
-    "height",
-    "language_donor_primary_language",
-    "language_mother_father_tongue",
-    "medication",
-    "menarche_age",
-    "reproductive_menopause",
-    "reproductive_number_children",
-    "reproductive_number_pregnancies",
-    "smoking_status",
-    "weight",
-}
 
 
 @pytest.fixture(scope="module")
@@ -940,36 +872,129 @@ def tier_2_dictionary():
     return transform_layout_to_data_dictionary(*load_schemas(TIER_2_SCHEMA_PATH, TIER_2_LAYOUT_PATH))
 
 
-def test_tier_2_sections_and_fields_match_the_portal(tier_2_dictionary):
-    assert [(c["name"], [a["name"] for a in c["attributes"]]) for c in tier_2_dictionary["classes"]] == [
-        ("donor", _TIER_2_DONOR_FIELDS),
-        ("sample", _TIER_2_SAMPLE_FIELDS),
-    ]
+@pytest.fixture(scope="module")
+def tier_2_attributes(tier_2_dictionary):
+    return {a["name"]: a for c in tier_2_dictionary["classes"] for a in c["attributes"]}
 
 
-def test_tier_2_fields_are_tier_2_and_scoped_as_the_portal_scopes_them(tier_2_dictionary):
-    for attribute in (a for c in tier_2_dictionary["classes"] for a in c["attributes"]):
-        expected = (
-            ["genetic-diversity", "musculoskeletal"]
-            if attribute["name"] in _TIER_2_GENETIC_DIVERSITY_FIELDS
-            else ["musculoskeletal"]
-        )
-        assert attribute["annotations"] == {"tier": "Tier 2", "bioNetworks": expected}, attribute["name"]
+@pytest.fixture(scope="module")
+def tier_2_validator():
+    return Validator(str(TIER_2_SCHEMA_PATH), validation_plugins=[JsonschemaValidationPlugin(closed=True)])
 
 
-def test_tier_2_number_fields_are_decimal(tier_2_dictionary):
-    ranges = {a["name"]: a["range"] for c in tier_2_dictionary["classes"] for a in c["attributes"]}
-    decimal = {"bmi", "alcohol_units", "smoking_pack_years", "time_to_laboratory"}
-    assert {name for name, value in ranges.items() if value == "decimal"} == decimal
+def _tier_2_errors(validator, target_class, record):
+    return [result.message for result in validator.validate(record, target_class).results]
+
+
+def test_tier_2_has_donor_sample_and_library_sections(tier_2_dictionary):
+    sections = {c["name"]: [a["name"] for a in c["attributes"]] for c in tier_2_dictionary["classes"]}
+    assert list(sections) == ["donor", "sample", "library"]
+    assert [len(names) for names in sections.values()] == [374, 43, 6]
+    # Tier 1 has no library record: library fields are sample fields, shown in their own section
+    assert sorted(sections["library"]) == _TIER_2_LIBRARY_FIELDS
+    assert not set(_TIER_2_LIBRARY_FIELDS) & set(sections["sample"])
 
 
 def test_tier_2_networks_extend_the_tier_2_classes():
     tier_2 = SchemaView(str(TIER_2_SCHEMA_PATH), merge_imports=True)
-    assert get_bionetwork_subclasses(tier_2, "Tier2Donor") == {
-        "GeneticDiversityTier2Donor": "genetic-diversity",
-        "MusculoskeletalTier2Donor": "musculoskeletal",
-    }
-    assert get_bionetwork_subclasses(tier_2, "Tier2Sample") == {"MusculoskeletalTier2Sample": "musculoskeletal"}
+    assert sorted(get_bionetwork_subclasses(tier_2, "Tier2Donor").values()) == _TIER_2_NETWORKS
+    assert set(get_bionetwork_subclasses(tier_2, "Tier2Sample").values()) == _TIER_2_SAMPLE_NETWORKS
+    # Organoid has no Tier 2 Sheet, so no Tier 2 class
+    assert not any("Organoid" in name for name in tier_2.all_classes())
+
+
+def test_tier_2_fields_are_tier_2_and_scoped_to_their_networks(tier_2_attributes):
+    for name, attribute in tier_2_attributes.items():
+        assert set(attribute["annotations"]) == {"tier", "bioNetworks"}, name
+        assert attribute["annotations"]["tier"] == "Tier 2", name
+    assert tier_2_attributes["age_value"]["annotations"]["bioNetworks"] == sorted(set(_TIER_2_NETWORKS) - {"skin"})
+    assert tier_2_attributes["cat_score"]["annotations"]["bioNetworks"] == ["lung"]
+
+
+def test_tier_2_levels_follow_the_networks_majority(tier_2_attributes):
+    levels = Counter(a["required"] for a in tier_2_attributes.values())
+    assert levels == {"strongly recommended": 216, False: 207}
+    # Adipose prioritised it, heart recommended it: a tie is recommended
+    assert tier_2_attributes["bloodtest_hba1c"]["required"] is False
+    # Thirteen networks prioritised it, kidney recommended it
+    assert tier_2_attributes["diet_meat_consumption"]["required"] == "strongly recommended"
+    # Breast and reproduction prioritised it, twelve networks recommended it
+    assert tier_2_attributes["parity"]["required"] is False
+
+
+def test_tier_2_multivalued_fields(tier_2_attributes):
+    assert sum(a["multivalued"] for a in tier_2_attributes.values()) == 31
+    assert tier_2_attributes["comorbidity_ontology_term_id"]["multivalued"] is True
+    assert tier_2_attributes["amd_grade"]["multivalued"] is False
+
+
+def test_tier_2_ontology_fields_name_their_ontology(tier_2_attributes):
+    medication = tier_2_attributes["medication"]
+    assert medication["range"] == "string"
+    assert medication["values"] == "This must be an NCIT term."
+
+
+def test_tier_2_mixed_fields_show_their_type_and_words(tier_2_attributes):
+    assert tier_2_attributes["digestion_temperature"]["range"] == "decimal"
+    assert "cold" in tier_2_attributes["digestion_temperature"]["values"]
+    assert tier_2_attributes["collection_time"]["range"] == "datetime"
+    assert "not_shareable" in tier_2_attributes["collection_time"]["values"]
+
+
+def test_tier_2_number_fields(tier_2_attributes):
+    ranges = Counter(a["range"] for a in tier_2_attributes.values())
+    assert ranges == {"string": 242, "decimal": 106, "integer": 72, "datetime": 3}
+    assert tier_2_attributes["fev1_fvc_ratio_prebd"]["range"] == "decimal"
+    assert tier_2_attributes["cat_score"]["range"] == "integer"
+
+
+def test_tier_2_released_fields_renamed_or_merged(tier_2_attributes):
+    for old, new in [
+        ("menarche_age", "age_at_menarche"),
+        ("reproductive_menopause", "menopausal_status"),
+        ("reproductive_number_children", "parity"),
+        ("reproductive_number_pregnancies", "gravidity"),
+        ("ethnicity_selfreported_freetext", "ethnicity_selfreported_free_text"),
+        ("medical_test_results", "medical_test_result"),
+        ("comorbidities", "comorbidity_ontology_term_id"),
+        ("physical_activity_physical_exposure", "physical_activity"),
+    ]:
+        assert old not in tier_2_attributes and new in tier_2_attributes, old
+
+
+@pytest.mark.parametrize(
+    "value, valid",
+    [(37.5, True), ("cold", True), ("warm", False)],
+)
+def test_tier_2_digestion_temperature_is_a_decimal_or_cold(tier_2_validator, value, valid):
+    record = {"sample_id": "S1", "digestion_temperature": value}
+    assert (not _tier_2_errors(tier_2_validator, "MusculoskeletalTier2Sample", record)) is valid
+
+
+@pytest.mark.parametrize(
+    "value, valid",
+    [("2022-10-29", True), ("2016-01-21T00:00:00Z", True), ("not_shareable", True), ("2016-01", False)],
+)
+def test_tier_2_collection_time_is_a_date_or_an_exception(tier_2_validator, value, valid):
+    record = {"sample_id": "S1", "collection_time": value}
+    assert (not _tier_2_errors(tier_2_validator, "AdiposeTier2Sample", record)) is valid
+
+
+def test_tier_2_unknown_only_where_a_field_lists_it(tier_2_validator):
+    assert _tier_2_errors(tier_2_validator, "EyeTier2Sample", {"sample_id": "S1", "amd_grade": "unknown"})
+    assert not _tier_2_errors(tier_2_validator, "ImmuneTier2Sample", {"sample_id": "S1", "covid_fever": "unknown"})
+
+
+@pytest.mark.parametrize("value, valid", [("2", True), ("28", False)])
+def test_tier_2_menstrual_frequency_is_one_of_its_codes(tier_2_validator, value, valid):
+    record = {"donor_id": "D1", "menstrual_frequency": value}
+    assert (not _tier_2_errors(tier_2_validator, "ReproductionTier2Donor", record)) is valid
+
+
+@pytest.mark.parametrize("value, valid", [("no", True), ("maybe", False)])
+def test_tier_2_yes_no_field_takes_tier_1_yes_no(tier_2_validator, value, valid):
+    record = {"donor_id": "D1", "cardioplegia": value}
+    assert (not _tier_2_errors(tier_2_validator, "HeartTier2Donor", record)) is valid
 
 
 def test_tier_1_schema_has_no_tier_2_class_or_slot(schemaview):
