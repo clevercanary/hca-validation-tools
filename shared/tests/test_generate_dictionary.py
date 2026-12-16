@@ -891,12 +891,15 @@ _CAPITAL_ABBREVIATIONS = [
     "DMFS", "DMFT", "ICDAS", "ECG", "MRI", "MPS", "LA", "LAV", "LV", "LVEDV", "LVEF", "LVESV", "LGE", "FAC", "PW",
     "RVSP", "TAPSE", "LBBB", "RBBB", "IVCD", "PR", "QRS", "QT",
 ]  # fmt: skip
-_MIXED_CASE = ["mMRC", "hs", "kPa", "mmol", "min", "L", "uACR", "uPCR", "pH"]
+_MIXED_CASE = [
+    "mMRC", "hs", "kPa", "mmol", "min", "L", "uACR", "uPCR", "pH", "HbA1c", "IgA", "IgG", "IgM", "C1q", "HBcAg",
+    "HBeAg", "HBsAb", "HBsAg", "HCvAb", "NTproBNP",
+]  # fmt: skip
 _USUAL_FORM = {word.lower(): word for word in _CAPITAL_ABBREVIATIONS + _MIXED_CASE}
 
 
 def _title_case_breaks(title):
-    breaks = []
+    breaks = ["(S)"] if "(S)" in title else []
     words = [w for w in re.split(r"[\s\-/(),]+", title.replace("(s)", "")) if w and not w[0].isdigit()]
     for position, word in enumerate(words):
         if word.lower() in _USUAL_FORM:
@@ -918,6 +921,9 @@ def _title_case_breaks(title):
         ("Cause Of Death", ["Of"]),
         ("Gold Stage", ["Gold"]),
         ("Mri - Lvef", ["Mri", "Lvef"]),
+        ("Blood Test - Hba1c", ["Hba1c"]),
+        ("Igg Distribution", ["Igg"]),
+        ("Periodontal Tooth Number(S)", ["(S)"]),
         ("Known sample disease(s)", ["sample", "disease"]),
         ("Peri-Implantitis BOP", []),
         ("Age at PFT", []),
