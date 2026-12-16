@@ -17,7 +17,7 @@ Homepage = "https://github.com/clevercanary/hca-validation-tools"
 
 [dependency-groups]
 dev = [
-    "pytest>=8.0,<9",
+    "pytest>=9.0.3,<10",
     "pytest-cov>=7,<8",
     "pyyaml>=6.0,<7",
 ]

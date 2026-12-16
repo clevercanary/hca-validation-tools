@@ -31,7 +31,7 @@ hca-tracker-mcp = "hca_tracker_mcp.main:run"
 hca-tracker-client = { path = "../hca-tracker-client", editable = true }
 
 [dependency-groups]
-dev = ["pytest>=8.0,<9", "pytest-cov>=7,<8", "pytest-asyncio>=0.23", "pyright>=1.1.408,<2"]
+dev = ["pytest>=9.0.3,<10", "pytest-cov>=7,<8", "pytest-asyncio>=0.23", "pyright>=1.1.408,<2"]
 
 [build-system]
 requires = ["hatchling"]

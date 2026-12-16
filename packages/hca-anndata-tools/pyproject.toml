@@ -39,7 +39,7 @@ dependencies = [
 Homepage = "https://github.com/clevercanary/hca-validation-tools"
 
 [dependency-groups]
-dev = ["pytest>=8.0,<9", "pytest-cov>=7,<8"]
+dev = ["pytest>=9.0.3,<10", "pytest-cov>=7,<8"]
 
 # Development only: resolves the schema from the local checkout. uv strips this at build time and
 # publishes the version constraint declared above.
