@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.1](https://github.com/clevercanary/hca-validation-tools/compare/hca-metadata-schema-v0.4.0...hca-metadata-schema-v0.4.1) (2026-12-16)
+
+
+### Features
+
+* **shared:** name the Tier 1 `desouped_counts` row without its `layers` location ([#980](https://github.com/clevercanary/hca-validation-tools/issues/980)) ([3c3b722](https://github.com/clevercanary/hca-validation-tools/commit/3c3b72266d3d26a30496b6504c5d7fbf587dde5a))
+
 ## [0.4.0](https://github.com/clevercanary/hca-validation-tools/compare/hca-metadata-schema-v0.3.2...hca-metadata-schema-v0.4.0) (2026-12-13)
 
 
