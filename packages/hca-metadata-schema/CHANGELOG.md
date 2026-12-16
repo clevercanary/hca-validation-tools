@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.5.0](https://github.com/clevercanary/hca-validation-tools/compare/hca-metadata-schema-v0.4.1...hca-metadata-schema-v0.5.0) (2026-12-16)
+
+
+### ⚠ BREAKING CHANGES
+
+* **schema:** encode every network's Tier 2 fields (v1), and rename, merge or narrow released musculoskeletal and genetic-diversity fields, as listed in `docs/tier-2-metadata-contract.md` §10.1 ([#978](https://github.com/clevercanary/hca-validation-tools/issues/978))
+
+### Features
+
+* **schema:** encode every network's Tier 2 fields (v1), and rename, merge or narrow released musculoskeletal and genetic-diversity fields, as listed in `docs/tier-2-metadata-contract.md` §10.1 ([#978](https://github.com/clevercanary/hca-validation-tools/issues/978)) ([015348a](https://github.com/clevercanary/hca-validation-tools/commit/015348a35b309ef2adc28a7633ca2683e9c321be))
+
+
+### Build System
+
+* **deps-dev:** require pytest 9.0.3 or later ([#962](https://github.com/clevercanary/hca-validation-tools/issues/962)) ([#977](https://github.com/clevercanary/hca-validation-tools/issues/977)) ([e7d068e](https://github.com/clevercanary/hca-validation-tools/commit/e7d068ea16664521e9812b98bd67dad3e4698108))
+
 ## [0.4.1](https://github.com/clevercanary/hca-validation-tools/compare/hca-metadata-schema-v0.4.0...hca-metadata-schema-v0.4.1) (2026-12-16)
 
 
