@@ -517,6 +517,10 @@ enums:
     permissible_values:
       red:
       blue:
+  Shade:
+    permissible_values:
+      light:
+      dark:
 
 types:
   Email:
@@ -547,6 +551,10 @@ slots:
     notes:
       - |
         Pick a colour.
+  shade:
+    range: Shade
+    notes:
+      - 'Pick a shade: `light` or "dark".'
   padded:
     description: |
       A padded description.
@@ -590,6 +598,7 @@ classes:
       - rationale_slot
       - bare
       - colour
+      - shade
       - padded
       - email
       - owner
@@ -669,6 +678,11 @@ def test_list_comments_and_notes_are_joined_with_newlines(mapping_dictionary):
 def test_enum_values_follow_the_notes(mapping_dictionary):
     # #762: a slot with an enum range and notes keeps both, the notes first.
     assert _attributes(mapping_dictionary, "Dataset")["colour"]["values"] == "Pick a colour.\n\nred; blue"
+
+
+def test_enum_values_already_named_in_the_notes_are_not_repeated(mapping_dictionary):
+    # #984: notes that quote every value, in backticks or double quotes, are the whole list.
+    assert _attributes(mapping_dictionary, "Dataset")["shade"]["values"] == 'Pick a shade: `light` or "dark".'
 
 
 def test_description_and_rationale_drop_trailing_whitespace(mapping_dictionary):
@@ -1145,3 +1159,27 @@ def test_generate_tier_1_dictionary_writes_json(mapping_schema_path, mapping_lay
     output = tmp_path / "out.json"
     generate_tier_1_dictionary(output, mapping_schema_path, mapping_layout)
     assert json.loads(output.read_text()) == mapping_tier_1
+
+
+def test_tier_1_texts_display_as_markdown(tier_1_dictionary):
+    # #984: five Tier 1 texts the portal rendered wrongly.
+    fields = {a["name"]: a for c in tier_1_dictionary["classes"] for a in c["attributes"]}
+    development_stage = fields["development_stage_ontology_term_id"]["values"]
+    assert "\n- `HsapDv:0000237`: third decade stage (20-29 years)\n" in development_stage
+    assert development_stage.endswith("\n- `unknown`: not known")
+    organism = fields["organism_ontology_term_id"]["values"]
+    assert organism == '"NCBITaxon:9606" for Homo sapiens or "NCBITaxon:10090" for Mus musculus.'
+    assert "cell; nucleus; na" not in fields["suspension_type"]["values"]
+    assert "most accurate child.\n\nRecommended:\n- 10x" in fields["assay_ontology_term_id"]["values"]
+    link = "[`cell_type_ontology_term_id`](#cell_type_ontology_term_id)"
+    assert link in fields["author_cell_type"]["description"]
+    assert fields["gene_annotation_version"]["description"].endswith(
+        "include:\n\n- GRCh38.p12 = GCF_000001405.38\n- GRCh38.p13 = GCF_000001405.39\n- GRCh38.p14 = GCF_000001405.40"
+    )
+
+
+def test_development_stage_note_lists_exactly_the_enum_values(schemaview):
+    # #984: the note's labelled list is written by hand, so it must name the enum's values, no more and no fewer.
+    notes = "\n".join(schemaview.get_slot("development_stage_ontology_term_id").notes)
+    listed = set(re.findall(r"^- `([^`]+)`:", notes, re.MULTILINE))
+    assert listed == set(schemaview.get_enum("DevelopmentStage").permissible_values)

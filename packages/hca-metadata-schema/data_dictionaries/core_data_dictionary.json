@@ -112,7 +112,7 @@
             ]
           },
           "rationale": "Major source of batch effect and dataset filtering criterion.",
-          "values": "This must be an EFO term and either:\n- \"EFO:0002772\" for assay by molecule or preferably its most accurate child\n- \"EFO:0010183\" for single cell library construction or preferably its most accurate child\n- An assay based on 10X Genomics products should either be \"EFO:0008995\" for 10x technology or preferably its most accurate child.\n- An assay based on SMART (Switching Mechanism at the 5' end of the RNA Template) or SMARTer technology SHOULD either be \"EFO:0010184\" for Smart-like or preferably its most accurate child.\nRecommended:\n- 10x 3' v2 \"EFO:0009899\"\n- 10x 3' v3 \"EFO:0009922\"\n- 10x 5' v1 \"EFO:0011025\"\n- 10x 5' v2 \"EFO:0009900\"\n- Smart-seq2 \"EFO:0008931\"\n- Visium Spatial Gene Expression \"EFO:0010961\""
+          "values": "This must be an EFO term and either:\n- \"EFO:0002772\" for assay by molecule or preferably its most accurate child\n- \"EFO:0010183\" for single cell library construction or preferably its most accurate child\n- An assay based on 10X Genomics products should either be \"EFO:0008995\" for 10x technology or preferably its most accurate child.\n- An assay based on SMART (Switching Mechanism at the 5' end of the RNA Template) or SMARTer technology SHOULD either be \"EFO:0010184\" for Smart-like or preferably its most accurate child.\n\nRecommended:\n- 10x 3' v2 \"EFO:0009899\"\n- 10x 3' v3 \"EFO:0009922\"\n- 10x 5' v1 \"EFO:0011025\"\n- 10x 5' v2 \"EFO:0009900\"\n- Smart-seq2 \"EFO:0008931\"\n- Visium Spatial Gene Expression \"EFO:0010961\""
         },
         {
           "name": "batch_condition",
@@ -364,7 +364,7 @@
         {
           "name": "gene_annotation_version",
           "title": "Gene Annotation Version",
-          "description": "Ensembl release version accession number. Some common codes include: GRCh38.p12 = GCF_000001405.38 GRCh38.p13 = GCF_000001405.39 GRCh38.p14 = GCF_000001405.40",
+          "description": "Ensembl release version accession number. Some common codes include:\n\n- GRCh38.p12 = GCF_000001405.38\n- GRCh38.p13 = GCF_000001405.39\n- GRCh38.p14 = GCF_000001405.40",
           "range": "string",
           "required": true,
           "multivalued": false,
@@ -850,7 +850,7 @@
             ]
           },
           "rationale": "Strong biological effect that needs to be considered for batch covariate selection.",
-          "values": "\"NCBITaxon:9606\" for Homo sapiens or \"NCBITaxon:10090\" for Mus musculus.\n\nNCBITaxon:9606; NCBITaxon:10090"
+          "values": "\"NCBITaxon:9606\" for Homo sapiens or \"NCBITaxon:10090\" for Mus musculus."
         },
         {
           "name": "sex_ontology_term",
@@ -1177,7 +1177,7 @@
             ]
           },
           "rationale": "Developmental stage is a key biological covariate for interpreting cell state and comparing samples across donors.",
-          "values": "If organism_ontology_term_id is \"NCBITaxon:9606\" for *Homo sapiens*, this should be an HsapDv term. If organism_ontology_term_id is \"NCBITaxon:10090\" for *Mus musculus*, this should be an MmusDv term.\n\n**Requirements for data contributors adhering to GDPR or like standards**: HCA requests that you do not submit year-specific terms. Refer to broader age bracket terms as needed.\n\nHsapDv:0000003; HsapDv:0000046; HsapDv:0000264; HsapDv:0000268; HsapDv:0000237; HsapDv:0000238; HsapDv:0000239; HsapDv:0000240; HsapDv:0000241; HsapDv:0000242; HsapDv:0000243; HsapDv:0000244; HsapDv:0000245; MmusDv:0000001; MmusDv:0000002; unknown"
+          "values": "If organism_ontology_term_id is \"NCBITaxon:9606\" for *Homo sapiens*, this should be an HsapDv term. If organism_ontology_term_id is \"NCBITaxon:10090\" for *Mus musculus*, this should be an MmusDv term.\n\n**Requirements for data contributors adhering to GDPR or like standards**: HCA requests that you do not submit year-specific terms. Refer to broader age bracket terms as needed.\n\nThe allowed terms are:\n\n- `HsapDv:0000003`: Carnegie stage 01\n- `HsapDv:0000046`: 9th week post-fertilization stage\n- `HsapDv:0000264`: pediatric stage (0-14 years)\n- `HsapDv:0000268`: 15-19 year-old\n- `HsapDv:0000237`: third decade stage (20-29 years)\n- `HsapDv:0000238`: fourth decade stage (30-39 years)\n- `HsapDv:0000239`: fifth decade stage (40-49 years)\n- `HsapDv:0000240`: sixth decade stage (50-59 years)\n- `HsapDv:0000241`: seventh decade stage (60-69 years)\n- `HsapDv:0000242`: eighth decade stage (70-79 years)\n- `HsapDv:0000243`: ninth decade stage (80-89 years)\n- `HsapDv:0000244`: tenth decade stage (90-99 years)\n- `HsapDv:0000245`: eleventh decade stage (100-109 years)\n- `MmusDv:0000001`: life cycle\n- `MmusDv:0000002`: embryonic stage\n- `unknown`: not known"
         },
         {
           "name": "disease_ontology_term",
@@ -1897,7 +1897,7 @@
             ]
           },
           "rationale": "Major source of batch effect & dataset exclusion criteria.",
-          "values": "This must be \"cell\", \"nucleus\", or \"na\".\nThis must be the correct type for the corresponding assay:\n* 10x transcription profiling [EFO:0030080] and its children = \"cell\" or \"nucleus\"\n* ATAC-seq [EFO:0007045] and its children = \"nucleus\"\n* BD Rhapsody Whole Transcriptome Analysis [EFO:0700003] = \"cell\"\n* BD Rhapsody Targeted mRNA [EFO:0700004] = \"cell\"\n* CEL-seq2 [EFO:0010010] = \"cell\" or \"nucleus\"\n* CITE-seq [EFO:0009294] and its children = \"cell\"\n* DroNc-seq [EFO:0008720] = \"nucleus\"\n* Drop-seq [EFO:0008722] = \"cell\" or \"nucleus\"\n* GEXSCOPE technology [EFO:0700011] = \"cell\" or \"nucleus\"\n* inDrop [EFO:0008780] = \"cell\" or \"nucleus\"\n\ncell; nucleus; na"
+          "values": "This must be \"cell\", \"nucleus\", or \"na\".\nThis must be the correct type for the corresponding assay:\n* 10x transcription profiling [EFO:0030080] and its children = \"cell\" or \"nucleus\"\n* ATAC-seq [EFO:0007045] and its children = \"nucleus\"\n* BD Rhapsody Whole Transcriptome Analysis [EFO:0700003] = \"cell\"\n* BD Rhapsody Targeted mRNA [EFO:0700004] = \"cell\"\n* CEL-seq2 [EFO:0010010] = \"cell\" or \"nucleus\"\n* CITE-seq [EFO:0009294] and its children = \"cell\"\n* DroNc-seq [EFO:0008720] = \"nucleus\"\n* Drop-seq [EFO:0008722] = \"cell\" or \"nucleus\"\n* GEXSCOPE technology [EFO:0700011] = \"cell\" or \"nucleus\"\n* inDrop [EFO:0008780] = \"cell\" or \"nucleus\""
         },
         {
           "name": "tissue_free_text",
@@ -2093,7 +2093,7 @@
         {
           "name": "author_cell_type",
           "title": "Author Cell Type",
-          "description": "Encoding of author intuition of cellular annotation in the dataset.\n\nUse `author_cell_type` for original source datasets where `cell_type_ontology_term_id` is not available.",
+          "description": "Encoding of author intuition of cellular annotation in the dataset.\n\nUse `author_cell_type` for original source datasets where [`cell_type_ontology_term_id`](#cell_type_ontology_term_id) is not available.",
           "range": "string",
           "required": false,
           "multivalued": false,

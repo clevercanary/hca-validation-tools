@@ -335,6 +335,7 @@ class Dataset(ConfiguredBaseModel):
                    'the RNA Template) or SMARTer technology SHOULD either be '
                    '"EFO:0010184" for Smart-like or preferably its most accurate '
                    'child.\n'
+                   '\n'
                    'Recommended:\n'
                    '- 10x 3\' v2 "EFO:0009899"\n'
                    '- 10x 3\' v3 "EFO:0009922"\n'
@@ -378,7 +379,11 @@ class Dataset(ConfiguredBaseModel):
     description: str = Field(default=..., title="Description", description="""Short description of the dataset""", json_schema_extra = { "linkml_meta": {'alias': 'description',
          'annotations': {'annDataLocation': {'tag': 'annDataLocation', 'value': 'uns'}},
          'domain_of': ['Dataset']} })
-    gene_annotation_version: str = Field(default=..., title="Gene Annotation Version", description="""Ensembl release version accession number. Some common codes include: GRCh38.p12 = GCF_000001405.38 GRCh38.p13 = GCF_000001405.39 GRCh38.p14 = GCF_000001405.40""", json_schema_extra = { "linkml_meta": {'alias': 'gene_annotation_version',
+    gene_annotation_version: str = Field(default=..., title="Gene Annotation Version", description="""Ensembl release version accession number. Some common codes include:
+
+- GRCh38.p12 = GCF_000001405.38
+- GRCh38.p13 = GCF_000001405.39
+- GRCh38.p14 = GCF_000001405.40""", json_schema_extra = { "linkml_meta": {'alias': 'gene_annotation_version',
          'annotations': {'annDataLocation': {'tag': 'annDataLocation', 'value': 'obs'},
                          'tier': {'tag': 'tier', 'value': 'Tier 1'}},
          'comments': ['Possible source of batch effect and confounder for some '
@@ -521,6 +526,7 @@ class AdiposeDataset(Dataset):
                    'the RNA Template) or SMARTer technology SHOULD either be '
                    '"EFO:0010184" for Smart-like or preferably its most accurate '
                    'child.\n'
+                   '\n'
                    'Recommended:\n'
                    '- 10x 3\' v2 "EFO:0009899"\n'
                    '- 10x 3\' v3 "EFO:0009922"\n'
@@ -564,7 +570,11 @@ class AdiposeDataset(Dataset):
     description: str = Field(default=..., title="Description", description="""Short description of the dataset""", json_schema_extra = { "linkml_meta": {'alias': 'description',
          'annotations': {'annDataLocation': {'tag': 'annDataLocation', 'value': 'uns'}},
          'domain_of': ['Dataset']} })
-    gene_annotation_version: str = Field(default=..., title="Gene Annotation Version", description="""Ensembl release version accession number. Some common codes include: GRCh38.p12 = GCF_000001405.38 GRCh38.p13 = GCF_000001405.39 GRCh38.p14 = GCF_000001405.40""", json_schema_extra = { "linkml_meta": {'alias': 'gene_annotation_version',
+    gene_annotation_version: str = Field(default=..., title="Gene Annotation Version", description="""Ensembl release version accession number. Some common codes include:
+
+- GRCh38.p12 = GCF_000001405.38
+- GRCh38.p13 = GCF_000001405.39
+- GRCh38.p14 = GCF_000001405.40""", json_schema_extra = { "linkml_meta": {'alias': 'gene_annotation_version',
          'annotations': {'annDataLocation': {'tag': 'annDataLocation', 'value': 'obs'},
                          'tier': {'tag': 'tier', 'value': 'Tier 1'}},
          'comments': ['Possible source of batch effect and confounder for some '
@@ -707,6 +717,7 @@ class GutDataset(Dataset):
                    'the RNA Template) or SMARTer technology SHOULD either be '
                    '"EFO:0010184" for Smart-like or preferably its most accurate '
                    'child.\n'
+                   '\n'
                    'Recommended:\n'
                    '- 10x 3\' v2 "EFO:0009899"\n'
                    '- 10x 3\' v3 "EFO:0009922"\n'
@@ -750,7 +761,11 @@ class GutDataset(Dataset):
     description: str = Field(default=..., title="Description", description="""Short description of the dataset""", json_schema_extra = { "linkml_meta": {'alias': 'description',
          'annotations': {'annDataLocation': {'tag': 'annDataLocation', 'value': 'uns'}},
          'domain_of': ['Dataset']} })
-    gene_annotation_version: str = Field(default=..., title="Gene Annotation Version", description="""Ensembl release version accession number. Some common codes include: GRCh38.p12 = GCF_000001405.38 GRCh38.p13 = GCF_000001405.39 GRCh38.p14 = GCF_000001405.40""", json_schema_extra = { "linkml_meta": {'alias': 'gene_annotation_version',
+    gene_annotation_version: str = Field(default=..., title="Gene Annotation Version", description="""Ensembl release version accession number. Some common codes include:
+
+- GRCh38.p12 = GCF_000001405.38
+- GRCh38.p13 = GCF_000001405.39
+- GRCh38.p14 = GCF_000001405.40""", json_schema_extra = { "linkml_meta": {'alias': 'gene_annotation_version',
          'annotations': {'annDataLocation': {'tag': 'annDataLocation', 'value': 'obs'},
                          'tier': {'tag': 'tier', 'value': 'Tier 1'}},
          'comments': ['Possible source of batch effect and confounder for some '
@@ -995,7 +1010,26 @@ class Sample(ConfiguredBaseModel):
                    '\n'
                    '**Requirements for data contributors adhering to GDPR or like '
                    'standards**: HCA requests that you do not submit year-specific '
-                   'terms. Refer to broader age bracket terms as needed.']} })
+                   'terms. Refer to broader age bracket terms as needed.\n'
+                   '\n'
+                   'The allowed terms are:\n'
+                   '\n'
+                   '- `HsapDv:0000003`: Carnegie stage 01\n'
+                   '- `HsapDv:0000046`: 9th week post-fertilization stage\n'
+                   '- `HsapDv:0000264`: pediatric stage (0-14 years)\n'
+                   '- `HsapDv:0000268`: 15-19 year-old\n'
+                   '- `HsapDv:0000237`: third decade stage (20-29 years)\n'
+                   '- `HsapDv:0000238`: fourth decade stage (30-39 years)\n'
+                   '- `HsapDv:0000239`: fifth decade stage (40-49 years)\n'
+                   '- `HsapDv:0000240`: sixth decade stage (50-59 years)\n'
+                   '- `HsapDv:0000241`: seventh decade stage (60-69 years)\n'
+                   '- `HsapDv:0000242`: eighth decade stage (70-79 years)\n'
+                   '- `HsapDv:0000243`: ninth decade stage (80-89 years)\n'
+                   '- `HsapDv:0000244`: tenth decade stage (90-99 years)\n'
+                   '- `HsapDv:0000245`: eleventh decade stage (100-109 years)\n'
+                   '- `MmusDv:0000001`: life cycle\n'
+                   '- `MmusDv:0000002`: embryonic stage\n'
+                   '- `unknown`: not known']} })
     disease_ontology_term_id: str = Field(default=..., title="Disease Ontology Term ID", description="""Disease, if expected to impact the sample.""", json_schema_extra = { "linkml_meta": {'alias': 'disease_ontology_term_id',
          'annotations': {'annDataLocation': {'tag': 'annDataLocation', 'value': 'obs'},
                          'cxg': {'tag': 'cxg', 'value': 'disease_ontology_term_id'},
@@ -1268,7 +1302,26 @@ class AdiposeSample(Sample):
                    '\n'
                    '**Requirements for data contributors adhering to GDPR or like '
                    'standards**: HCA requests that you do not submit year-specific '
-                   'terms. Refer to broader age bracket terms as needed.']} })
+                   'terms. Refer to broader age bracket terms as needed.\n'
+                   '\n'
+                   'The allowed terms are:\n'
+                   '\n'
+                   '- `HsapDv:0000003`: Carnegie stage 01\n'
+                   '- `HsapDv:0000046`: 9th week post-fertilization stage\n'
+                   '- `HsapDv:0000264`: pediatric stage (0-14 years)\n'
+                   '- `HsapDv:0000268`: 15-19 year-old\n'
+                   '- `HsapDv:0000237`: third decade stage (20-29 years)\n'
+                   '- `HsapDv:0000238`: fourth decade stage (30-39 years)\n'
+                   '- `HsapDv:0000239`: fifth decade stage (40-49 years)\n'
+                   '- `HsapDv:0000240`: sixth decade stage (50-59 years)\n'
+                   '- `HsapDv:0000241`: seventh decade stage (60-69 years)\n'
+                   '- `HsapDv:0000242`: eighth decade stage (70-79 years)\n'
+                   '- `HsapDv:0000243`: ninth decade stage (80-89 years)\n'
+                   '- `HsapDv:0000244`: tenth decade stage (90-99 years)\n'
+                   '- `HsapDv:0000245`: eleventh decade stage (100-109 years)\n'
+                   '- `MmusDv:0000001`: life cycle\n'
+                   '- `MmusDv:0000002`: embryonic stage\n'
+                   '- `unknown`: not known']} })
     disease_ontology_term_id: str = Field(default=..., title="Disease Ontology Term ID", description="""Disease, if expected to impact the sample.""", json_schema_extra = { "linkml_meta": {'alias': 'disease_ontology_term_id',
          'annotations': {'annDataLocation': {'tag': 'annDataLocation', 'value': 'obs'},
                          'cxg': {'tag': 'cxg', 'value': 'disease_ontology_term_id'},
@@ -1551,7 +1604,26 @@ class GutSample(Sample):
                    '\n'
                    '**Requirements for data contributors adhering to GDPR or like '
                    'standards**: HCA requests that you do not submit year-specific '
-                   'terms. Refer to broader age bracket terms as needed.']} })
+                   'terms. Refer to broader age bracket terms as needed.\n'
+                   '\n'
+                   'The allowed terms are:\n'
+                   '\n'
+                   '- `HsapDv:0000003`: Carnegie stage 01\n'
+                   '- `HsapDv:0000046`: 9th week post-fertilization stage\n'
+                   '- `HsapDv:0000264`: pediatric stage (0-14 years)\n'
+                   '- `HsapDv:0000268`: 15-19 year-old\n'
+                   '- `HsapDv:0000237`: third decade stage (20-29 years)\n'
+                   '- `HsapDv:0000238`: fourth decade stage (30-39 years)\n'
+                   '- `HsapDv:0000239`: fifth decade stage (40-49 years)\n'
+                   '- `HsapDv:0000240`: sixth decade stage (50-59 years)\n'
+                   '- `HsapDv:0000241`: seventh decade stage (60-69 years)\n'
+                   '- `HsapDv:0000242`: eighth decade stage (70-79 years)\n'
+                   '- `HsapDv:0000243`: ninth decade stage (80-89 years)\n'
+                   '- `HsapDv:0000244`: tenth decade stage (90-99 years)\n'
+                   '- `HsapDv:0000245`: eleventh decade stage (100-109 years)\n'
+                   '- `MmusDv:0000001`: life cycle\n'
+                   '- `MmusDv:0000002`: embryonic stage\n'
+                   '- `unknown`: not known']} })
     disease_ontology_term_id: str = Field(default=..., title="Disease Ontology Term ID", description="""Disease, if expected to impact the sample.""", json_schema_extra = { "linkml_meta": {'alias': 'disease_ontology_term_id',
          'annotations': {'annDataLocation': {'tag': 'annDataLocation', 'value': 'obs'},
                          'cxg': {'tag': 'cxg', 'value': 'disease_ontology_term_id'},
@@ -1804,6 +1876,7 @@ class MusculoskeletalDataset(Dataset):
                    'the RNA Template) or SMARTer technology SHOULD either be '
                    '"EFO:0010184" for Smart-like or preferably its most accurate '
                    'child.\n'
+                   '\n'
                    'Recommended:\n'
                    '- 10x 3\' v2 "EFO:0009899"\n'
                    '- 10x 3\' v3 "EFO:0009922"\n'
@@ -1847,7 +1920,11 @@ class MusculoskeletalDataset(Dataset):
     description: str = Field(default=..., title="Description", description="""Short description of the dataset""", json_schema_extra = { "linkml_meta": {'alias': 'description',
          'annotations': {'annDataLocation': {'tag': 'annDataLocation', 'value': 'uns'}},
          'domain_of': ['Dataset']} })
-    gene_annotation_version: str = Field(default=..., title="Gene Annotation Version", description="""Ensembl release version accession number. Some common codes include: GRCh38.p12 = GCF_000001405.38 GRCh38.p13 = GCF_000001405.39 GRCh38.p14 = GCF_000001405.40""", json_schema_extra = { "linkml_meta": {'alias': 'gene_annotation_version',
+    gene_annotation_version: str = Field(default=..., title="Gene Annotation Version", description="""Ensembl release version accession number. Some common codes include:
+
+- GRCh38.p12 = GCF_000001405.38
+- GRCh38.p13 = GCF_000001405.39
+- GRCh38.p14 = GCF_000001405.40""", json_schema_extra = { "linkml_meta": {'alias': 'gene_annotation_version',
          'annotations': {'annDataLocation': {'tag': 'annDataLocation', 'value': 'obs'},
                          'tier': {'tag': 'tier', 'value': 'Tier 1'}},
          'comments': ['Possible source of batch effect and confounder for some '
@@ -1934,7 +2011,7 @@ class Cell(ConfiguredBaseModel):
          'examples': [{'value': 'none'}, {'value': 'soupx'}, {'value': 'cellbender'}]} })
     author_cell_type: Optional[str] = Field(default=None, title="Author Cell Type", description="""Encoding of author intuition of cellular annotation in the dataset.
 
-Use `author_cell_type` for original source datasets where `cell_type_ontology_term_id` is not available.""", json_schema_extra = { "linkml_meta": {'alias': 'author_cell_type',
+Use `author_cell_type` for original source datasets where [`cell_type_ontology_term_id`](#cell_type_ontology_term_id) is not available.""", json_schema_extra = { "linkml_meta": {'alias': 'author_cell_type',
          'annotations': {'annDataLocation': {'tag': 'annDataLocation', 'value': 'obs'},
                          'tier': {'tag': 'tier', 'value': 'Tier 1'}},
          'comments': ['Encoding of author intuition of cellular annotation in their '

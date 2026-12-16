@@ -75,6 +75,7 @@ slots:
         - "EFO:0010183" for single cell library construction or preferably its most accurate child
         - An assay based on 10X Genomics products should either be "EFO:0008995" for 10x technology or preferably its most accurate child.
         - An assay based on SMART (Switching Mechanism at the 5' end of the RNA Template) or SMARTer technology SHOULD either be "EFO:0010184" for Smart-like or preferably its most accurate child.
+
         Recommended:
         - 10x 3' v2 "EFO:0009899"
         - 10x 3' v3 "EFO:0009922"
@@ -162,11 +163,12 @@ slots:
 
   gene_annotation_version:
     title: Gene Annotation Version
-    description: >-
+    description: |-
       Ensembl release version accession number. Some common codes include:
-      GRCh38.p12 = GCF_000001405.38
-      GRCh38.p13 = GCF_000001405.39
-      GRCh38.p14 = GCF_000001405.40
+
+      - GRCh38.p12 = GCF_000001405.38
+      - GRCh38.p13 = GCF_000001405.39
+      - GRCh38.p14 = GCF_000001405.40
     range: string
     required: true
     examples:
