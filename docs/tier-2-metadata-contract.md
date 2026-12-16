@@ -65,7 +65,8 @@ same way across networks.
 3.4 A free-text companion to a coded field ends in `_free_text`, following Tier 1's `tissue_free_text`.
 
 3.5 A value whose unit varies is recorded with a companion field named `<field>_unit`, described as
-    "`<Field>` unit." (`bloodtest_fasting_glucose` and `bloodtest_fasting_glucose_unit`).
+    "`<Field>` unit." (`bloodtest_fasting_glucose` and `bloodtest_fasting_glucose_unit`). A unit field is added
+    only for a network whose Sheet gives one; where a Sheet gives no unit, a network question asks (Q12, Q134).
 
 3.6 Fields about the donor's past keep the names the networks gave them: `previous_disease_ontology_term_id`,
     `previous_surgery`, `treatments_history`, `history_of_injury_type`, `breast_cancer_history`. Family history
