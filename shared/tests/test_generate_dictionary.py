@@ -887,9 +887,11 @@ _TITLE_SMALL_WORDS = frozenset([
     "a", "an", "and", "as", "at", "by", "for", "from", "in", "of", "on", "or", "over", "per", "the", "to", "vs", "with",
 ])  # fmt: skip
 _CAPITAL_ABBREVIATIONS = [
-    "PFT", "FVC", "FEV1", "BOP", "BD", "COPD", "CAT", "DLCO", "FRC", "IC", "RV", "KCO", "GOLD", "ABE", "COVID", "WHO",
-    "DMFS", "DMFT", "ICDAS", "ECG", "MRI", "MPS", "LA", "LAV", "LV", "LVEDV", "LVEF", "LVESV", "LGE", "FAC", "PW",
-    "RVSP", "TAPSE", "LBBB", "RBBB", "IVCD", "PR", "QRS", "QT",
+    "ABE", "AMD", "ANA", "ANCA", "BD", "BMI", "BOP", "BRCA", "CAL", "CAT", "CMV", "COPD", "COVID", "CPI", "DHEA", "DHT",
+    "DLCO", "DMFS", "DMFT", "DOI", "EBV", "ECG", "ER", "FAC", "FEV1", "FFA", "FRC", "FSH", "FVC", "GAD", "GBM", "GI",
+    "GOLD", "HDL", "HIV", "HLA", "HOMA", "IA2", "IAA", "IC", "ICDAS", "ID", "IR", "IVCD", "KCO", "LA", "LAV", "LBBB",
+    "LDL", "LGE", "LH", "LV", "LVEDV", "LVEF", "LVESV", "MASH", "MPS", "MRI", "NICU", "PFT", "PI", "PPD", "PR", "PW",
+    "QRS", "QT", "RBBB", "RV", "RVSP", "SHBG", "T1D", "TAPSE", "WHO", "ZNT8",
 ]  # fmt: skip
 _MIXED_CASE = [
     "mMRC", "hs", "kPa", "mmol", "min", "L", "uACR", "uPCR", "pH", "HbA1c", "IgA", "IgG", "IgM", "C1q", "HBcAg",
@@ -907,7 +909,7 @@ def _title_case_breaks(title):
         elif position > 0 and word.lower() in _TITLE_SMALL_WORDS:
             ok = word.islower()
         else:
-            ok = word[0].isupper()
+            ok = word == word[0].upper() + word[1:].lower()
         if not ok:
             breaks.append(word)
     return breaks
@@ -924,6 +926,9 @@ def _title_case_breaks(title):
         ("Blood Test - Hba1c", ["Hba1c"]),
         ("Igg Distribution", ["Igg"]),
         ("Periodontal Tooth Number(S)", ["(S)"]),
+        ("Receptor Status (Er/PR)", ["Er"]),
+        ("Blood TeST - Alanine Aminotransferase", ["TeST"]),
+        ("Blood TEST - Alanine Aminotransferase", ["TEST"]),
         ("Known sample disease(s)", ["sample", "disease"]),
         ("Peri-Implantitis BOP", []),
         ("Age at PFT", []),
