@@ -2,10 +2,12 @@
 
 Built for metadata lost in integration (#534): cells in an integrated object
 carry placeholders ("unknown", NaN) for columns whose true values survive in
-the source dataset the cells came from. The join key is the obs index, and the
-never-overwrite rule is the core contract — a value is written only where the
-target holds nothing (NaN, empty, or a recognized placeholder). A real target
-value that disagrees with the source is left alone and reported as a conflict.
+the source dataset the cells came from, or lack the column (#985). The join key
+is the obs index, and the never-overwrite rule is the core contract — a value
+is written only where the target is blank (NaN or empty) or holds a recognized
+placeholder. The source is taken at its word: any value it holds is copied,
+"unknown" included. A real target value that disagrees with the source is left
+alone and reported as a conflict.
 
 Partial overlap is the normal case, not an oddity: an integrated object
 filters cells and draws from several sources, so source cells absent from the
@@ -22,6 +24,7 @@ from pathlib import Path
 import h5py
 import numpy as np
 import pandas as pd
+from anndata.io import write_elem
 
 from ._io import (
     DEFAULT_PLACEHOLDERS,
@@ -40,11 +43,13 @@ from ._io import (
     read_uns,
     replace_categorical_column,
     replace_string_dataset,
+    update_column_order,
     verify_categorical_integrity,
     write_edit_log_h5py,
 )
 from ._keys import MASKED_STRING_REMEDY
 from .guards import is_malformed_name, legacy_layout_problems
+from .strip import _OBS_COLUMNS_TO_STRIP
 from .write import (
     _compute_sha256,
     build_edit_log,
@@ -80,20 +85,46 @@ def _check_arguments(columns) -> list[str]:
     return problems
 
 
+def _masks(distinct, codes: np.ndarray, placeholders: set[str]) -> dict[str, np.ndarray]:
+    """Per-row ``blank`` (null or empty text) and ``fillable`` (blank or a placeholder) masks.
+
+    Judged once per distinct value, never per row: a metadata column on a
+    2M-cell file has few distinct values. Codes below 0 are null.
+    """
+    valid = codes >= 0
+    masks = {}
+    for name, vocabulary in (("blank", set()), ("fillable", placeholders)):
+        by_value = np.array([is_missing_value(v, vocabulary) for v in distinct], dtype=bool)
+        mask = ~valid
+        mask[valid] = by_value[codes[valid]]
+        masks[name] = mask
+    return masks
+
+
+def _categorical_data(cats: list[str], codes: np.ndarray, ordered: bool, placeholders: set[str]) -> dict:
+    """The column dict :func:`_read_column` returns for a categorical; a null row's value is None."""
+    values = np.full(len(codes), None, dtype=object)
+    valid = codes >= 0
+    values[valid] = np.array(cats, dtype=object)[codes[valid]]
+    return {
+        "kind": "categorical",
+        "cats": cats,
+        "codes": codes,
+        "ordered": ordered,
+        "values": values,
+        **_masks(cats, codes, placeholders),
+    }
+
+
 def _read_column(
     obs: h5py.Group, col: str, placeholders: set[str], side: str, is_target: bool = False
 ) -> tuple[dict | None, str | None]:
     """Read one obs column into a uniform shape: (column dict, error).
 
     The dict holds ``kind`` ('categorical' or 'string'), per-row ``values``
-    and a ``missing`` mask (NaN, masked, empty, or placeholder). The
-    categorical branch builds ``values`` as an object array where a missing
-    row holds None (or pd.NA when its code points at a masked category); the
-    string branch hands back the reader's object array of str, whose missing
-    rows are marked in the mask. Categorical columns also carry
-    ``cats``/``codes``. Layouts with no missing vocabulary this tool
-    understands (numeric or boolean values, plain or nullable) are refused
-    rather than guessed at.
+    (None or pd.NA where null) and the masks of :func:`_masks`. Categorical
+    columns also carry ``cats``, ``codes`` and ``ordered``. Numeric and
+    boolean values, plain or nullable, are refused.
 
     ``is_target`` marks the side whose columns get rewritten. It changes the
     verdict on one shape: a categorical with masked *categories* (a void
@@ -101,10 +132,6 @@ def _read_column(
     Nullable-string targets read and rewrite fine — replace_string_dataset
     normalizes them (#641); only masked values surviving the fill refuse,
     checked in the plan phase. The read-only source side just reads.
-
-    The missing predicate runs once per distinct value, never per row — the
-    categorical branch works on the categories, the string branch factorizes
-    first (a metadata column on a 2M-cell file has few distinct values).
     """
     item = obs[col]
     if isinstance(item, h5py.Group) and "categories" in item:
@@ -126,21 +153,7 @@ def _read_column(
         if is_target and (reason := masked_categories_reason(cats, f"Target column '{col}'")):
             return None, reason
         codes: np.ndarray = item["codes"][:]  # pyright: ignore[reportIndexIssue, reportAssignmentType]
-        cat_values = np.array(list(cats), dtype=object)
-        cat_missing = np.array([is_missing_value(c, placeholders) for c in cats], dtype=bool)
-        valid = codes >= 0
-        values = np.full(len(codes), None, dtype=object)
-        values[valid] = cat_values[codes[valid]]
-        missing = ~valid
-        missing[valid] = cat_missing[codes[valid]]
-        return {
-            "kind": "categorical",
-            "cats": list(cats),
-            "codes": codes,
-            "ordered": bool(item.attrs["ordered"]),
-            "values": values,
-            "missing": missing,
-        }, None
+        return _categorical_data(list(cats), codes, bool(item.attrs["ordered"]), placeholders), None
     # Numeric, boolean, and their nullable group counterparts all land here:
     # no string values to compare, one verdict.
     if not holds_string_values(item):
@@ -155,23 +168,26 @@ def _read_column(
     # factorize sends pd.NA (a masked entry) to code -1 — missing, which is
     # exactly what a masked source value means here.
     codes, uniques = pd.factorize(values)
-    uniq_missing = np.array([is_missing_value(u, placeholders) for u in uniques], dtype=bool)
-    valid = codes >= 0
-    missing = ~valid
-    missing[valid] = uniq_missing[codes[valid]]
-    return {"kind": "string", "values": values, "missing": missing}, None
+    return {"kind": "string", "values": values, **_masks(uniques, codes, placeholders)}, None
 
 
 def _read_obs_for_backfill(
-    path: str, columns: list[str], placeholders: set[str], side: str, is_target: bool = False
+    path: str,
+    columns: list[str],
+    placeholders: set[str],
+    side: str,
+    is_target: bool = False,
+    create_missing_columns: bool = False,
 ) -> tuple[dict | None, dict | None]:
     """Read the obs index and the requested columns from one file.
 
     Returns (data, error_result); exactly one is set. ``data`` holds ``index``
-    (a pandas Index of cell IDs) and ``columns`` (column name → the dict from
-    :func:`_read_column`). ``is_target`` marks the mutation candidate: it adds
-    the legacy-CAP-layout refusal and the edit-log read (``raw_log``); ``side``
-    is display text for messages only.
+    (a pandas Index of cell IDs), ``columns`` (column name → the dict from
+    :func:`_read_column`) and ``absent`` (the requested columns the file
+    lacks, read as all-null categoricals; refused unless
+    ``create_missing_columns``). ``is_target`` marks the mutation candidate:
+    it adds the legacy-CAP-layout refusal and the edit-log read (``raw_log``);
+    ``side`` is display text for messages only.
     """
     with h5py.File(path, "r") as f:
         obs = read_group(f, "obs")
@@ -185,13 +201,16 @@ def _read_obs_for_backfill(
                 return None, {"error": f"Refusing to backfill: the {side.lower()} file — {legacy_problems[0]}"}
         index_name = obs_index_name(obs)
         obs_keys = direct_members(obs)
+        absent = [col for col in columns if col not in obs_keys]
         for col in columns:
             if col == index_name:
                 return None, {
                     "error": f"'{index_name}' is the {side.lower()} obs index (the join key), not a backfillable column"
                 }
-            if col not in obs_keys:
+            if col in absent and not create_missing_columns:
                 return None, {"error": f"{side} file has no obs column '{col}'"}
+            if col in absent and col in _OBS_COLUMNS_TO_STRIP:
+                return None, {"error": f"Refusing to create obs column '{col}': the HCA schema forbids it"}
         # read_index refuses a masked index — the join key cannot contain
         # nulls. Duplicates stay a caller concern; see read_index.
         index = pd.Index(read_index(obs, index_name, side))
@@ -200,14 +219,33 @@ def _read_obs_for_backfill(
             return None, {"error": dupe_err}
         col_data = {}
         for col in columns:
+            if col in absent:
+                null_codes = np.full(len(index), -1, dtype=np.int8)
+                col_data[col] = _categorical_data([], null_codes, False, placeholders)
+                continue
             data, err = _read_column(obs, col, placeholders, side, is_target=is_target)
             if err:
                 return None, {"error": err}
             col_data[col] = data
-        result = {"index": index, "columns": col_data}
+        result = {"index": index, "columns": col_data, "absent": absent}
         if is_target:
             result["raw_log"] = read_edit_log_h5py(f)
         return result, None
+
+
+def _create_categorical(f: h5py.File, col: str, n_obs: int, fill_rows: np.ndarray, fill_values: np.ndarray) -> None:
+    """Add an unordered categorical obs column holding the fills, null everywhere else.
+
+    Deletes a leftover ``uns['<col>_colors']``, whose colors belong to other values.
+    """
+    values = np.full(n_obs, None, dtype=object)
+    values[fill_rows] = fill_values
+    write_elem(f["obs"], col, pd.Categorical(values))  # pyright: ignore[reportArgumentType]
+    update_column_order(f, [col])
+    uns = read_uns(f)
+    palette = f"{col}_colors"
+    if uns is not None and palette in uns:
+        del uns[palette]
 
 
 def _fill_categorical(obs: h5py.Group, col: str, data: dict, fill_rows: np.ndarray, fill_values: np.ndarray) -> None:
@@ -245,7 +283,7 @@ def _verify_backfill(f: h5py.File, per_column: dict, fills: dict, placeholders: 
     """Re-read every filled column from the output and check the result.
 
     Two independent checks per column: the filled rows hold exactly the
-    values the source supplied, and the missing count landed on the predicted
+    values the source supplied, and the blank count landed on the predicted
     ``missing_after``. Returns an error message, or None if all pass.
     """
     obs = f["obs"]
@@ -256,7 +294,7 @@ def _verify_backfill(f: h5py.File, per_column: dict, fills: dict, placeholders: 
         assert data is not None
         if not (data["values"][fill_rows] == fill_values).all():
             return f"Verification failed: column '{col}' does not hold the filled values"
-        actual_missing = int(data["missing"].sum())
+        actual_missing = int(data["blank"].sum())
         expected_missing = per_column[col]["missing_after"]
         if actual_missing != expected_missing:
             return (
@@ -266,30 +304,40 @@ def _verify_backfill(f: h5py.File, per_column: dict, fills: dict, placeholders: 
 
 
 @gate_h5ad_paths
-def backfill_obs_from_source(target_path: str, source_path: str, columns: list[str]) -> dict:
+def backfill_obs_from_source(
+    target_path: str, source_path: str, columns: list[str], create_missing_columns: bool = False
+) -> dict:
     """Copy obs values from a source h5ad into a target, filling only gaps.
 
     Joins source cells to target cells on the obs index and, for each
     requested column, writes the source value into every matched target cell
-    whose current value is missing — NaN, empty, or a recognized placeholder
-    such as "unknown" (the same list replace_placeholder_values uses). Values
-    already set in the target are never touched: where a set value disagrees
-    with the source it is counted as a conflict and reported with examples,
-    not overwritten and not an error. Source cells with no matching target
-    cell are skipped silently — the target may have filtered them out.
+    that is blank (NaN or empty) or holds a recognized placeholder such as
+    "unknown" (the same list replace_placeholder_values uses). Any source
+    value that is not blank is copied as it is, "unknown" and "na" included,
+    so correct the source first. A real target value is never overwritten:
+    where it disagrees with the source it is counted as a conflict and
+    reported with examples. Source cells with no matching target cell are
+    skipped silently — the target may have filtered them out.
 
-    Uses h5py copy-and-patch (the replace_placeholder_values technique): the
-    expression matrix is never loaded, and only the filled obs columns are
-    rewritten, preserving their compression settings. Categorical columns get
-    their categories extended for new values and cleaned of categories the
-    fill left unused. If no column has anything to fill, nothing is written
-    and an error is returned carrying the full per-column stats.
+    A column the target lacks is refused, unless ``create_missing_columns``
+    is set: it is then created as an unordered categorical, with unmatched
+    cells left NaN. Run once per source dataset; later runs fill the cells
+    the earlier ones left. A leftover ``uns['<column>_colors']`` is deleted
+    with the creation. A column no matched source cell has a value for is
+    not created, and neither is one the HCA schema forbids (refused).
+
+    The expression matrix is never loaded, and only the filled obs columns
+    are rewritten, preserving their compression settings.
+    Categorical columns get their categories extended for new values and
+    cleaned of categories the fill left unused. If no column has anything to
+    fill, nothing is written and an error is returned carrying the full
+    per-column stats.
 
     Writes a new timestamped snapshot of the target with an edit-log entry,
     like every other mutating tool, and deletes the previous snapshot (never
-    the original). The source file is read-only and never modified. Both
-    paths auto-resolve to their latest timestamped edit snapshot, so per-source
-    runs against the same target chain naturally.
+    the original). The source file is never modified. Both paths auto-resolve
+    to their latest timestamped edit snapshot, so per-source runs against the
+    same target chain naturally.
 
     If the target's cell IDs need repair (e.g. a rename_cell_ids fix), do that
     **before** backfilling — this tool propagates values by cell identity and
@@ -298,18 +346,20 @@ def backfill_obs_from_source(target_path: str, source_path: str, columns: list[s
     Args:
         target_path: Path to the .h5ad file to fill.
         source_path: Path to the .h5ad file holding the values.
-        columns: Obs column names to backfill. Each must exist in both files
-            as a categorical or string column.
+        columns: Obs column names to backfill. Each must be a categorical or
+            string column in the source, and in the target where it exists.
+        create_missing_columns: Create the requested columns the target lacks.
 
     Returns:
         Dict with ``output_path``, ``source``, ``n_source_cells``,
-        ``n_target_cells``, ``n_matched``, ``total_filled``, and
-        ``per_column`` — for each column: ``filled``, ``already_set``,
-        ``conflicts`` + ``conflict_examples`` (up to five
-        ``[cell_id, target_value, source_value]``), ``source_missing``
-        (target missing but source missing too), ``unmatched`` (target
-        missing with no source cell to consult), ``missing_before`` /
-        ``missing_after`` over all target cells, and ``pct_full_after`` —
+        ``n_target_cells``, ``n_matched``, ``total_filled``,
+        ``columns_created``, and ``per_column`` — for each column:
+        ``filled``, ``source_missing`` (fillable, but the source is blank) and
+        ``already_set`` (every other matched cell), which add up to
+        ``n_matched``; ``conflicts`` + ``conflict_examples`` (up to five
+        ``[cell_id, target_value, source_value]``); ``missing_before`` /
+        ``missing_after`` (blank cells over the whole target), ``unmatched``
+        (blank cells with no source cell to consult) and ``pct_full_after`` —
         or ``{"error": ...}``.
     """
     try:
@@ -327,7 +377,14 @@ def backfill_obs_from_source(target_path: str, source_path: str, columns: list[s
 
         placeholders = {v.lower() for v in DEFAULT_PLACEHOLDERS}
 
-        target, err = _read_obs_for_backfill(target_path, columns, placeholders, "Target", is_target=True)
+        target, err = _read_obs_for_backfill(
+            target_path,
+            columns,
+            placeholders,
+            "Target",
+            is_target=True,
+            create_missing_columns=create_missing_columns,
+        )
         if err is not None:
             return err
         assert target is not None
@@ -359,20 +416,22 @@ def backfill_obs_from_source(target_path: str, source_path: str, columns: list[s
         for col in columns:
             tgt = target["columns"][col]
             src = source["columns"][col]
-            tgt_missing: np.ndarray = tgt["missing"]
 
             # Work in matched-row space: an integrated target dwarfs any one
             # source, so target-length scatter arrays would mostly hold air.
-            tgt_missing_m = tgt_missing[matched_rows]
-            src_missing_m = src["missing"][source_rows]
+            tgt_blank_m = tgt["blank"][matched_rows]
+            tgt_fillable_m = tgt["fillable"][matched_rows]
+            src_blank_m = src["blank"][source_rows]
             src_values_m = src["values"][source_rows]
 
-            fill_m = tgt_missing_m & ~src_missing_m
+            both_set = np.flatnonzero(~tgt_blank_m & ~src_blank_m)
+            differs_m = tgt_blank_m & ~src_blank_m
+            differs_m[both_set] = tgt["values"][matched_rows[both_set]] != src_values_m[both_set]
+
+            fill_m = tgt_fillable_m & differs_m
             fill_rows = matched_rows[fill_m]
             fill_values = src_values_m[fill_m]
-
-            conflict_m = np.flatnonzero(~tgt_missing_m & ~src_missing_m)
-            conflict_m = conflict_m[tgt["values"][matched_rows[conflict_m]] != src_values_m[conflict_m]]
+            conflict_m = np.flatnonzero(~tgt_fillable_m & differs_m)
 
             filled = len(fill_rows)
             if filled and tgt["kind"] == "categorical" and tgt["ordered"]:
@@ -396,19 +455,19 @@ def backfill_obs_from_source(target_path: str, source_path: str, columns: list[s
                 residual[fill_rows] = False
                 if n_residual := int(residual.sum()):
                     return {"error": (f"Target column '{col}' would still hold {n_residual} {MASKED_STRING_REMEDY}")}
-            missing_before = int(tgt_missing.sum())
-            matched_missing = int(tgt_missing_m.sum())
-            missing_after = missing_before - filled
+            missing_before = int(tgt["blank"].sum())
+            missing_after = missing_before - int((fill_m & tgt_blank_m).sum())
+            source_missing = int((tgt_fillable_m & src_blank_m).sum())
             per_column[col] = {
                 "filled": filled,
-                "already_set": n_matched - matched_missing,
+                "already_set": n_matched - filled - source_missing,
                 "conflicts": len(conflict_m),
                 "conflict_examples": [
                     [target_index[matched_rows[i]], tgt["values"][matched_rows[i]], src_values_m[i]]
                     for i in conflict_m[:_N_EXAMPLES]
                 ],
-                "source_missing": int((tgt_missing_m & src_missing_m).sum()),
-                "unmatched": missing_before - matched_missing,
+                "source_missing": source_missing,
+                "unmatched": missing_before - int(tgt_blank_m.sum()),
                 "missing_before": missing_before,
                 "missing_after": missing_after,
                 "pct_full_after": round(100.0 * (n_target - missing_after) / n_target, 1),
@@ -436,6 +495,7 @@ def backfill_obs_from_source(target_path: str, source_path: str, columns: list[s
         if "error" in (parsed := parse_edit_log(target["raw_log"])):
             return parsed
         source_basename = Path(source_path).name
+        columns_created = [col for col in target["absent"] if col in fills]
 
         with snapshot_copy_hashed(target_path) as (output_path, target_sha256), h5py.File(output_path, "a") as f_out:
             # A full read of a different file; ordered after the claim so an
@@ -446,11 +506,13 @@ def backfill_obs_from_source(target_path: str, source_path: str, columns: list[s
                 description=(
                     f"Backfilled {total_filled} missing obs values in "
                     f"{len(fills)} of {len(columns)} columns from {source_basename}"
+                    + (f" (created: {', '.join(columns_created)})" if columns_created else "")
                 ),
                 details={
                     "backfill_source_file": source_basename,
                     "backfill_source_sha256": source_sha256,
                     "columns": columns,
+                    "columns_created": columns_created,
                     **overlap,
                     "total_filled": total_filled,
                     "per_column": per_column,
@@ -459,7 +521,9 @@ def backfill_obs_from_source(target_path: str, source_path: str, columns: list[s
             obs_out = f_out["obs"]
             for col, (fill_rows, fill_values) in fills.items():
                 tgt = target["columns"][col]
-                if tgt["kind"] == "categorical":
+                if col in columns_created:
+                    _create_categorical(f_out, col, n_target, fill_rows, fill_values)
+                elif tgt["kind"] == "categorical":
                     _fill_categorical(obs_out, col, tgt, fill_rows, fill_values)  # pyright: ignore[reportArgumentType]
                 else:
                     new_values = tgt["values"].copy()
@@ -482,6 +546,7 @@ def backfill_obs_from_source(target_path: str, source_path: str, columns: list[s
             "source": source_basename,
             **overlap,
             "total_filled": total_filled,
+            "columns_created": columns_created,
             "per_column": per_column,
         }
 

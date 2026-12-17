@@ -538,6 +538,11 @@ free-text ID column any word is indistinguishable from a real identifier —
 grouping. Out-of-band blank is the only spelling that cannot be mistaken for
 data.
 
+`backfill_obs_from_source` copies a source's placeholder as it is, in either
+family, because it assumes the source is right. In the object, a placeholder
+counts as a value, but a different source value replaces it. A wrong
+placeholder is fixed in the source first.
+
 `DEFAULT_PLACEHOLDERS` in `_io.py` is the same list as the yaml blocklist:
 `replace_placeholder_values` is the mechanical remedy for the family-2 error,
 which is why the curate skill restricts it to those columns and routes every

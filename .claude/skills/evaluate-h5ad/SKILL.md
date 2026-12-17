@@ -171,6 +171,26 @@ Then, if any `discrepancies` row has `group` `"cell_type"`, render those rows th
 
 Report differences as differences. The check does not say which side is right: in kidney v1 the object carries the right `library_id` and the source dataset the wrong one, and for donors HKB26/HKB27 the reverse. Never call a side wrong from this table alone. A field that agrees but is wrong on both sides (kidney's `gene_annotation_version`) is the validator's finding, not this one.
 
+### Missing values and how they could be filled
+
+Integrated objects, when `check_source_obs` ran. This is the list `/curate-h5ad` works from, so it says what is missing and what could fix it, and leaves the choice to the wrangler. Include:
+
+- every `fields` row with `group` `"metadata"` and `missing_in_object` above zero: the sources hold values the object lacks, whether the object has the column (`in_object`) or not;
+- every obs column the tracker's `hca_schema` errors report as missing that has no such row: no source can fill it.
+
+Skip the section, with one line saying so, when there is neither. Otherwise:
+
+| Column | In the object | Cells the sources can fill | Source datasets (cells) | Cells empty in both |
+|---|---|---|---|---|
+| `sample_source` | column absent | 16,012 | `lukowski2019` (9,694), `menon2019` (6,318) | 0 |
+| `manner_of_death` | column absent | 0 | none | — |
+
+The source datasets and their cells are the field's `discrepancies` rows with `missing_in_object` above zero. Under the table, say each of these that applies:
+
+- **Cells no source holds** — the `unaccounted_cells` count. No copy reaches them.
+- **Cells in more than one source** — the `cells_claimed_twice` count. Which source they came from has to be settled before anything is copied, because the copy goes by cell ID and cannot tell the sources apart.
+- **The options** — for a column the sources can fill: copy the values with `/curate-h5ad`, which asks first, or ask the integration team to add them. For a column no source can fill, or cells no source holds: the integration team has to supply the values. Do not pick one.
+
 ## 4. Storage & compression
 
 Render one row per dataset that `get_storage_info` actually returns — the shape depends on the matrix format:
@@ -284,6 +304,7 @@ Format the timestamp as `YYYY-MM-DD HH:MM:SS` (drop the `T` and the fractional s
 - Missing CAP forces at least **needs work** when the file needs it by Section 6's CAP requirement — every integrated object, and a source dataset with a `cap_url` or that the wrangler says goes to CAP — whether or not the tracker has validated the file. The action is to import CAP from a current export with `/curate-h5ad`.
 - CAP in the deprecated top-level layout forces at least **needs work**: no tool accepts it, and `copy_cap_annotations` refuses such a file as its target. Which action applies depends on the edit log. With an `import_cap_annotations` entry from `hca-anndata-tools`, our own import put the CAP there: `strip_cap_annotations` removes it, then `copy_cap_annotations` re-imports from a current export. Without one, `strip_cap_annotations` refuses (it removes only what our import wrote), and the CAP has to be re-exported from CAP with its metadata under `uns['cap_metadata']`. `/curate-h5ad` does not run the strip today; it reports this layout for a CAP re-export.
 - CAP currency `behind` or `export_stale` forces at least **needs work**: the object would ship annotations CAP has replaced. `behind` → re-import from `export.path` with `/curate-h5ad`; `export_stale` → download the current export from the tracker's `cap_url` into `cap-source/` and evaluate again.
+- Missing values from Section 3's list are one action per column, with its options as that section states them. Never write that they will be copied: the wrangler chooses.
 - If `check_schema_type` reported `cellxgene`, the first action is `convert_cellxgene_to_hca`.
 - If the file is HCA-layout and has no labeling edit-log entry (`populate_labels`, or the older `label_h5ad`), recommend running `/curate-h5ad` so `populate_labels` fills `var['feature_name']` and the obs ontology labels before CAP handoff or marker-gene validation.
 
