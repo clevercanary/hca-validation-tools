@@ -7335,7 +7335,7 @@
         },
         {
           "name": "treatments_history",
-          "title": "Treatments",
+          "title": "Treatments History",
           "description": "Treatments the donor underwent before biomaterial collection.",
           "range": "string",
           "required": "strongly recommended",

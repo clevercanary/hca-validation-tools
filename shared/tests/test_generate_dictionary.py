@@ -943,6 +943,12 @@ def test_title_case_breaks(title, breaks):
     assert _title_case_breaks(title) == breaks
 
 
+def test_tier_2_titles_are_unique(tier_2_attributes):
+    # #986: the portal shows each title as a field's heading, so no two fields share one.
+    titles = Counter(a["title"] for a in tier_2_attributes.values())
+    assert {title: count for title, count in titles.items() if count > 1} == {}
+
+
 def test_tier_2_titles_are_title_case(tier_2_attributes):
     breaking = {name: _title_case_breaks(a["title"]) for name, a in tier_2_attributes.items()}
     assert {name: words for name, words in breaking.items() if words} == {}

@@ -3998,7 +3998,7 @@ slots:
     annotations:
       tier: Tier 2
   treatments_history:
-    title: Treatments
+    title: Treatments History
     description: Treatments the donor underwent before biomaterial collection.
     range: string
     multivalued: true
