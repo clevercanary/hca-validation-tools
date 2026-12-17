@@ -176,7 +176,7 @@ Report differences as differences. The check does not say which side is right: i
 Integrated objects, when `check_source_obs` ran. This is the list `/curate-h5ad` works from, so it says what is missing and what could fix it, and leaves the choice to the wrangler. Include:
 
 - every `fields` row with `group` `"metadata"` and `missing_in_object` above zero: the sources hold values the object lacks, whether the object has the column (`in_object`) or not;
-- every obs column the tracker's `hca_schema` errors report as missing that has no such row: no source can fill it.
+- every obs column that the tracker's `hca_schema` errors report as missing, that this file also lacks (in `fields_absent`, or a `fields` row with `in_object: false`), and that has no such row: no source can fill it. The tracker's error describes the uploaded file, so a column this file already has is not listed.
 
 Skip the section, with one line saying so, when there is neither. Otherwise:
 
@@ -185,11 +185,12 @@ Skip the section, with one line saying so, when there is neither. Otherwise:
 | `sample_source` | column absent | 16,012 | `lukowski2019` (9,694), `menon2019` (6,318) | 0 |
 | `manner_of_death` | column absent | 0 | none | — |
 
-The source datasets and their cells are the field's `discrepancies` rows with `missing_in_object` above zero. Under the table, say each of these that applies:
+The source datasets and their cells are the field's `discrepancies` rows with `missing_in_object` above zero. Then read each listed column's type: in this file from `get_summary.obs_columns`, and in each source dataset named in the table from one `get_descriptive_stats` call on that file, with `columns` set to the columns it is listed for. Under the table, say each of these that applies:
 
+- **Columns our tool can't copy** — a column whose `dtype` is a number or true/false (such as `int64`, `float64` or `bool`) in this file or in a listed source dataset. Name the column, the file and the `dtype`. `backfill_obs_from_source` copies text columns only, and one such column makes it refuse the whole call.
 - **Cells no source holds** — the `unaccounted_cells` count. No copy reaches them.
 - **Cells in more than one source** — the `cells_claimed_twice` count. Which source they came from has to be settled before anything is copied, because the copy goes by cell ID and cannot tell the sources apart.
-- **The options** — for a column the sources can fill: copy the values with `/curate-h5ad`, which asks first, or ask the integration team to add them. For a column no source can fill, or cells no source holds: the integration team has to supply the values. Do not pick one.
+- **The options** — for a column the sources can fill: copy the values with `/curate-h5ad`, which asks first, or ask the integration team to add them. For a column our tool can't copy, a column no source can fill, or cells no source holds: the integration team has to supply the values. Do not pick one.
 
 ## 4. Storage & compression
 
