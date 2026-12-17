@@ -1,9 +1,11 @@
 """Unit tests for the validate_schema + validate_cell_annotation MCP wrappers."""
 
 import anndata as ad
+import h5py
 import pytest
 
 from hca_anndata_mcp.tools.validate import validate_cell_annotation, validate_schema
+from hca_anndata_tools._io import open_h5ad
 from hca_anndata_tools.testing import create_sample_h5ad
 from hca_schema_validator import __version__ as validator_version
 from hca_schema_validator.cell_annotation_validator import NO_SETS_ERROR
@@ -178,3 +180,14 @@ def test_validate_cell_annotation_surfaces_no_sets_error(tmp_path):
     result = validate_cell_annotation(str(path))
     assert result["is_valid"] is False
     assert NO_SETS_ERROR in result["errors"]
+
+
+def test_validate_cell_annotation_refuses_a_file_anndata_cannot_open(tmp_path):
+    path = create_cap_annotated_h5ad(tmp_path / "cap.h5ad")
+    # h5py opens this file and the validator alone would call it valid; anndata cannot read its var.
+    with h5py.File(path, "a") as f:
+        f["var"].attrs["encoding-type"] = "nope"
+    with pytest.raises(Exception, match="No read method registered") as refused, open_h5ad(str(path)):
+        pass
+
+    assert validate_cell_annotation(str(path)) == {"error": str(refused.value)}

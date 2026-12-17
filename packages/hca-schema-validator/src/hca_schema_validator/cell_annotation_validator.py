@@ -25,9 +25,11 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Mapping
+from typing import cast
 
-import anndata as ad
+import h5py
 import semver
+from anndata.io import read_elem
 
 logger = logging.getLogger(__name__)
 
@@ -60,6 +62,22 @@ LEGACY_LAYOUT_ERROR = (
 )
 
 
+def _obs_column_names(obs: h5py.Group | h5py.Dataset) -> set[str]:
+    if isinstance(obs, h5py.Dataset):
+        # anndata before 0.7 stored obs as one compound dataset, index first.
+        return set(obs.dtype.names[1:])  # pyright: ignore[reportOptionalSubscript]
+    return {name.decode() if isinstance(name, bytes) else name for name in obs.attrs["column-order"]}
+
+
+def _read_uns_and_obs_columns(h5ad_path: str) -> tuple[dict, set[str]]:
+    """``uns`` and the ``obs`` column names, read without opening a matrix."""
+    with h5py.File(h5ad_path, "r") as f:
+        uns = read_elem(cast(h5py.Group, f["uns"])) if "uns" in f else {}
+        if not isinstance(uns, dict):
+            raise TypeError(f"uns must be a group; found {type(uns).__name__}")
+        return uns, _obs_column_names(cast(h5py.Group | h5py.Dataset, f["obs"]))
+
+
 class HCACellAnnotationValidator:
     """Validate an h5ad's conformance to the HCA Cell Annotation schema.
 
@@ -84,28 +102,21 @@ class HCACellAnnotationValidator:
         self.warnings = []
 
         try:
-            adata = ad.read_h5ad(h5ad_path, backed="r")
+            uns, obs_columns = _read_uns_and_obs_columns(h5ad_path)
         except Exception as e:
             self._error(f"Unable to read h5ad file: {e}")
             return False
 
-        try:
-            # Resolve the canonical CAP block first. A deprecated top-level
-            # layout or a missing block is the one actionable message — don't
-            # add schema-version noise that a contributor can't meaningfully fix.
-            cap = self._resolve_cap_metadata(adata.uns)
-            if cap is not None:
-                sets = self._check_metadata(cap)
-                if sets:
-                    self._check_schema_version(cap)
-                    obs_columns = set(adata.obs.columns)
-                    for set_name in sets:
-                        self._check_set_columns(set_name, obs_columns)
-        finally:
-            # Guard against an unexpected non-backed return so a missing
-            # `.file` attribute doesn't mask earlier validation errors.
-            if getattr(adata, "file", None) is not None:
-                adata.file.close()
+        # Resolve the canonical CAP block first. A deprecated top-level
+        # layout or a missing block is the one actionable message — don't
+        # add schema-version noise that a contributor can't meaningfully fix.
+        cap = self._resolve_cap_metadata(uns)
+        if cap is not None:
+            sets = self._check_metadata(cap)
+            if sets:
+                self._check_schema_version(cap)
+                for set_name in sets:
+                    self._check_set_columns(set_name, obs_columns)
 
         return not self.errors
 

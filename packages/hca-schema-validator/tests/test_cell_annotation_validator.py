@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import anndata as ad
+import h5py
+import numpy as np
 import pytest
 
 from hca_schema_validator import HCACellAnnotationValidator
@@ -178,3 +180,78 @@ def test_unreadable_file_errors(tmp_path):
     v = HCACellAnnotationValidator()
     assert v.validate_adata(str(tmp_path / "nonexistent.h5ad")) is False
     assert any("Unable to read h5ad file" in e for e in v.errors)
+
+
+def _add_layer(adata):
+    adata.layers["counts"] = adata.X.copy()
+
+
+def test_reads_no_matrix(cap_h5ad):
+    _rewrite(cap_h5ad, _add_layer)
+    # Each matrix becomes a group that claims csr_matrix and holds no arrays,
+    # so reading the values of any of them raises.
+    with h5py.File(cap_h5ad, "a") as f:
+        for name in ("X", "raw/X", "layers/counts"):
+            attrs = dict(f[name].attrs)
+            del f[name]
+            f.create_group(name).attrs.update(attrs)
+
+    v = HCACellAnnotationValidator()
+    assert v.validate_adata(str(cap_h5ad)) is True
+    assert v.errors == []
+
+
+def _truncate(path):
+    path.write_bytes(path.read_bytes()[: path.stat().st_size // 2])
+
+
+def _delete_obs(path):
+    with h5py.File(path, "a") as f:
+        del f["obs"]
+
+
+def _store_uns_as_a_dataset(path):
+    with h5py.File(path, "a") as f:
+        del f["uns"]
+        f.create_dataset("uns", data=np.arange(3)).attrs.update({"encoding-type": "array", "encoding-version": "0.2.0"})
+
+
+@pytest.mark.parametrize("damage", [_truncate, _delete_obs, _store_uns_as_a_dataset])
+def test_file_the_validator_cannot_read_errors(cap_h5ad, damage):
+    damage(cap_h5ad)
+
+    v = HCACellAnnotationValidator()
+    assert v.validate_adata(str(cap_h5ad)) is False
+    assert len(v.errors) == 1
+    assert v.errors[0].startswith("Unable to read h5ad file: ")
+
+
+def test_file_without_uns_has_no_annotation_sets(cap_h5ad):
+    with h5py.File(cap_h5ad, "a") as f:
+        del f["uns"]
+
+    v = HCACellAnnotationValidator()
+    assert v.validate_adata(str(cap_h5ad)) is False
+    assert v.errors == [NO_SETS_ERROR]
+
+
+def test_fixed_length_column_names_are_read(cap_h5ad):
+    with h5py.File(cap_h5ad, "a") as f:
+        names = list(f["obs"].attrs["column-order"])
+        f["obs"].attrs["column-order"] = np.array(names, dtype="S")
+
+    v = HCACellAnnotationValidator()
+    assert v.validate_adata(str(cap_h5ad)) is True
+    assert v.errors == []
+
+
+def test_old_layout_obs_index_is_not_a_column(cap_h5ad):
+    # anndata before 0.7 stored obs as one compound dataset whose first field is the index.
+    with h5py.File(cap_h5ad, "a") as f:
+        names = [name for name in f["obs"].attrs["column-order"] if name.startswith("author_annotation--")]
+        del f["obs"]
+        f.create_dataset("obs", data=np.zeros(4, dtype=[(name, "S8") for name in names]))
+
+    v = HCACellAnnotationValidator()
+    assert v.validate_adata(str(cap_h5ad)) is False
+    assert v.errors == [f"Annotation set 'author_annotation' is missing required obs column '{names[0]}'."]

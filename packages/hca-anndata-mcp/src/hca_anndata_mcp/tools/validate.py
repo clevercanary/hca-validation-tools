@@ -3,6 +3,7 @@
 from pathlib import Path
 
 import hca_schema_validator
+from hca_anndata_tools._io import gate_h5ad_paths
 from hca_anndata_tools.write import resolve_latest
 from hca_schema_validator import HCACellAnnotationValidator, HCAValidator, ObjectKind
 
@@ -56,6 +57,7 @@ def validate_schema(path: str, object_kind: ObjectKind) -> dict:
         return {"error": str(e)}
 
 
+@gate_h5ad_paths
 def validate_cell_annotation(path: str) -> dict:
     """Validate an .h5ad file against the HCA Cell Annotation schema.
 
@@ -79,7 +81,8 @@ def validate_cell_annotation(path: str) -> dict:
     Returns:
         Dict with ``filename``, ``validator_version`` (the hca-schema-validator
         release), ``is_valid``, ``error_count``, ``warning_count``, ``errors``
-        (list of str), and ``warnings`` (list of str). On failure, ``error`` is returned instead.
+        (list of str), and ``warnings`` (list of str). On failure, including a
+        file anndata cannot open, ``error`` is returned instead.
     """
     try:
         path = resolve_latest(path)
