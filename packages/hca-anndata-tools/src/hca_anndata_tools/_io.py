@@ -34,8 +34,8 @@ if TYPE_CHECKING:
 
 # The HCA placeholder vocabulary (case-insensitive): obs values that mean
 # "no data". replace_placeholder_values blanks exact (lowercased) matches of
-# these; backfill_obs_from_source replaces them, and empty/whitespace values,
-# in its target, but copies a source's placeholder as a value.
+# these; backfill_obs_from_source replaces them in its target with real values,
+# and copies a source's placeholder only into a blank cell.
 DEFAULT_PLACEHOLDERS = [
     "unknown",
     "na",

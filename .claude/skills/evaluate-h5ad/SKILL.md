@@ -175,15 +175,16 @@ Report differences as differences. The check does not say which side is right: i
 
 Integrated objects, when `check_source_obs` ran.
 
-**Goal:** the wrangler can see which obs columns will still need values after `/curate-h5ad`'s mechanical fixes, and where those values could come from, and can decide column by column. A column belongs here when the HCA schema errors report it missing, or when a source dataset holds values for its empty cells. `/curate-h5ad` asks its questions from this list.
+**Goal:** the wrangler can see which obs columns will still need values after `/curate-h5ad`'s mechanical fixes, and where those values could come from, and can decide column by column. A column belongs here when the HCA schema errors report it missing, or when a source dataset holds values for its empty cells or real values for cells that hold a placeholder. `/curate-h5ad` asks its questions from this list.
 
-Work it out from `check_source_obs` and the tracker's `hca_schema` errors, checked against this file, because the tracker describes the file as uploaded. One table row per column: the cells missing, the cells each source dataset can fill, and the cells no source can fill. When no cell was compared, or nothing is missing, say so in one line instead.
+Work it out from `check_source_obs` and the tracker's `hca_schema` errors, checked against this file, because the tracker describes the file as uploaded. One table row per column: the blank cells (all of them when the column is absent), the cells that hold a placeholder, the cells each source dataset can fill, and the blank cells no source can fill. Where a source would replace a placeholder, show what replaces what, with cell counts (`unknown` → `L1`, 500 cells). When no cell was compared, or no column belongs here, say so in one line instead.
 
 What you need to know:
 
 - The source datasets' values are trusted. Report what can be copied; do not judge it.
-- `backfill_obs_from_source` copies from one source dataset per call, by cell ID. It fills cells that are blank or hold a placeholder such as `unknown`, and never overwrites a real value. `check_source_obs` counts a placeholder as a value, so its `missing_in_object` leaves those cells out.
+- `backfill_obs_from_source` copies from one source dataset per call, by cell ID. It fills blank cells with whatever the source holds, replaces a placeholder such as `unknown` only with a real value, and never overwrites a real value. `check_source_obs` counts a placeholder as a value: where the source holds a different value, the cell is under `differ`, not `missing_in_object`. Its `pairs` show which value would replace which, but stop at 20 per row, so find the placeholder cells with `get_descriptive_stats` (`value_counts=True`), and when a row has 20 pairs, say that a count taken from them is a minimum.
 - It copies text columns only. One column of numbers or true/false values, in the object or the source, makes it refuse the whole call, so say which columns it can't copy.
+- Cell types come from CAP and are never copied from a source, so leave `author_cell_type` and `cell_type_ontology_term_id` off this list.
 - A cell in more than one source dataset (`cells_claimed_twice`) has to be settled before anything is copied.
 - `convert_cellxgene_to_hca` fills `organism_ontology_term_id` in obs from `uns`.
 

@@ -5,9 +5,9 @@ carry placeholders ("unknown", NaN) for columns whose true values survive in
 the source dataset the cells came from, or lack the column (#985). The join key
 is the obs index, and the never-overwrite rule is the core contract — a value
 is written only where the target is blank (NaN or empty) or holds a recognized
-placeholder. The source is taken at its word: any value it holds is copied,
-"unknown" included. A real target value that disagrees with the source is left
-alone and reported as a conflict.
+placeholder. The source is taken at its word, "unknown" included, but its
+placeholders fill only blank cells. Any other disagreement is left alone and
+reported as a conflict.
 
 Partial overlap is the normal case, not an oddity: an integrated object
 filters cells and draws from several sources, so source cells absent from the
@@ -310,14 +310,13 @@ def backfill_obs_from_source(
     """Copy obs values from a source h5ad into a target, filling only gaps.
 
     Joins source cells to target cells on the obs index and, for each
-    requested column, writes the source value into every matched target cell
-    that is blank (NaN or empty) or holds a recognized placeholder such as
-    "unknown" (the same list replace_placeholder_values uses). Any source
-    value that is not blank is copied as it is, "unknown" and "na" included,
-    so correct the source first. A real target value is never overwritten:
-    where it disagrees with the source it is counted as a conflict and
-    reported with examples. Source cells with no matching target cell are
-    skipped silently — the target may have filtered them out.
+    requested column, fills matched target cells. A blank cell (NaN or empty)
+    takes any source value that is not blank, "unknown" and "na" included, so
+    correct the source first. A recognized placeholder such as "unknown" (the
+    same list replace_placeholder_values uses) is replaced only by a real
+    value. Any other difference, two different placeholders included, leaves
+    the target as it is and is reported as a conflict with examples. Source
+    cells with no matching target cell are skipped silently.
 
     A column the target lacks is refused, unless ``create_missing_columns``
     is set: it is then created as an unordered categorical, with unmatched
@@ -428,10 +427,13 @@ def backfill_obs_from_source(
             differs_m = tgt_blank_m & ~src_blank_m
             differs_m[both_set] = tgt["values"][matched_rows[both_set]] != src_values_m[both_set]
 
-            fill_m = tgt_fillable_m & differs_m
+            # Placeholders differ in meaning: in manner_of_death "not applicable"
+            # is a living donor, which a source's "unknown" must not replace.
+            src_real_m = ~src["fillable"][source_rows]
+            fill_m = differs_m & (tgt_blank_m | (tgt_fillable_m & src_real_m))
             fill_rows = matched_rows[fill_m]
             fill_values = src_values_m[fill_m]
-            conflict_m = np.flatnonzero(~tgt_fillable_m & differs_m)
+            conflict_m = np.flatnonzero(differs_m & ~fill_m)
 
             filled = len(fill_rows)
             if filled and tgt["kind"] == "categorical" and tgt["ordered"]:

@@ -815,19 +815,21 @@ def test_source_placeholders_are_copied_into_blank_cells(tmp_path, create):
         assert stats["pct_full_after"] == 100.0
 
 
-def test_target_placeholder_takes_the_sources_value(tmp_path):
-    """c1 takes a real value, c2 another placeholder; c3 already agrees; c4's real value stays."""
+def test_target_placeholder_takes_only_a_real_value(tmp_path):
+    """c1 takes a real value; c2's other placeholder and c4's real value stay; c3 agrees; c5's source is blank."""
+    cells = ["c1", "c2", "c3", "c4", "c5"]
     target = _make_h5ad(
-        tmp_path / "target.h5ad", ["c1", "c2", "c3", "c4"], {"m": ["unknown", "unknown", "unknown", "1"]}
+        tmp_path / "target.h5ad", cells, {"m": ["unknown", "not applicable", "unknown", "1", "unknown"]}
     )
-    source = _make_h5ad(tmp_path / "source.h5ad", ["c1", "c2", "c3", "c4"], {"m": ["2", "na", "unknown", "unknown"]})
+    source = _make_h5ad(tmp_path / "source.h5ad", cells, {"m": ["2", "unknown", "unknown", "unknown", None]})
 
     result = backfill_obs_from_source(target, source, ["m"])
 
-    assert list(ad.read_h5ad(result["output_path"]).obs["m"]) == ["2", "na", "unknown", "1"]
+    assert list(ad.read_h5ad(result["output_path"]).obs["m"]) == ["2", "not applicable", "unknown", "1", "unknown"]
     stats = result["per_column"]["m"]
-    assert (stats["filled"], stats["already_set"], stats["source_missing"]) == (2, 2, 0)
-    assert stats["conflict_examples"] == [["c4", "1", "unknown"]]
+    assert (stats["filled"], stats["already_set"], stats["source_missing"]) == (1, 3, 1)
+    assert stats["conflicts"] == 2
+    assert stats["conflict_examples"] == [["c2", "not applicable", "unknown"], ["c4", "1", "unknown"]]
     assert (stats["missing_before"], stats["missing_after"]) == (0, 0)
 
 
