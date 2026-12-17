@@ -282,8 +282,8 @@ target is constrained.
    Since #661 no read proceeds on a file its own open rejects. The fifteen
    tools that had no open at all get one from `gate_h5ad_paths`; the ten that
    already opened through `open_h5ad` keep their own mode, which reads at
-   least as much, so nothing slips past either. The gate's open and a tool's
-   own `backed="r"` open both leave layer values on disk (Scope).
+   least as much, so nothing slips past either. The gate's open, and a tool's
+   own `open_h5ad(path, backed="r")`, both leave layer values on disk (Scope).
    A raw h5py read is permitted only where the job is the storage layer
    itself — inspecting or preserving chunking, compression, dtype, attrs —
    and the reason must be stated at the site. "It seemed simpler" is not a
