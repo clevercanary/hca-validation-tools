@@ -31,10 +31,11 @@ rejects.
 
 ## Scope: the files we operate on
 
-**We operate on files anndata can read.** A file `ad.read_h5ad` cannot open
-is out of scope — refused, not repaired, not partially processed. The
-predicate is anndata's own, so this document maintains no list of failure
-modes: whatever `ad.read_h5ad` raises on is out, by definition.
+**We operate on files anndata can read.** A file
+`open_h5ad(path, backed="r")` cannot open is out of scope — refused, not
+repaired, not partially processed. That open uses anndata's own readers
+("What the gate's open reads", below), so this document maintains no list of
+failure modes: whatever the open raises on is out, by definition.
 
 **We are not in the diagnosis business.** A file anndata cannot open gets
 anndata's own error and nothing else. We do not inspect it, report on its
@@ -49,6 +50,22 @@ named in `GATED_PATH_PARAMS` through anndata before the tool body runs. The
 gate is per *path*, not per tool: `copy_cap_annotations` opened its source
 through anndata and read its target with raw h5py, so a per-tool audit passed
 it while an unopenable target was still snapshotted and written.
+
+**What the gate's open reads.** `open_h5ad(path, backed="r")` reads every
+element that `ad.read_h5ad(path, backed="r")` reads, with anndata's readers,
+except the values of a layer:
+
+- For a layer encoded `csr_matrix`, `csc_matrix` or `array`, the open reads
+  the encoding and checks the stored shape against `obs` and `var`. The
+  values stay on disk, as anndata leaves the values of `X` and `raw.X`.
+- So a damaged value inside `X`, `raw.X` or a layer passes the gate, and so
+  does a sparse one that lacks its `data`, `indices` or `indptr`. The tool
+  that reads that matrix meets it.
+- A file in a layout older than anndata 0.8 (`_io._has_old_layout`) is
+  opened by `ad.read_h5ad(path, backed="r")` itself, layers included.
+
+The reason is memory. A layer read whole can be larger than the machine's
+memory, and the gate opens the file before each gated tool runs.
 
 **CAP is the system of record for its exports; we never write to one.** A
 CAP export is a copy of a record CAP owns. Editing it does not update that
@@ -231,7 +248,9 @@ follows cellxgene-schema, and moves only when the vendored validator moves;
 `allow_write_nullable_strings=False` default and its `StringArray` refusal
 are the versioned facts behind principle 5; (c) when cellxgene-schema does
 bump anndata someday, this document's write-profile claims are the checklist
-of behaviors to re-verify.
+of behaviors to re-verify; (d) `_io._read_backed` reads the elements that
+anndata 0.11's `read_h5ad_backed` reads, so compare the two again when the
+pin moves.
 
 ## The tool taxonomy
 
@@ -263,7 +282,8 @@ target is constrained.
    Since #661 no read proceeds on a file its own open rejects. The fifteen
    tools that had no open at all get one from `gate_h5ad_paths`; the ten that
    already opened through `open_h5ad` keep their own mode, which reads at
-   least as much, so nothing slips past either.
+   least as much, so nothing slips past either. The gate's open and a tool's
+   own `backed="r"` open both leave layer values on disk (Scope).
    A raw h5py read is permitted only where the job is the storage layer
    itself — inspecting or preserving chunking, compression, dtype, attrs —
    and the reason must be stated at the site. "It seemed simpler" is not a

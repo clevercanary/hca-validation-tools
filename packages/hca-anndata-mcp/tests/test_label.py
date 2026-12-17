@@ -7,7 +7,7 @@ import anndata as ad
 import pytest
 
 from hca_anndata_mcp.tools.label import label_h5ad
-from hca_anndata_tools.testing import create_sample_h5ad
+from hca_anndata_tools.testing import add_layers, assert_layers_kept, create_sample_h5ad
 from hca_schema_validator.testing import create_labelable_h5ad
 
 
@@ -42,6 +42,15 @@ def test_label_h5ad_happy_path(labelable_path):
     assert "observation_joinid" in labeled.obs.columns
     for col in ("tissue", "cell_type", "assay", "organism"):
         assert col in labeled.obs.columns
+
+
+def test_label_h5ad_keeps_layers(labelable_path):
+    add_layers(labelable_path)
+
+    result = label_h5ad(str(labelable_path))
+
+    assert "error" not in result, result
+    assert_layers_kept(labelable_path, result["output_path"])
 
 
 def test_label_h5ad_writes_edit_log_entry(labelable_path):

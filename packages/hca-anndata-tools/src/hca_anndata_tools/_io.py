@@ -12,13 +12,14 @@ import gc
 import inspect
 import os
 import warnings
-from contextlib import contextmanager, suppress
+from contextlib import ExitStack, contextmanager, suppress
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal, ParamSpec, cast
 
 import anndata as ad
 import h5py
 import pandas as pd
+from anndata.experimental import read_dispatched
 from anndata.io import read_elem, sparse_dataset, write_elem
 
 from ._errors import Refusal
@@ -129,16 +130,61 @@ def _masked_categories_open_error(path: str) -> str | None:
     return None
 
 
+def _has_old_layout(f: h5py.File) -> bool:
+    """True if the root, ``raw`` or ``obs`` is in a layout anndata wrote before 0.8.
+
+    Raises:
+        KeyError: The file has no ``obs``, which anndata's backed read also refuses.
+    """
+    return (
+        "encoding-type" not in f.attrs
+        or any(key.startswith("raw.") for key in f)  # pyright: ignore[reportOptionalMemberAccess]
+        or isinstance(f["obs"], h5py.Dataset)
+    )
+
+
+def _layer_on_disk(func, elem_name: str, elem, iospec):
+    """``read_dispatched`` callback that leaves a sparse or dense matrix under ``/layers`` on disk."""
+    if elem.parent.name == "/layers":
+        if iospec.encoding_type in _SPARSE_MATRIX_ENCODINGS:
+            return sparse_dataset(elem)
+        if iospec.encoding_type == "array":
+            return elem
+    return func(elem)
+
+
+def _read_backed(path: str, f: h5py.File) -> ad.AnnData:
+    """A read-only backed AnnData whose layers read their values from ``f``.
+
+    A file in a layout older than anndata 0.8 is read by ``ad.read_h5ad``, layers included.
+    """
+    if _has_old_layout(f):
+        return ad.read_h5ad(path, backed="r")
+    # Ours, not ad.read_h5ad: anndata's backed read keeps X and raw.X on disk
+    # but reads every layer whole. These are the elements it reads, with its
+    # readers; the callback changes only what a layer comes back as.
+    elems = {
+        key: read_dispatched(f[key], _layer_on_disk)
+        for key in ("obsm", "varm", "obsp", "varp", "uns", "layers", "obs", "var")
+        if key in f
+    }
+    raw = {key: read_elem(f[f"raw/{key}"]) for key in ("var", "varm") if f"raw/{key}" in f}
+    return ad.AnnData(filename=path, filemode="r", raw=raw, **elems)
+
+
 @contextmanager
-def open_h5ad(path: str, backed: Literal["r", "r+"] | None = "r"):
+def open_h5ad(path: str, backed: Literal["r"] | None = "r"):
     """Open an h5ad file with automatic cleanup.
 
     Args:
         path: Absolute path to an .h5ad file.
-        backed: Backing mode. Use "r" for read-only (default), None for full in-memory read.
+        backed: Backing mode. "r" (default) is read-only and keeps X and raw.X
+            on disk, and each layer too unless the file is in a layout older
+            than anndata 0.8; None reads the whole file into memory.
 
     Yields:
-        An AnnData object.
+        An AnnData object. A layer left on disk is a backed sparse dataset or
+        an ``h5py.Dataset``, usable only inside the ``with`` block.
 
     Raises:
         ValueError: With the column named, when the file holds a categorical
@@ -150,19 +196,24 @@ def open_h5ad(path: str, backed: Literal["r", "r+"] | None = "r"):
             ``str(e)`` and drop it (#657). Since #661 every tool reaches
             this refusal, through :func:`gate_h5ad_paths`.
     """
-    try:
-        adata = ad.read_h5ad(path, backed=backed)
-    except ValueError as e:
-        if "Categorical categories cannot be null" in str(e) and (named := _masked_categories_open_error(path)):
-            raise Refusal(named) from e
-        raise
-    try:
-        yield adata
-    finally:
-        if hasattr(adata, "file") and adata.file is not None:
-            adata.file.close()
-        del adata
-        gc.collect()
+    with ExitStack() as stack:
+        try:
+            if backed == "r":
+                # A handle of our own for the layers: anndata closes adata.file when it writes.
+                adata = _read_backed(path, stack.enter_context(h5py.File(path, "r")))
+            else:
+                adata = ad.read_h5ad(path)
+        except ValueError as e:
+            if "Categorical categories cannot be null" in str(e) and (named := _masked_categories_open_error(path)):
+                raise Refusal(named) from e
+            raise
+        try:
+            yield adata
+        finally:
+            if hasattr(adata, "file") and adata.file is not None:
+                adata.file.close()
+            del adata
+            gc.collect()
 
 
 # The parameter names that carry a caller-supplied h5ad path. Gating is per
@@ -184,8 +235,8 @@ def gate_h5ad_paths(fn: Callable[_P, dict]) -> Callable[_P, dict]:
     reported success. This decorator is that rule's enforcement (#661).
 
     Every parameter named in :data:`GATED_PATH_PARAMS` is opened through
-    anndata first, in declaration order. ``ad.read_h5ad`` is the whole
-    predicate, so there is no list of failure modes here — a truncated
+    anndata first, in declaration order. ``open_h5ad(path, backed="r")`` is
+    the whole predicate, so there is no list of failure modes here — a truncated
     download and a masked-categories column arrive as the same refusal.
 
     **We are not in the diagnosis business.** The gate is unconditional: a

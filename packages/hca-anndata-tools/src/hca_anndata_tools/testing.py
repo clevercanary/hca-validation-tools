@@ -2,12 +2,14 @@
 
 from collections.abc import Sequence
 from pathlib import Path
+from typing import cast
 
 import anndata as ad
 import h5py
 import numpy as np
 import pandas as pd
 import scipy.sparse as sp
+from anndata.io import write_elem
 
 
 def create_sample_h5ad(path: Path) -> Path:
@@ -288,6 +290,45 @@ def assert_no_snapshot_written(path) -> None:
     from .write import _is_timestamped
 
     assert not [p for p in Path(path).parent.iterdir() if _is_timestamped(str(p))]
+
+
+def add_layers(path) -> None:
+    """Add an int64 CSR layer, a float32 CSC layer and a float64 dense layer to the h5ad at ``path``."""
+    rng = np.random.default_rng(0)
+    adata = ad.read_h5ad(path, backed="r")
+    shape = adata.shape
+    adata.file.close()
+    counts = rng.integers(0, 5, size=shape)
+    with h5py.File(path, "a") as f:
+        layers = cast(h5py.Group, f["layers"])
+        write_elem(layers, "counts_csr", sp.csr_matrix(counts.astype(np.int64)))
+        write_elem(layers, "counts_csc", sp.csc_matrix(counts.astype(np.float32)))
+        write_elem(layers, "dense", rng.random(shape))
+
+
+def _stored_arrays(item: h5py.Group | h5py.Dataset) -> dict[str, h5py.Dataset]:
+    if isinstance(item, h5py.Dataset):
+        return {"": item}
+    return {key: cast(h5py.Dataset, stored) for key, stored in item.items()}
+
+
+def assert_layers_kept(before, after) -> None:
+    """Each layer stored in ``before`` is stored in ``after`` with the same encoding, shape, dtypes and values."""
+    with h5py.File(before) as f_before, h5py.File(after) as f_after:
+        layers, kept_layers = cast(h5py.Group, f_before["layers"]), cast(h5py.Group, f_after["layers"])
+        assert len(layers) > 0
+        assert set(kept_layers) == set(layers)
+        for name in layers:
+            item = cast("h5py.Group | h5py.Dataset", layers[name])
+            kept = cast("h5py.Group | h5py.Dataset", kept_layers[name])
+            assert set(kept.attrs) == set(item.attrs), name
+            for attr, value in item.attrs.items():
+                assert np.array_equal(kept.attrs[attr], value), f"{name} {attr}"  # pyright: ignore[reportArgumentType]
+            stored, kept_stored = _stored_arrays(item), _stored_arrays(kept)
+            assert kept_stored.keys() == stored.keys(), name
+            for key, dataset in stored.items():
+                assert kept_stored[key].dtype == dataset.dtype, f"{name}/{key}"
+                assert np.array_equal(kept_stored[key][()], dataset[()]), f"{name}/{key}"
 
 
 def make_nullable_string_array(parent: h5py.Group, name: str, *, masked: int = 0) -> None:
