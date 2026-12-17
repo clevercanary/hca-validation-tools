@@ -26,6 +26,9 @@ def view_data(
     For array attributes (X, layers, obsm, etc.): returns a numeric slice.
     For uns: returns the value directly (dicts, strings, arrays).
 
+    Each start and end pair selects what a Python slice selects: a negative index
+    counts from the end, and an index past the end stops at the end.
+
     Args:
         path: Absolute path to an .h5ad file.
         attribute: One of 'obs', 'var', 'X', 'obsm', 'varm', 'obsp', 'varp', 'layers', 'uns'.
@@ -95,10 +98,18 @@ def _view_dataframe(
     }
 
 
+def _resolve_slice(start: int, end: int, length: int) -> slice:
+    """Resolve ``start:end`` on an axis of ``length`` as numpy does, to ``0 <= start <= stop <= length``."""
+    resolved_start, resolved_stop, _ = slice(start, end).indices(length)
+    return slice(resolved_start, max(resolved_start, resolved_stop))
+
+
 def _view_array(arr, row_start: int, row_end: int, col_start: int, col_end: int) -> dict:
     """View a slice of an array-like object."""
     shape = arr.shape
-    sliced = arr[row_start:row_end] if len(shape) == 1 else arr[row_start:row_end, col_start:col_end]
+    # anndata's on-disk sparse matrices return wrong rows, or fail, for a negative or reversed slice.
+    rows = _resolve_slice(row_start, row_end, shape[0])
+    sliced = arr[rows] if len(shape) == 1 else arr[rows, _resolve_slice(col_start, col_end, shape[1])]
 
     if hasattr(sliced, "toarray"):
         sliced = sliced.toarray()

@@ -3,8 +3,9 @@
 import anndata as ad
 import h5py
 import numpy as np
+import pytest
 
-from hca_anndata_tools.testing import add_layers
+from hca_anndata_tools.testing import add_layers, create_sample_h5ad
 from hca_anndata_tools.view import view_data
 
 
@@ -63,6 +64,78 @@ def test_view_dense_layer(sample_h5ad_for_write):
     assert result["dtype"] == "float64"
     with h5py.File(sample_h5ad_for_write) as f:
         np.testing.assert_array_equal(result["data"], f["layers/dense"][1:4, 2:6])  # pyright: ignore[reportIndexIssue]
+
+
+_MATRICES: dict[str, tuple[str, str | None]] = {
+    "X": ("X", None),
+    "counts_csr": ("layers", "counts_csr"),
+    "counts_csc": ("layers", "counts_csc"),
+    "dense": ("layers", "dense"),
+}
+
+# Each pair is read against both axes of the 50 x 20 sample file.
+_SLICES = [
+    pytest.param(2, 6, id="ordinary"),
+    pytest.param(-5, -2, id="both-negative"),
+    pytest.param(-5, 1000, id="negative-start-to-the-end"),
+    pytest.param(0, -15, id="negative-end"),
+    pytest.param(8, 3, id="reversed"),
+    pytest.param(-2, -5, id="reversed-negative"),
+    pytest.param(15, 1000, id="end-past-the-axis"),
+    pytest.param(-1000, 3, id="start-before-the-axis"),
+    pytest.param(1000, 2000, id="both-past-the-axis"),
+]
+
+
+@pytest.fixture(scope="module")
+def layered_h5ad(tmp_path_factory):
+    path = create_sample_h5ad(tmp_path_factory.mktemp("view") / "layered.h5ad")
+    add_layers(path)
+    return path
+
+
+@pytest.fixture(scope="module")
+def stored(layered_h5ad) -> dict[str, np.ndarray]:
+    adata = ad.read_h5ad(layered_h5ad)
+    return {
+        "X": adata.X.toarray(),  # pyright: ignore[reportOptionalMemberAccess, reportAttributeAccessIssue]
+        "counts_csr": adata.layers["counts_csr"].toarray(),
+        "counts_csc": adata.layers["counts_csc"].toarray(),
+        "dense": np.asarray(adata.layers["dense"]),
+    }
+
+
+def _assert_views(result: dict, expected: np.ndarray) -> None:
+    assert "error" not in result, result
+    assert result["slice_shape"] == list(expected.shape)
+    np.testing.assert_array_equal(np.asarray(result["data"]).reshape(expected.shape), expected)
+
+
+@pytest.mark.parametrize("name", _MATRICES)
+@pytest.mark.parametrize(("start", "end"), _SLICES)
+def test_view_slices_rows_as_numpy_does(layered_h5ad, stored, name, start, end):
+    attribute, key = _MATRICES[name]
+
+    result = view_data(str(layered_h5ad), attribute, key, row_start=start, row_end=end, col_start=1, col_end=4)
+
+    _assert_views(result, stored[name][start:end, 1:4])
+
+
+@pytest.mark.parametrize("name", _MATRICES)
+@pytest.mark.parametrize(("start", "end"), _SLICES)
+def test_view_slices_columns_as_numpy_does(layered_h5ad, stored, name, start, end):
+    attribute, key = _MATRICES[name]
+
+    result = view_data(str(layered_h5ad), attribute, key, row_start=1, row_end=4, col_start=start, col_end=end)
+
+    _assert_views(result, stored[name][1:4, start:end])
+
+
+def test_view_slices_one_dimensional_array_as_numpy_does(sample_h5ad):
+    result = view_data(str(sample_h5ad), attribute="uns", key="batch_condition", row_start=-1, row_end=5)
+
+    assert result["full_shape"] == [2]
+    assert result["data"] == ["batch2"]
 
 
 def test_view_uns(sample_h5ad):
