@@ -171,6 +171,25 @@ Then, if any `discrepancies` row has `group` `"cell_type"`, render those rows th
 
 Report differences as differences. The check does not say which side is right: in kidney v1 the object carries the right `library_id` and the source dataset the wrong one, and for donors HKB26/HKB27 the reverse. Never call a side wrong from this table alone. A field that agrees but is wrong on both sides (kidney's `gene_annotation_version`) is the validator's finding, not this one.
 
+### Missing values and how they could be filled
+
+Integrated objects, when `check_source_obs` ran.
+
+**Goal:** the wrangler can see which obs columns will still need values after `/curate-h5ad`'s mechanical fixes, and where those values could come from, and can decide column by column. A column belongs here when the HCA schema errors report it missing, or when a source dataset holds values for its empty cells or real values for cells that hold a placeholder. `/curate-h5ad` asks its questions from this list.
+
+Work it out from `check_source_obs` and the tracker's `hca_schema` errors, checked against this file, because the tracker describes the file as uploaded. One table row per column: the blank cells (all of them when the column is absent), the cells that hold a placeholder, the cells each source dataset can fill, and the blank cells no source can fill. Where a source would replace a placeholder, show what replaces what, with cell counts (`unknown` → `L1`, 500 cells). When no cell was compared, or no column belongs here, say so in one line instead.
+
+What you need to know:
+
+- The source datasets' values are trusted. Report what can be copied; do not judge it.
+- `backfill_obs_from_source` copies from one source dataset per call, by cell ID. It fills blank cells with whatever the source holds, replaces a placeholder such as `unknown` only with a real value, and never overwrites a real value. `check_source_obs` counts a placeholder as a value: where the source holds a different value, the cell is under `differ`, not `missing_in_object`. Its `pairs` show which value would replace which, but stop at 20 per row, so find the placeholder cells with `get_descriptive_stats` (`value_counts=True`), and when a row has 20 pairs, say that a count taken from them is a minimum.
+- It copies text columns only. One column of numbers or true/false values, in the object or the source, makes it refuse the whole call, so say which columns it can't copy.
+- Cell types come from CAP and are never copied from a source, so leave `author_cell_type` and `cell_type_ontology_term_id` off this list.
+- A cell in more than one source dataset (`cells_claimed_twice`) has to be settled before anything is copied.
+- `convert_cellxgene_to_hca` fills `organism_ontology_term_id` in obs from `uns`.
+
+When the tracker lists source datasets that are not in the local folder, name them: downloading them may fill more cells. Anything else that can't be copied has to come from the integration team, and the wrangler may prefer that for the rest too. Give the options; do not choose one.
+
 ## 4. Storage & compression
 
 Render one row per dataset that `get_storage_info` actually returns — the shape depends on the matrix format:
@@ -284,6 +303,7 @@ Format the timestamp as `YYYY-MM-DD HH:MM:SS` (drop the `T` and the fractional s
 - Missing CAP forces at least **needs work** when the file needs it by Section 6's CAP requirement — every integrated object, and a source dataset with a `cap_url` or that the wrangler says goes to CAP — whether or not the tracker has validated the file. The action is to import CAP from a current export with `/curate-h5ad`.
 - CAP in the deprecated top-level layout forces at least **needs work**: no tool accepts it, and `copy_cap_annotations` refuses such a file as its target. Which action applies depends on the edit log. With an `import_cap_annotations` entry from `hca-anndata-tools`, our own import put the CAP there: `strip_cap_annotations` removes it, then `copy_cap_annotations` re-imports from a current export. Without one, `strip_cap_annotations` refuses (it removes only what our import wrote), and the CAP has to be re-exported from CAP with its metadata under `uns['cap_metadata']`. `/curate-h5ad` does not run the strip today; it reports this layout for a CAP re-export.
 - CAP currency `behind` or `export_stale` forces at least **needs work**: the object would ship annotations CAP has replaced. `behind` → re-import from `export.path` with `/curate-h5ad`; `export_stale` → download the current export from the tracker's `cap_url` into `cap-source/` and evaluate again.
+- Missing values from Section 3's list are one action per column, with its options as that section states them. Never write that they will be copied: the wrangler chooses.
 - If `check_schema_type` reported `cellxgene`, the first action is `convert_cellxgene_to_hca`.
 - If the file is HCA-layout and has no labeling edit-log entry (`populate_labels`, or the older `label_h5ad`), recommend running `/curate-h5ad` so `populate_labels` fills `var['feature_name']` and the obs ontology labels before CAP handoff or marker-gene validation.
 
