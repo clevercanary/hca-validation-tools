@@ -968,6 +968,22 @@ def test_tier_2_titles_are_title_case(tier_2_attributes):
     assert {name: words for name, words in breaking.items() if words} == {}
 
 
+_BLOOD_TEST_PREFIXES = ("Blood Test - ", "Hep B Infection Status - ", "Hep C - ", "HIV - ")
+
+
+def test_tier_2_blood_test_titles(tier_2_attributes):
+    # Contract rule 7.8: one prefix for every blood test, and a unit title is its value title plus " Unit" (#996).
+    blood = {name: a["title"] for name, a in tier_2_attributes.items() if name.startswith("bloodtest_")}
+    assert {n: t for n, t in blood.items() if not t.startswith(_BLOOD_TEST_PREFIXES) or "Serum" in t} == {}
+    units = {n.removesuffix("_unit"): t for n, t in blood.items() if n.endswith("_unit")}
+    assert {v: t for v, t in units.items() if v in blood and t != blood[v] + " Unit"} == {}
+
+
+def test_tier_2_titles_have_no_joined_words(tier_2_attributes):
+    joined = ("Freetext", "Currentresidence", "Collectionsite", "Timepoint", "Datatype")
+    assert {n: a["title"] for n, a in tier_2_attributes.items() if any(w in a["title"] for w in joined)} == {}
+
+
 def _tier_2_errors(validator, target_class, record):
     return [result.message for result in validator.validate(record, target_class).results]
 
