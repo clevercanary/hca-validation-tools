@@ -173,24 +173,21 @@ Report differences as differences. The check does not say which side is right: i
 
 ### Missing values and how they could be filled
 
-Integrated objects, when `check_source_obs` ran. This is the list `/curate-h5ad` works from, so it says what is missing and what could fix it, and leaves the choice to the wrangler. Include:
+Integrated objects, when `check_source_obs` ran.
 
-- every `fields` row with `group` `"metadata"` and `missing_in_object` above zero: the sources hold values the object lacks, whether the object has the column (`in_object`) or not;
-- every obs column that the tracker's `hca_schema` errors report as missing, that this file also lacks (in `fields_absent`, or a `fields` row with `in_object: false`), and that has no such row: no source can fill it. The tracker's error describes the uploaded file, so a column this file already has is not listed.
+**Goal:** the wrangler can see which obs columns will still need values after `/curate-h5ad`'s mechanical fixes, and where those values could come from, and can decide column by column. A column belongs here when the HCA schema errors report it missing, or when a source dataset holds values for its empty cells. `/curate-h5ad` asks its questions from this list.
 
-Skip the section, with one line saying so, when there is neither. Otherwise:
+Work it out from `check_source_obs` and the tracker's `hca_schema` errors, checked against this file, because the tracker describes the file as uploaded. One table row per column: the cells missing, the cells each source dataset can fill, and the cells no source can fill. When no cell was compared, or nothing is missing, say so in one line instead.
 
-| Column | In the object | Cells the sources can fill | Source datasets (cells) | Cells empty in both |
-|---|---|---|---|---|
-| `sample_source` | column absent | 16,012 | `lukowski2019` (9,694), `menon2019` (6,318) | 0 |
-| `manner_of_death` | column absent | 0 | none | — |
+What you need to know:
 
-The source datasets and their cells are the field's `discrepancies` rows with `missing_in_object` above zero. Then read each listed column's type: in this file from `get_summary.obs_columns`, and in each source dataset named in the table from one `get_descriptive_stats` call on that file, with `columns` set to the columns it is listed for. Under the table, say each of these that applies:
+- The source datasets' values are trusted. Report what can be copied; do not judge it.
+- `backfill_obs_from_source` copies from one source dataset per call, by cell ID. It fills cells that are blank or hold a placeholder such as `unknown`, and never overwrites a real value. `check_source_obs` counts a placeholder as a value, so its `missing_in_object` leaves those cells out.
+- It copies text columns only. One column of numbers or true/false values, in the object or the source, makes it refuse the whole call, so say which columns it can't copy.
+- A cell in more than one source dataset (`cells_claimed_twice`) has to be settled before anything is copied.
+- `convert_cellxgene_to_hca` fills `organism_ontology_term_id` in obs from `uns`.
 
-- **Columns our tool can't copy** — a column whose `dtype` is a number or true/false (such as `int64`, `float64` or `bool`) in this file or in a listed source dataset. Name the column, the file and the `dtype`. `backfill_obs_from_source` copies text columns only, and one such column makes it refuse the whole call.
-- **Cells no source holds** — the `unaccounted_cells` count. No copy reaches them.
-- **Cells in more than one source** — the `cells_claimed_twice` count. Which source they came from has to be settled before anything is copied, because the copy goes by cell ID and cannot tell the sources apart.
-- **The options** — for a column the sources can fill: copy the values with `/curate-h5ad`, which asks first, or ask the integration team to add them. For a column our tool can't copy, a column no source can fill, or cells no source holds: the integration team has to supply the values. Do not pick one.
+When the tracker lists source datasets that are not in the local folder, name them: downloading them may fill more cells. Anything else that can't be copied has to come from the integration team, and the wrangler may prefer that for the rest too. Give the options; do not choose one.
 
 ## 4. Storage & compression
 
