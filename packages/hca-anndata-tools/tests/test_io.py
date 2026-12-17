@@ -1,5 +1,6 @@
 """Tests for the _io helpers that narrow uns access (#617)."""
 
+import tracemalloc
 import warnings
 
 import anndata as ad
@@ -7,16 +8,20 @@ import h5py
 import numpy as np
 import pandas as pd
 import pytest
+import scipy.sparse as sp
+from anndata.abc import CSCDataset, CSRDataset
 from anndata.io import write_elem
 
 from hca_anndata_tools import _io
 from hca_anndata_tools._io import (
     _decode_bytes,
+    _has_old_layout,
     compact_categories,
     encoding_of,
     index_length,
     is_writable_element,
     obs_index_name,
+    open_h5ad,
     read_batch_condition,
     read_categorical_data,
     read_edit_log_h5py,
@@ -29,7 +34,9 @@ from hca_anndata_tools._io import (
     verify_categorical_integrity,
 )
 from hca_anndata_tools.cap import cellxgene_schema_version
+from hca_anndata_tools.edit import view_edit_log
 from hca_anndata_tools.testing import (
+    add_layers,
     create_sample_h5ad,
     make_fixed_width_byte_array,
     make_nullable_index,
@@ -539,3 +546,162 @@ def test_read_element_gives_every_string_encoding_one_shape(tmp_path):
             assert values.dtype == object, key
             assert all(isinstance(v, str) for v in values), key
             assert list(values) == ["cell_0", "cell_1"], key
+
+
+def _write_layered(path, n_obs: int, n_vars: int) -> str:
+    """Write an h5ad holding every element a backed open reads, with a CSR, a CSC and a dense layer."""
+    rng = np.random.default_rng(0)
+    obs = pd.DataFrame({"n": rng.random(n_obs)}, index=[f"c{i}" for i in range(n_obs)])  # pyright: ignore[reportArgumentType]
+    var = pd.DataFrame({"n": rng.random(n_vars)}, index=[f"g{j}" for j in range(n_vars)])  # pyright: ignore[reportArgumentType]
+    x = sp.random(n_obs, n_vars, density=0.01, format="csr", dtype=np.float32, random_state=rng)  # pyright: ignore[reportCallIssue]
+    adata = ad.AnnData(X=x, obs=obs, var=var)
+    adata.varm["loadings"] = rng.random((n_vars, 3))
+    adata.raw = adata
+    adata.obsm["X_umap"] = rng.random((n_obs, 2))
+    adata.obsp["distances"] = sp.identity(n_obs, format="csr")
+    adata.varp["correlations"] = sp.identity(n_vars, format="csr")
+    adata.uns["title"] = "Layered"
+    adata.write_h5ad(path)
+    add_layers(path)
+    return str(path)
+
+
+@pytest.fixture
+def layered(tmp_path) -> str:
+    return _write_layered(tmp_path / "layered.h5ad", 200, 50)
+
+
+def _assert_same(actual, expected) -> None:
+    if isinstance(expected, pd.DataFrame):
+        pd.testing.assert_frame_equal(actual, expected)
+    elif sp.issparse(expected):
+        assert actual.shape == expected.shape
+        assert actual.dtype == expected.dtype
+        assert (actual != expected).nnz == 0
+    else:
+        np.testing.assert_array_equal(actual, expected)
+
+
+def _open_and_close(path: str) -> dict:
+    with open_h5ad(path):
+        return {}
+
+
+def test_backed_open_leaves_each_layer_on_disk(layered):
+    stored = ad.read_h5ad(layered).layers
+
+    with open_h5ad(layered) as adata:
+        assert isinstance(adata.layers["counts_csr"], CSRDataset)
+        assert isinstance(adata.layers["counts_csc"], CSCDataset)
+        assert isinstance(adata.layers["dense"], h5py.Dataset)
+        _assert_same(adata.layers["counts_csr"].to_memory(), stored["counts_csr"])
+        _assert_same(adata.layers["counts_csc"].to_memory(), stored["counts_csc"])
+        _assert_same(adata.layers["dense"][()], stored["dense"])
+
+
+@pytest.mark.parametrize("read", [_open_and_close, view_edit_log], ids=["open_h5ad", "through the gate"])
+def test_backed_open_reads_no_layer_whole(tmp_path, read):
+    path = _write_layered(tmp_path / "large.h5ad", 2000, 500)
+    with h5py.File(path) as f:
+        layer_bytes = f["layers/counts_csr/data"].nbytes + f["layers/counts_csr/indices"].nbytes  # pyright: ignore[reportAttributeAccessIssue]
+
+    tracemalloc.start()
+    try:
+        result = read(path)
+        peak = tracemalloc.get_traced_memory()[1]
+    finally:
+        tracemalloc.stop()
+
+    assert "error" not in result
+    assert layer_bytes > 8_000_000
+    assert peak < layer_bytes / 4
+
+
+def test_backed_open_matches_anndata_outside_layers(layered):
+    expected = ad.read_h5ad(layered, backed="r")
+
+    with open_h5ad(layered) as adata:
+        _assert_same(adata.obs, expected.obs)
+        _assert_same(adata.var, expected.var)
+        _assert_same(adata.raw.var, expected.raw.var)
+        _assert_same(adata.X.to_memory(), expected.X.to_memory())
+        _assert_same(adata.raw.X.to_memory(), expected.raw.X.to_memory())
+        assert dict(adata.uns) == dict(expected.uns) == {"title": "Layered"}
+        for attr, key in [("obsm", "X_umap"), ("varm", "loadings"), ("obsp", "distances"), ("varp", "correlations")]:
+            assert list(getattr(adata, attr)) == list(getattr(expected, attr)) == [key]
+            _assert_same(getattr(adata, attr)[key], getattr(expected, attr)[key])
+        assert list(adata.raw.varm) == list(expected.raw.varm) == ["loadings"]
+        _assert_same(adata.raw.varm["loadings"], expected.raw.varm["loadings"])
+    expected.file.close()
+
+
+def _misshape_a_layer(f: h5py.File) -> None:
+    f["layers/counts_csr"].attrs["shape"] = f["layers/counts_csr"].attrs["shape"] - np.array([1, 0])
+
+
+def _delete_obs(f: h5py.File) -> None:
+    del f["obs"]
+
+
+@pytest.mark.parametrize(
+    ("damage", "error", "match"),
+    [(_misshape_a_layer, ValueError, "incorrect shape"), (_delete_obs, KeyError, "obs")],
+)
+def test_backed_open_refuses_in_anndatas_words(layered, damage, error, match):
+    with h5py.File(layered, "a") as f:
+        damage(f)
+    with pytest.raises(error, match=match) as anndatas:
+        ad.read_h5ad(layered, backed="r")
+
+    with pytest.raises(error) as ours, open_h5ad(layered):
+        pass
+
+    assert str(ours.value) == str(anndatas.value)
+
+
+def test_backed_open_closes_the_file_its_layers_read(layered):
+    with open_h5ad(layered) as adata:
+        counts = adata.layers["counts_csr"]
+        assert counts.group
+
+    assert not counts.group
+
+
+def test_in_memory_open_reads_each_layer_into_memory(layered):
+    with open_h5ad(layered, backed=None) as adata:
+        assert isinstance(adata.layers["counts_csr"], sp.csr_matrix)
+        assert isinstance(adata.layers["dense"], np.ndarray)
+
+
+def _drop_root_encoding(f: h5py.File) -> None:
+    del f.attrs["encoding-type"]
+
+
+def _add_legacy_raw(f: h5py.File) -> None:
+    f.create_group("raw.X")
+
+
+def _store_obs_as_a_dataset(f: h5py.File) -> None:
+    del f["obs"]
+    f.create_dataset("obs", data=[1])
+
+
+@pytest.mark.parametrize("make_old", [_drop_root_encoding, _add_legacy_raw, _store_obs_as_a_dataset])
+def test_has_old_layout_is_true_for_each_marker(h5, make_old):
+    h5.attrs["encoding-type"] = "anndata"
+    h5.create_group("obs")
+    assert not _has_old_layout(h5)
+
+    make_old(h5)
+
+    assert _has_old_layout(h5)
+
+
+def test_backed_open_of_an_old_layout_file_reads_layers_as_anndata_does(layered):
+    stored = ad.read_h5ad(layered).layers["counts_csr"]
+    with h5py.File(layered, "a") as f:
+        _drop_root_encoding(f)
+
+    with open_h5ad(layered) as adata:
+        assert isinstance(adata.layers["counts_csr"], sp.csr_matrix)
+        _assert_same(adata.layers["counts_csr"], stored)

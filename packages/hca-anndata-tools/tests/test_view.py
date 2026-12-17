@@ -1,5 +1,10 @@
 """Tests for the view_data function."""
 
+import anndata as ad
+import h5py
+import numpy as np
+
+from hca_anndata_tools.testing import add_layers
 from hca_anndata_tools.view import view_data
 
 
@@ -41,6 +46,23 @@ def test_view_layer(sample_h5ad):
     result = view_data(str(sample_h5ad), attribute="layers", key="raw_counts", row_end=3, col_end=5)
     assert result["type"] == "array"
     assert result["slice_shape"] == [3, 5]
+    assert result["full_shape"] == [50, 20]
+    assert result["dtype"] == "float32"
+    stored = ad.read_h5ad(sample_h5ad).layers["raw_counts"]
+    np.testing.assert_array_equal(result["data"], stored[:3, :5].toarray())  # pyright: ignore[reportIndexIssue, reportAttributeAccessIssue]
+
+
+def test_view_dense_layer(sample_h5ad_for_write):
+    add_layers(sample_h5ad_for_write)
+
+    result = view_data(
+        str(sample_h5ad_for_write), attribute="layers", key="dense", row_start=1, row_end=4, col_start=2, col_end=6
+    )
+
+    assert result["full_shape"] == [50, 20]
+    assert result["dtype"] == "float64"
+    with h5py.File(sample_h5ad_for_write) as f:
+        np.testing.assert_array_equal(result["data"], f["layers/dense"][1:4, 2:6])  # pyright: ignore[reportIndexIssue]
 
 
 def test_view_uns(sample_h5ad):

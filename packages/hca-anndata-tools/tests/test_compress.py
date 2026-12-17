@@ -10,6 +10,7 @@ import pytest
 import scipy.sparse as sp
 
 from hca_anndata_tools.compress import compress_h5ad
+from hca_anndata_tools.testing import add_layers, assert_layers_kept
 
 
 def _write_uncompressed(path) -> None:
@@ -128,6 +129,16 @@ def test_compress_h5ad_data_roundtrip(uncompressed_h5ad):
     pd.testing.assert_frame_equal(original.var, compressed.var)
     np.testing.assert_array_equal(original.obsm["X_umap"], compressed.obsm["X_umap"])
     assert compressed.uns["title"] == original.uns["title"]
+
+
+def test_compress_h5ad_keeps_layers(uncompressed_h5ad):
+    add_layers(uncompressed_h5ad)
+
+    result = compress_h5ad(str(uncompressed_h5ad))
+
+    assert "error" not in result
+    assert_layers_kept(uncompressed_h5ad, result["output_path"])
+    assert _dataset_filter(result["output_path"], "layers/counts_csr/data") == ("gzip", 4)
 
 
 def test_compress_h5ad_invalid_compression(uncompressed_h5ad):

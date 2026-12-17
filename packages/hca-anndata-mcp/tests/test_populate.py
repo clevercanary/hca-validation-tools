@@ -11,6 +11,7 @@ import json
 import anndata as ad
 
 from hca_anndata_mcp.tools.populate import populate_labels
+from hca_anndata_tools.testing import add_layers, assert_layers_kept
 from hca_anndata_tools.write import EDIT_LOG_KEY, make_edit_entry
 from hca_schema_validator.testing import create_labelable_h5ad
 
@@ -38,6 +39,16 @@ def test_smoke_end_to_end(tmp_path):
     log = json.loads(written.uns["provenance"][EDIT_LOG_KEY])
     assert log[-1]["operation"] == "populate_labels"
     assert log[-1]["details"]["filled"] == result["filled"]
+
+
+def test_keeps_layers(tmp_path):
+    path = create_labelable_h5ad(tmp_path / "layered.h5ad")
+    add_layers(path)
+
+    result = populate_labels(str(path))
+
+    assert "error" not in result, result
+    assert_layers_kept(path, result["output_path"])
 
 
 def test_refuse_cellxgene_imported(tmp_path):
