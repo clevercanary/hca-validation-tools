@@ -896,6 +896,78 @@ def tier_2_validator():
     return Validator(str(TIER_2_SCHEMA_PATH), validation_plugins=[JsonschemaValidationPlugin(closed=True)])
 
 
+# Contract rule 7.7: Tier 2 titles are in Title Case, abbreviations in their usual form (#986).
+_TITLE_SMALL_WORDS = frozenset([
+    "a", "an", "and", "as", "at", "by", "for", "from", "in", "of", "on", "or", "over", "per", "the", "to", "vs", "with",
+])  # fmt: skip
+_CAPITAL_ABBREVIATIONS = [
+    "ABE", "AMD", "ANA", "ANCA", "BD", "BMI", "BOP", "BRCA", "CAL", "CAT", "CMV", "COPD", "COVID", "CPI", "DHEA", "DHT",
+    "DLCO", "DMFS", "DMFT", "DOI", "EBV", "ECG", "ER", "FAC", "FEV1", "FFA", "FRC", "FSH", "FVC", "GAD", "GBM", "GI",
+    "GOLD", "HDL", "HIV", "HLA", "HOMA", "IA2", "IAA", "IC", "ICDAS", "ID", "IR", "IVCD", "KCO", "LA", "LAV", "LBBB",
+    "LDL", "LGE", "LH", "LV", "LVEDV", "LVEF", "LVESV", "MASH", "MPS", "MRI", "NICU", "PFT", "PI", "PPD", "PR", "PW",
+    "QRS", "QT", "RBBB", "RV", "RVSP", "SHBG", "T1D", "TAPSE", "WHO", "ZNT8",
+]  # fmt: skip
+_MIXED_CASE = [
+    "mMRC", "hs", "kPa", "mmol", "min", "L", "uACR", "uPCR", "pH", "HbA1c", "IgA", "IgG", "IgM", "C1q", "HBcAg",
+    "HBeAg", "HBsAb", "HBsAg", "HCvAb", "NTproBNP",
+]  # fmt: skip
+_USUAL_FORM = {word.lower(): word for word in _CAPITAL_ABBREVIATIONS + _MIXED_CASE}
+
+
+def _title_case_breaks(title):
+    breaks = ["(S)"] if "(S)" in title else []
+    words = [w for w in re.split(r"[\s\-/(),]+", title.replace("(s)", "")) if w and not w[0].isdigit()]
+    for position, word in enumerate(words):
+        if word.lower() in _USUAL_FORM:
+            ok = word == _USUAL_FORM[word.lower()]
+        elif position > 0 and word.lower() in _TITLE_SMALL_WORDS:
+            ok = word.islower()
+        else:
+            ok = word == word[0].upper() + word[1:].lower()
+        if not ok:
+            breaks.append(word)
+    return breaks
+
+
+@pytest.mark.parametrize(
+    ("title", "breaks"),
+    [
+        ("Peri-implantitis Bop", ["implantitis", "Bop"]),
+        ("Age at pft", ["pft"]),
+        ("Cause Of Death", ["Of"]),
+        ("Gold Stage", ["Gold"]),
+        ("Mri - Lvef", ["Mri", "Lvef"]),
+        ("Blood Test - Hba1c", ["Hba1c"]),
+        ("Igg Distribution", ["Igg"]),
+        ("Periodontal Tooth Number(S)", ["(S)"]),
+        ("Receptor Status (Er/PR)", ["Er"]),
+        ("Blood TeST - Alanine Aminotransferase", ["TeST"]),
+        ("Blood TEST - Alanine Aminotransferase", ["TEST"]),
+        ("Known sample disease(s)", ["sample", "disease"]),
+        ("Peri-Implantitis BOP", []),
+        ("Age at PFT", []),
+        ("Cause of Death", []),
+        ("GOLD Stage", []),
+        ("MRI - LVEF", []),
+        ("Known Sample Disease(s)", []),
+        ("Blood Test - hs Troponin I", []),
+    ],
+)
+def test_title_case_breaks(title, breaks):
+    assert _title_case_breaks(title) == breaks
+
+
+def test_tier_2_titles_are_unique(tier_2_attributes):
+    # #986: the portal shows each title as a field's heading, so no two fields share one.
+    titles = Counter(a["title"] for a in tier_2_attributes.values())
+    assert {title: count for title, count in titles.items() if count > 1} == {}
+
+
+def test_tier_2_titles_are_title_case(tier_2_attributes):
+    breaking = {name: _title_case_breaks(a["title"]) for name, a in tier_2_attributes.items()}
+    assert {name: words for name, words in breaking.items() if words} == {}
+
+
 def _tier_2_errors(validator, target_class, record):
     return [result.message for result in validator.validate(record, target_class).results]
 

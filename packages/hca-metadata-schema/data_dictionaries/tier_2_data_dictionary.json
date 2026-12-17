@@ -1435,7 +1435,7 @@
         },
         {
           "name": "age_at_first_pregnancy",
-          "title": "Age at first pregnancy",
+          "title": "Age at First Pregnancy",
           "description": "Age of donor at the time of first pregnancy",
           "range": "integer",
           "required": "strongly recommended",
@@ -1455,7 +1455,7 @@
         },
         {
           "name": "age_at_menopause",
-          "title": "Age at menopause",
+          "title": "Age at Menopause",
           "description": "Age of donor in years at onset of menopause (12 consecutive months of amenorrhea). For surgical menopause, record age at surgery.",
           "range": "integer",
           "required": false,
@@ -1474,7 +1474,7 @@
         },
         {
           "name": "age_at_pft",
-          "title": "Age at pft",
+          "title": "Age at PFT",
           "description": "Indicate the age of the subject at the time point of pulmonary function parameter assessment in years, if known.",
           "range": "integer",
           "required": "strongly recommended",
@@ -1493,7 +1493,7 @@
         },
         {
           "name": "ancestry_genetic",
-          "title": "Genetic ancestry",
+          "title": "Genetic Ancestry",
           "description": "A quantitative measure of genetic ancestry. For instance Establish common coordinates across all studies, based on a reference comprising the 1000 Genomes Project and Human Genome Diversity Project datasets. Project donor data (genotype data, single-cell genomics data) against reference datasets. Report coordinates in principal component analysis (PCA) space relative to reference datasets.",
           "range": "string",
           "required": false,
@@ -1512,7 +1512,7 @@
         },
         {
           "name": "ancestry_genetic_datatype",
-          "title": "Genetic ancestry datatype",
+          "title": "Genetic Ancestry Datatype",
           "description": "Data type (genotyping array, whole-genome sequence, single-cell genomics data) used for inference of genetic ancestry.",
           "range": "string",
           "required": false,
@@ -1531,7 +1531,7 @@
         },
         {
           "name": "ancestry_genetic_pipeline",
-          "title": "Genetic ancestry pipeline",
+          "title": "Genetic Ancestry Pipeline",
           "description": "Pipeline name used for inference of genetic ancestry.",
           "range": "string",
           "required": false,
@@ -1549,7 +1549,7 @@
         },
         {
           "name": "antral_follicle_count",
-          "title": "Ultrasound - antral follicle count",
+          "title": "Ultrasound - Antral Follicle Count",
           "description": "Antral follicle count measured with vaginal ultrasound",
           "range": "integer",
           "required": false,
@@ -1567,7 +1567,7 @@
         },
         {
           "name": "blood_type",
-          "title": "Blood type",
+          "title": "Blood Type",
           "description": "Blood type according to group systems ABO and Rh",
           "range": "string",
           "required": false,
@@ -1585,7 +1585,7 @@
         },
         {
           "name": "bloodtest_alt",
-          "title": "Blood test - Alanine aminotransferase",
+          "title": "Blood Test - Alanine Aminotransferase",
           "description": "Alanine aminotransferase (ALT) in the last blood test of the donor before collection.",
           "range": "decimal",
           "required": false,
@@ -1605,7 +1605,7 @@
         },
         {
           "name": "bloodtest_alt_unit",
-          "title": "Blood test - Alanine aminotransferase unit",
+          "title": "Blood Test - Alanine Aminotransferase Unit",
           "description": "Alanine aminotransferase (ALT) unit used in the last blood test of the donor before collection.",
           "range": "string",
           "required": false,
@@ -1681,7 +1681,7 @@
         },
         {
           "name": "bloodtest_androstenedione_unit",
-          "title": "Androstenedione unit",
+          "title": "Androstenedione Unit",
           "description": "Androstenedione unit.",
           "range": "string",
           "required": "strongly recommended",
@@ -1699,7 +1699,7 @@
         },
         {
           "name": "bloodtest_ast",
-          "title": "Blood test - Aspartate aminotransferase",
+          "title": "Blood Test - Aspartate Aminotransferase",
           "description": "Aspartate aminotransferase (AST) in the last blood test of the donor before collection.",
           "range": "decimal",
           "required": false,
@@ -1713,7 +1713,7 @@
         },
         {
           "name": "bloodtest_ast_unit",
-          "title": "Blood test - Aspartate aminotransferase unit",
+          "title": "Blood Test - Aspartate Aminotransferase Unit",
           "description": "Aspartate aminotransferase (AST) unit used in the last blood test of the donor before collection.",
           "range": "string",
           "required": false,
@@ -1745,7 +1745,7 @@
         },
         {
           "name": "bloodtest_bicarbonate_unit",
-          "title": "Bicarbonate unit",
+          "title": "Bicarbonate Unit",
           "description": "Serum bicarbonate (HCO3-) unit",
           "range": "string",
           "required": "strongly recommended",
@@ -1762,7 +1762,7 @@
         },
         {
           "name": "bloodtest_bnp",
-          "title": "Blood test - Brain natriuretic peptide",
+          "title": "Blood Test - Brain Natriuretic Peptide",
           "description": "B-natriuretic peptide (BNP) in the last blood test of the donor before collection.",
           "range": "decimal",
           "required": false,
@@ -1781,7 +1781,7 @@
         },
         {
           "name": "bloodtest_bnp_unit",
-          "title": "Blood test - Brain natriuretic peptide unit",
+          "title": "Blood Test - Brain Natriuretic Peptide Unit",
           "description": "B-natriuretic peptide (BNP) unit used in the last blood test of the donor before collection.",
           "range": "string",
           "required": false,
@@ -1815,7 +1815,7 @@
         },
         {
           "name": "bloodtest_cortisol",
-          "title": "Blood test - Cortisol",
+          "title": "Blood Test - Cortisol",
           "description": "Cortisol levels in the last blood test of donor",
           "range": "decimal",
           "required": false,
@@ -1829,7 +1829,7 @@
         },
         {
           "name": "bloodtest_creatinine",
-          "title": "Blood test - Creatinine",
+          "title": "Blood Test - Creatinine",
           "description": "Creatinine in the last blood test of the donor before collection.",
           "range": "decimal",
           "required": false,
@@ -1849,7 +1849,7 @@
         },
         {
           "name": "bloodtest_creatinine_unit",
-          "title": "Blood test - Creatinine unit",
+          "title": "Blood Test - Creatinine Unit",
           "description": "Creatinine unit used in the last blood test of the donor before collection.",
           "range": "string",
           "required": false,
@@ -1888,7 +1888,7 @@
         },
         {
           "name": "bloodtest_dhea_unit",
-          "title": "DHEA unit",
+          "title": "DHEA Unit",
           "description": "DHEA unit.",
           "range": "string",
           "required": "strongly recommended",
@@ -1906,7 +1906,7 @@
         },
         {
           "name": "bloodtest_dht",
-          "title": "Blood test - DHT",
+          "title": "Blood Test - DHT",
           "description": "Dihydrotestosterone levels in the last blood test of donor",
           "range": "decimal",
           "required": false,
@@ -1920,7 +1920,7 @@
         },
         {
           "name": "bloodtest_estradiol",
-          "title": "Serum estradiol (E2)",
+          "title": "Serum Estradiol (E2)",
           "description": "Serum estradiol level (pg/mL) from most recent blood test prior to tissue collection. Primary proliferative signal for luminal breast epithelium.",
           "range": "decimal",
           "required": false,
@@ -1939,7 +1939,7 @@
         },
         {
           "name": "bloodtest_estrogen",
-          "title": "Blood test - Estrogen",
+          "title": "Blood Test - Estrogen",
           "description": "Estrogen in the last blood test of the donor before collection.",
           "range": "decimal",
           "required": "strongly recommended",
@@ -1959,7 +1959,7 @@
         },
         {
           "name": "bloodtest_estrogen_unit",
-          "title": "Estrogen unit",
+          "title": "Estrogen Unit",
           "description": "Estrogen unit.",
           "range": "string",
           "required": "strongly recommended",
@@ -1977,7 +1977,7 @@
         },
         {
           "name": "bloodtest_fasting_glucose",
-          "title": "Fasting glucose",
+          "title": "Fasting Glucose",
           "description": "Fasting glucose levels from the donor's last blood test after at least 8 hours of fasting, prior to the biopsy collection.",
           "range": "decimal",
           "required": "strongly recommended",
@@ -1997,7 +1997,7 @@
         },
         {
           "name": "bloodtest_fasting_glucose_unit",
-          "title": "Fasting glucose unit",
+          "title": "Fasting Glucose Unit",
           "description": "Fasting glucose unit.",
           "range": "string",
           "required": "strongly recommended",
@@ -2015,7 +2015,7 @@
         },
         {
           "name": "bloodtest_fasting_insulin",
-          "title": "Fasting insulin",
+          "title": "Fasting Insulin",
           "description": "Fasting insulin levels from the donor's last blood test after at least 8 hours of fasting, prior to the biopsy collection.",
           "range": "decimal",
           "required": "strongly recommended",
@@ -2035,7 +2035,7 @@
         },
         {
           "name": "bloodtest_fasting_insulin_unit",
-          "title": "Fasting insulin unit",
+          "title": "Fasting Insulin Unit",
           "description": "Fasting insulin unit.",
           "range": "string",
           "required": "strongly recommended",
@@ -2072,7 +2072,7 @@
         },
         {
           "name": "bloodtest_free_fatty_acid_unit",
-          "title": "FFA unit",
+          "title": "FFA Unit",
           "description": "Free Fatty Acid (FFA) unit.",
           "range": "string",
           "required": "strongly recommended",
@@ -2109,7 +2109,7 @@
         },
         {
           "name": "bloodtest_ft4",
-          "title": "Blood test - Free thyroxine",
+          "title": "Blood Test - Free Thyroxine",
           "description": "Free thyroxine (T4) in the last blood test of the donor before collection.",
           "range": "decimal",
           "required": false,
@@ -2129,7 +2129,7 @@
         },
         {
           "name": "bloodtest_ft4_unit",
-          "title": "Blood test - Free thyroxine unit",
+          "title": "Blood Test - Free Thyroxine Unit",
           "description": "Free thyroxine (T4) unit used in the last blood test of the donor before collection.",
           "range": "string",
           "required": false,
@@ -2146,7 +2146,7 @@
         },
         {
           "name": "bloodtest_gad",
-          "title": "GAD antibody",
+          "title": "GAD Antibody",
           "description": "GAD autoantibody (GADA) value (unit/mL) in the last blood test of the donor before collection.",
           "range": "decimal",
           "required": false,
@@ -2165,7 +2165,7 @@
         },
         {
           "name": "bloodtest_gbm_ab_presence",
-          "title": "anti-GBM",
+          "title": "Anti-GBM",
           "description": "Anti-Glomerular Basement Membrane (anti-GBM) antibodies presence in the serum at the time of sample collection.",
           "range": "string",
           "required": "strongly recommended",
@@ -2184,7 +2184,7 @@
         },
         {
           "name": "bloodtest_hba1c",
-          "title": "Blood test - HbA1c",
+          "title": "Blood Test - HbA1c",
           "description": "Concentration of glycated hemoglobin (HbA1c) from the donor's last blood test prior to biopsy collection.",
           "range": "decimal",
           "required": false,
@@ -2209,7 +2209,7 @@
         },
         {
           "name": "bloodtest_hba1c_unit",
-          "title": "Blood test - HbA1c unit",
+          "title": "Blood Test - HbA1c Unit",
           "description": "Hemoglobin A1c (HbA1c) unit from the donor's last blood test prior to biopsy collection.",
           "range": "string",
           "required": false,
@@ -2230,7 +2230,7 @@
         },
         {
           "name": "bloodtest_hdl",
-          "title": "Blood test - HDL",
+          "title": "Blood Test - HDL",
           "description": "High-density lipoprotein cholesterol (HDL) in the last blood test of the donor before collection.",
           "range": "decimal",
           "required": false,
@@ -2254,7 +2254,7 @@
         },
         {
           "name": "bloodtest_hdl_unit",
-          "title": "Blood test - HDL unit",
+          "title": "Blood Test - HDL Unit",
           "description": "High-density lipoprotein cholesterol unit used in the last blood test of the donor before collection.",
           "range": "string",
           "required": false,
@@ -2294,7 +2294,7 @@
         },
         {
           "name": "bloodtest_hematocrit_unit",
-          "title": "Blood test - Hematocrit unit",
+          "title": "Blood Test - Hematocrit Unit",
           "description": "Hematocrit unit from the donor's last blood test prior to biopsy collection.",
           "range": "string",
           "required": false,
@@ -2333,7 +2333,7 @@
         },
         {
           "name": "bloodtest_hemoglobin_unit",
-          "title": "Blood test - Hemoglobin unit",
+          "title": "Blood Test - Hemoglobin Unit",
           "description": "Hemoglobin unit from the donor's last blood test prior to biopsy collection.",
           "range": "string",
           "required": false,
@@ -2353,7 +2353,7 @@
         },
         {
           "name": "bloodtest_hepatitis_b_core_antigen",
-          "title": "Hep B infection status - HBcAg",
+          "title": "Hep B Infection Status - HBcAg",
           "description": "Hepatitis B core antigen (HBcAg) in the last blood test of the donor before collection.",
           "range": "decimal",
           "required": false,
@@ -2367,7 +2367,7 @@
         },
         {
           "name": "bloodtest_hepatitis_b_core_antigen_unit",
-          "title": "Hep B infection status - HBcAg unit",
+          "title": "Hep B Infection Status - HBcAg Unit",
           "description": "Hepatitis B core antigen (HBcAg) unit used in the last blood test of the donor before collection.",
           "range": "string",
           "required": false,
@@ -2381,7 +2381,7 @@
         },
         {
           "name": "bloodtest_hepatitis_b_e_antigen",
-          "title": "Hep B infection status - HBeAg",
+          "title": "Hep B Infection Status - HBeAg",
           "description": "Hepatitis B e antigen (HBeAg) in the last blood test of the donor before collection.",
           "range": "decimal",
           "required": false,
@@ -2395,7 +2395,7 @@
         },
         {
           "name": "bloodtest_hepatitis_b_e_antigen_unit",
-          "title": "Hep B infection status - HBeAg unit",
+          "title": "Hep B Infection Status - HBeAg Unit",
           "description": "Hepatitis B e antigen (HBeAg) unit used in the last blood test of the donor before collection.",
           "range": "string",
           "required": false,
@@ -2409,7 +2409,7 @@
         },
         {
           "name": "bloodtest_hepatitis_b_surface_antibody",
-          "title": "Hep B infection status - HBsAb",
+          "title": "Hep B Infection Status - HBsAb",
           "description": "Hepatitis B surface antibody (HBsAb) in the last blood test of the donor before collection.",
           "range": "decimal",
           "required": false,
@@ -2423,7 +2423,7 @@
         },
         {
           "name": "bloodtest_hepatitis_b_surface_antibody_unit",
-          "title": "Hep B infection status - HBsAb unit",
+          "title": "Hep B Infection Status - HBsAb Unit",
           "description": "Hepatitis B surface antibody (HBsAb) unit used in the last blood test of the donor before collection.",
           "range": "string",
           "required": false,
@@ -2437,7 +2437,7 @@
         },
         {
           "name": "bloodtest_hepatitis_b_surface_antigen",
-          "title": "Hep B infection status - HBsAg",
+          "title": "Hep B Infection Status - HBsAg",
           "description": "Hepatitis B surface antigen (HBsAg) in the last blood test of the donor before collection.",
           "range": "decimal",
           "required": false,
@@ -2451,7 +2451,7 @@
         },
         {
           "name": "bloodtest_hepatitis_b_surface_antigen_unit",
-          "title": "Hep B infection status - HBsAg unit",
+          "title": "Hep B Infection Status - HBsAg Unit",
           "description": "Hepatitis B surface antigen (HBsAg) unit used in the last blood test of the donor before collection.",
           "range": "string",
           "required": false,
@@ -2479,7 +2479,7 @@
         },
         {
           "name": "bloodtest_hepatitis_c_antibody_unit",
-          "title": "Hep C - HCvAb unit",
+          "title": "Hep C - HCvAb Unit",
           "description": "Hepatitis C antibody (HCV Ab) unit used in the last blood test of the donor before collection.",
           "range": "string",
           "required": false,
@@ -2493,7 +2493,7 @@
         },
         {
           "name": "bloodtest_hepatitis_c_genotype",
-          "title": "Hep C - genotype",
+          "title": "Hep C - Genotype",
           "description": "Hepatitis C virus genotype from the last blood test of the donor before collection.",
           "range": "string",
           "required": false,
@@ -2507,7 +2507,7 @@
         },
         {
           "name": "bloodtest_hepatitis_c_viral_load",
-          "title": "Hep C - viral load",
+          "title": "Hep C - Viral Load",
           "description": "Hepatitis C viral load in the last blood test of the donor before collection.",
           "range": "decimal",
           "required": false,
@@ -2521,7 +2521,7 @@
         },
         {
           "name": "bloodtest_hepatitis_c_viral_load_unit",
-          "title": "Hep C - viral load unit",
+          "title": "Hep C - Viral Load Unit",
           "description": "Hepatitis C viral load unit used in the last blood test of the donor before collection.",
           "range": "string",
           "required": false,
@@ -2535,7 +2535,7 @@
         },
         {
           "name": "bloodtest_hiv_viral_load",
-          "title": "HIV - viral load",
+          "title": "HIV - Viral Load",
           "description": "HIV viral load in the last blood test of the donor before collection.",
           "range": "decimal",
           "required": false,
@@ -2549,7 +2549,7 @@
         },
         {
           "name": "bloodtest_hiv_viral_load_unit",
-          "title": "HIV - viral load unit",
+          "title": "HIV - Viral Load Unit",
           "description": "HIV viral load unit used in the last blood test of the donor before collection.",
           "range": "string",
           "required": false,
@@ -2583,7 +2583,7 @@
         },
         {
           "name": "bloodtest_homa_ir_unit",
-          "title": "HOMA-IR unit",
+          "title": "HOMA-IR Unit",
           "description": "HOMA-IR unit.",
           "range": "string",
           "required": "strongly recommended",
@@ -2598,7 +2598,7 @@
         },
         {
           "name": "bloodtest_hs_troponin_i",
-          "title": "Blood test - Hs troponin I",
+          "title": "Blood Test - hs Troponin I",
           "description": "High sensitivity cardiac troponin I in the last blood test of the donor before collection.",
           "range": "decimal",
           "required": false,
@@ -2617,7 +2617,7 @@
         },
         {
           "name": "bloodtest_hs_troponin_i_unit",
-          "title": "Blood test - Hs troponin I unit",
+          "title": "Blood Test - hs Troponin I Unit",
           "description": "High sensitivity cardiac troponin I unit used in the last blood test of the donor before collection.",
           "range": "string",
           "required": false,
@@ -2634,7 +2634,7 @@
         },
         {
           "name": "bloodtest_hs_troponin_t",
-          "title": "Blood test - Hs troponin T",
+          "title": "Blood Test - hs Troponin T",
           "description": "High sensitivity cardiac troponin T in the last blood test of the donor before collection.",
           "range": "decimal",
           "required": false,
@@ -2653,7 +2653,7 @@
         },
         {
           "name": "bloodtest_hs_troponin_t_unit",
-          "title": "Blood test - Hs troponin T unit",
+          "title": "Blood Test - hs Troponin T Unit",
           "description": "High sensitivity cardiac troponin T unit used in the last blood test of the donor before collection.",
           "range": "string",
           "required": false,
@@ -2670,7 +2670,7 @@
         },
         {
           "name": "bloodtest_ia2",
-          "title": "IA2 antibody",
+          "title": "IA2 Antibody",
           "description": "IA-2 autoantibody (IA-2A) value (unit/mL) in the last blood test of the donor before collection.",
           "range": "decimal",
           "required": false,
@@ -2689,7 +2689,7 @@
         },
         {
           "name": "bloodtest_iaa",
-          "title": "IAA antibody",
+          "title": "IAA Antibody",
           "description": "Insulin autoantibody (IAA) value (unit/mL) in the last blood test of the donor before collection.",
           "range": "decimal",
           "required": false,
@@ -2725,7 +2725,7 @@
         },
         {
           "name": "bloodtest_ldl_unit",
-          "title": "LDL unit",
+          "title": "LDL Unit",
           "description": "LDL unit used in the last blood test of the donor before collection.",
           "range": "string",
           "required": "strongly recommended",
@@ -2744,7 +2744,7 @@
         },
         {
           "name": "bloodtest_lh",
-          "title": "Blood test - LH",
+          "title": "Blood Test - LH",
           "description": "Luteinizing hormone levels in the last blood test of donor",
           "range": "decimal",
           "required": false,
@@ -2758,7 +2758,7 @@
         },
         {
           "name": "bloodtest_non_hdl",
-          "title": "Blood test - Non HDL",
+          "title": "Blood Test - Non HDL",
           "description": "Total cholesterol minus HDL cholesterol in the last blood test of the donor before collection.",
           "range": "decimal",
           "required": false,
@@ -2777,7 +2777,7 @@
         },
         {
           "name": "bloodtest_non_hdl_unit",
-          "title": "Blood test - Non HDL unit",
+          "title": "Blood Test - Non HDL Unit",
           "description": "Total cholesterol minus HDL cholesterol unit used in the last blood test of the donor before collection.",
           "range": "string",
           "required": false,
@@ -2794,7 +2794,7 @@
         },
         {
           "name": "bloodtest_ntprobnp",
-          "title": "Blood test - NTproBNP",
+          "title": "Blood Test - NTproBNP",
           "description": "N-terminal pro-B-natriuretic peptide (nt-proBNP) in the last blood test of the donor before collection.",
           "range": "decimal",
           "required": false,
@@ -2813,7 +2813,7 @@
         },
         {
           "name": "bloodtest_ntprobnp_unit",
-          "title": "Blood test - NTproBNP unit",
+          "title": "Blood Test - NTproBNP Unit",
           "description": "N-terminal pro-B-natriuretic peptide (nt-proBNP) unit used in the last blood test of the donor before collection.",
           "range": "string",
           "required": false,
@@ -2830,7 +2830,7 @@
         },
         {
           "name": "bloodtest_platelet_count",
-          "title": "Platelet count",
+          "title": "Platelet Count",
           "description": "Measurement of platelets per unit volume of blood from the donor's last blood test prior to biopsy collection.",
           "range": "decimal",
           "required": false,
@@ -2851,7 +2851,7 @@
         },
         {
           "name": "bloodtest_platelet_count_unit",
-          "title": "Blood test - Platelet count unit",
+          "title": "Blood Test - Platelet Count Unit",
           "description": "Platelet count unit from the donor's last blood test prior to biopsy collection.",
           "range": "string",
           "required": false,
@@ -2890,7 +2890,7 @@
         },
         {
           "name": "bloodtest_potassium_unit",
-          "title": "Blood test - Potassium unit",
+          "title": "Blood Test - Potassium Unit",
           "description": "Potassium unit used in the last blood test of the donor before collection.",
           "range": "string",
           "required": false,
@@ -2908,7 +2908,7 @@
         },
         {
           "name": "bloodtest_progesterone",
-          "title": "Serum progesterone",
+          "title": "Serum Progesterone",
           "description": "Serum progesterone level from most recent blood test. Drives secretory differentiation in breast epithelium.",
           "range": "decimal",
           "required": false,
@@ -2928,7 +2928,7 @@
         },
         {
           "name": "bloodtest_prolactin",
-          "title": "Blood test - Prolactin",
+          "title": "Blood Test - Prolactin",
           "description": "Prolactin levels in the last blood test of donor",
           "range": "decimal",
           "required": false,
@@ -2942,7 +2942,7 @@
         },
         {
           "name": "bloodtest_random_glucose",
-          "title": "Blood test - Random glucose",
+          "title": "Blood Test - Random Glucose",
           "description": "Random glucose (no specific fasting necessary) in the last blood test of the donor before collection.",
           "range": "decimal",
           "required": false,
@@ -2961,7 +2961,7 @@
         },
         {
           "name": "bloodtest_random_glucose_unit",
-          "title": "Blood test - Random glucose unit",
+          "title": "Blood Test - Random Glucose Unit",
           "description": "Random glucose (no specific fasting necessary) unit used in the last blood test of the donor before collection.",
           "range": "string",
           "required": false,
@@ -2998,7 +2998,7 @@
         },
         {
           "name": "bloodtest_shbg_unit",
-          "title": "SHBG unit",
+          "title": "SHBG Unit",
           "description": "SHBG unit.",
           "range": "string",
           "required": "strongly recommended",
@@ -3015,7 +3015,7 @@
         },
         {
           "name": "bloodtest_sodium",
-          "title": "Blood test - Sodium",
+          "title": "Blood Test - Sodium",
           "description": "Sodium in the last blood test of the donor before collection.",
           "range": "decimal",
           "required": false,
@@ -3035,7 +3035,7 @@
         },
         {
           "name": "bloodtest_sodium_unit",
-          "title": "Blood test - Sodium unit",
+          "title": "Blood Test - Sodium Unit",
           "description": "Sodium unit used in the last blood test of the donor before collection.",
           "range": "string",
           "required": false,
@@ -3073,7 +3073,7 @@
         },
         {
           "name": "bloodtest_testosterone_unit",
-          "title": "Testosterone unit",
+          "title": "Testosterone Unit",
           "description": "Testosterone unit.",
           "range": "string",
           "required": "strongly recommended",
@@ -3091,7 +3091,7 @@
         },
         {
           "name": "bloodtest_time_offset",
-          "title": "Blood test - Time offset",
+          "title": "Blood Test - Time Offset",
           "description": "Time between the test and the collection of the sample, in days.",
           "range": "integer",
           "required": "strongly recommended",
@@ -3113,7 +3113,7 @@
         },
         {
           "name": "bloodtest_total_bilirubin",
-          "title": "Blood test - Total bilirubin",
+          "title": "Blood Test - Total Bilirubin",
           "description": "Total bilirubin in the last blood test of the donor before collection.",
           "range": "decimal",
           "required": false,
@@ -3132,7 +3132,7 @@
         },
         {
           "name": "bloodtest_total_bilirubin_unit",
-          "title": "Blood test - Total bilirubin unit",
+          "title": "Blood Test - Total Bilirubin Unit",
           "description": "Total bilirubin unit used in the last blood test of the donor before collection.",
           "range": "string",
           "required": false,
@@ -3149,7 +3149,7 @@
         },
         {
           "name": "bloodtest_total_cholesterol",
-          "title": "Blood test - Total cholesterol",
+          "title": "Blood Test - Total Cholesterol",
           "description": "Total cholesterol in the last blood test of the donor before collection.",
           "range": "decimal",
           "required": false,
@@ -3169,7 +3169,7 @@
         },
         {
           "name": "bloodtest_total_cholesterol_unit",
-          "title": "Blood test - Total cholesterol unit",
+          "title": "Blood Test - Total Cholesterol Unit",
           "description": "Total cholesterol unit used in the last blood test of the donor before collection.",
           "range": "string",
           "required": false,
@@ -3211,7 +3211,7 @@
         },
         {
           "name": "bloodtest_triglycerides_unit",
-          "title": "Blood test - Triglycerides unit",
+          "title": "Blood Test - Triglycerides Unit",
           "description": "Triglycerides unit from the donor's last blood test after at least 9-12 hours of fasting, prior to the biopsy collection.",
           "range": "string",
           "required": false,
@@ -3231,7 +3231,7 @@
         },
         {
           "name": "bloodtest_tsh",
-          "title": "Blood test - Thyroid stimulating hormone",
+          "title": "Blood Test - Thyroid Stimulating Hormone",
           "description": "Thyroid stimulating hormone (TSH) in the last blood test of the donor before collection.",
           "range": "decimal",
           "required": false,
@@ -3251,7 +3251,7 @@
         },
         {
           "name": "bloodtest_tsh_unit",
-          "title": "Blood test - Thyroid stimulating hormone unit",
+          "title": "Blood Test - Thyroid Stimulating Hormone Unit",
           "description": "Thyroid stimulating hormone (TSH) unit used in the last blood test of the donor before collection.",
           "range": "string",
           "required": false,
@@ -3268,7 +3268,7 @@
         },
         {
           "name": "bloodtest_urea",
-          "title": "Blood test - Urea",
+          "title": "Blood Test - Urea",
           "description": "Urea in the last blood test of the donor before collection.",
           "range": "decimal",
           "required": false,
@@ -3287,7 +3287,7 @@
         },
         {
           "name": "bloodtest_urea_unit",
-          "title": "Blood test - Urea unit",
+          "title": "Blood Test - Urea Unit",
           "description": "Urea unit used in the last blood test of the donor before collection.",
           "range": "string",
           "required": false,
@@ -3304,7 +3304,7 @@
         },
         {
           "name": "bloodtest_white_blood_cell_count",
-          "title": "White cell count",
+          "title": "White Cell Count",
           "description": "Measurement of total white blood cells per unit volume of blood from the donor's last blood test prior to biopsy collection.",
           "range": "decimal",
           "required": false,
@@ -3324,7 +3324,7 @@
         },
         {
           "name": "bloodtest_white_blood_cell_count_unit",
-          "title": "Blood test - White blood cell count unit",
+          "title": "Blood Test - White Blood Cell Count Unit",
           "description": "White blood cell count unit from the donor's last blood test prior to biopsy collection.",
           "range": "string",
           "required": false,
@@ -3343,7 +3343,7 @@
         },
         {
           "name": "bloodtest_znt8",
-          "title": "ZNT8 antibody",
+          "title": "ZNT8 Antibody",
           "description": "ZnT8 autoantibody (ZnT8A) value (unit/mL) in the last blood test of the donor before collection.",
           "range": "decimal",
           "required": false,
@@ -3362,7 +3362,7 @@
         },
         {
           "name": "brca_genotype",
-          "title": "BRCA genotype",
+          "title": "BRCA Genotype",
           "description": "BRCA1/BRCA2/TP53/ATM/PALB2 mutation status of the donor.",
           "range": "string",
           "required": "strongly recommended",
@@ -3381,7 +3381,7 @@
         },
         {
           "name": "breast_cancer_history",
-          "title": "Cancer history",
+          "title": "Cancer History",
           "description": "History of breast cancer in the donor.",
           "range": "string",
           "required": "strongly recommended",
@@ -3400,7 +3400,7 @@
         },
         {
           "name": "breast_growth",
-          "title": "Breast growth",
+          "title": "Breast Growth",
           "description": "Details of breasts beginning to grow",
           "range": "string",
           "required": false,
@@ -3417,7 +3417,7 @@
         },
         {
           "name": "breastfeeding_duration_months",
-          "title": "Breastfeeding duration",
+          "title": "Breastfeeding Duration",
           "description": "Total duration of breastfeeding across all pregnancies in months. Longer lactation = longer suppression of proliferative cycling.",
           "range": "integer",
           "required": false,
@@ -3494,7 +3494,7 @@
         },
         {
           "name": "cat_score",
-          "title": "Cat score",
+          "title": "CAT Score",
           "description": "If donor has COPD, indicate the COPD Assessment Test (CAT) score if available.",
           "range": "integer",
           "required": "strongly recommended",
@@ -3513,7 +3513,7 @@
         },
         {
           "name": "cause_of_death",
-          "title": "Cause Of Death",
+          "title": "Cause of Death",
           "description": "Describe the cause of death, if known highlight the underlying disease",
           "range": "string",
           "required": "strongly recommended",
@@ -3631,7 +3631,7 @@
         },
         {
           "name": "contraception_type",
-          "title": "Contraception type",
+          "title": "Contraception Type",
           "description": "Type of contraception the donor used at the time of collection.",
           "range": "string",
           "required": false,
@@ -3653,7 +3653,7 @@
         },
         {
           "name": "copd_phenotype",
-          "title": "Copd phenotype",
+          "title": "COPD Phenotype",
           "description": "COPD phenotype(s) of the donor.",
           "range": "string",
           "required": "strongly recommended",
@@ -3678,7 +3678,7 @@
         },
         {
           "name": "covid_max_severity_broad",
-          "title": "Covid Severity Max Acuity/Worse Outcome Over The Time Window Defined In Y",
+          "title": "COVID Severity Max Acuity/Worse Outcome over the Time Window Defined in Y",
           "description": "Coarse severity of COVID over specified time window. Categorization goes as follows: Disease control: donor diseased but not COVID-19. Uninfected: no viral RNA detected. Mild: Asymptomatic - viral RNA detected/ Symptomatic - independent/ Symptomatic - assistance needed/ Hospitalized - no oxygen therapy. Moderate/Severe: Hospitalized - oxygen by mask or nasal prongs/ Hospitalized - oxygen by NIV or high flow. Critical: Intubated and mechanical ventilation/ Mechanical ventilation or vasopressors/ Mechanical ventilation and vasopressors, dialysis or ECMO. Dead",
           "range": "string",
           "required": "strongly recommended",
@@ -3701,7 +3701,7 @@
         },
         {
           "name": "covid_max_severity_time",
-          "title": "Time Window For Covid Severity Max Acuity",
+          "title": "Time Window for COVID Severity Max Acuity",
           "description": "The window of time used to defined the max acuity - time frame of disease duration (in days)",
           "range": "integer",
           "required": "strongly recommended",
@@ -3720,7 +3720,7 @@
         },
         {
           "name": "covid_max_severity_who",
-          "title": "Covid Severity Max Acuity According To Who Categories",
+          "title": "COVID Severity Max Acuity According to WHO Categories",
           "description": "Worst severity of COVID-19 over the specified time window, on the WHO Clinical Progression Scale (https://www.thelancet.com/journals/laninf/article/PIIS1473-3099(20)30483-7/fulltext): 0 uninfected, no viral RNA detected; 1 asymptomatic, viral RNA detected; 2 symptomatic, independent; 3 symptomatic, assistance needed; 4 hospitalized, no oxygen therapy; 5 hospitalized, oxygen by mask or nasal prongs; 6 hospitalized, oxygen by NIV or high flow; 7 intubation and mechanical ventilation; 8 mechanical ventilation or vasopressors; 9 mechanical ventilation and vasopressors, dialysis or ECMO; 10 dead.",
           "range": "string",
           "required": "strongly recommended",
@@ -3748,7 +3748,7 @@
         },
         {
           "name": "covid_strain",
-          "title": "Covid Strain",
+          "title": "COVID Strain",
           "description": "Exact SARS-COV-2 strain",
           "range": "string",
           "required": "strongly recommended",
@@ -3766,7 +3766,7 @@
         },
         {
           "name": "days_on_ventilator",
-          "title": "Number of days on ventilator",
+          "title": "Number of Days on Ventilator",
           "description": "Number of days on ventilator before death occurred.",
           "range": "decimal",
           "required": false,
@@ -3783,7 +3783,7 @@
         },
         {
           "name": "days_since_lmp",
-          "title": "Days since last menstrual period",
+          "title": "Days Since Last Menstrual Period",
           "description": "Number of days between the first day of the donor's last menstrual period and the date of tissue collection. Applicable to pre-menopausal donors.",
           "range": "integer",
           "required": false,
@@ -3957,7 +3957,7 @@
         },
         {
           "name": "derived_diabetes_status",
-          "title": "Derived diabetes status",
+          "title": "Derived Diabetes Status",
           "description": "Derived diabetes status. Diabetes is diagnosed at an HbA1c of greater than or equal to 6.5%. https://diabetes.org/about-diabetes/diagnosis#:~:text=and%20cardiovascular%20disease.-,Symptoms,of%20140",
           "range": "string",
           "required": false,
@@ -4046,7 +4046,7 @@
         },
         {
           "name": "diabetic_status",
-          "title": "Diabetic status",
+          "title": "Diabetic Status",
           "description": "Diabetes diagnosis of the donor.",
           "range": "string",
           "required": "strongly recommended",
@@ -4181,7 +4181,7 @@
         },
         {
           "name": "dlco_milliliters",
-          "title": "Dlco milliliters",
+          "title": "DLCO Milliliters",
           "description": "Indicate the Diffusing Capacity of the Lung for Carbon Monoxide (DLCO) in milliliters if available.",
           "range": "integer",
           "required": "strongly recommended",
@@ -4200,7 +4200,7 @@
         },
         {
           "name": "dlco_percent_of_predicted",
-          "title": "Dlco percent of predicted",
+          "title": "DLCO Percent of Predicted",
           "description": "Indicate the percentage of the predicted DLCO, based on patient demographics, if available.",
           "range": "integer",
           "required": "strongly recommended",
@@ -4219,7 +4219,7 @@
         },
         {
           "name": "dmfs_index",
-          "title": "Dmfs Index",
+          "title": "DMFS Index",
           "description": "Specify the Decayed, Missing due to caries, and Filled Surfaces (DMFS) index of the donor",
           "range": "integer",
           "required": false,
@@ -4238,7 +4238,7 @@
         },
         {
           "name": "dmft_index",
-          "title": "Dmft Index",
+          "title": "DMFT Index",
           "description": "Specify the Decayed, Missing due to caries, and Filled Teeth (DMFT) index of the donor",
           "range": "integer",
           "required": false,
@@ -4275,7 +4275,7 @@
         },
         {
           "name": "ecg_heart_rate",
-          "title": "Ecg - Heart Rate",
+          "title": "ECG - Heart Rate",
           "description": "Heart rate as measured by electrocardiogram in beats per minute.",
           "range": "decimal",
           "required": false,
@@ -4294,7 +4294,7 @@
         },
         {
           "name": "ecg_heart_rhythm",
-          "title": "Ecg - Heart Rhythm",
+          "title": "ECG - Heart Rhythm",
           "description": "Heart rhythm as measured by electrocardiogram.",
           "range": "string",
           "required": false,
@@ -4314,7 +4314,7 @@
         },
         {
           "name": "ecg_lbbb_rbbb_ivcd",
-          "title": "Ecg - Lbbb Rbbb Ivcd",
+          "title": "ECG - LBBB RBBB IVCD",
           "description": "Bundle branch block and/or delayed atrioventricular conduction as measured by electrocardiogram. LBBB - Left bundle branch block/ RBBB - right bundle branch block/ IVCD - intraventricular-conduction delay (QRSd >120ms not fulfilling LBBB or RBBB criteria).",
           "range": "string",
           "required": false,
@@ -4334,7 +4334,7 @@
         },
         {
           "name": "ecg_pr_interval_duration",
-          "title": "Ecg - Pr Interval Duration",
+          "title": "ECG - PR Interval Duration",
           "description": "PR interval duration in ms as measured by electrocardiogram. It can be described as PQ interval duration in ECG description according to region",
           "range": "decimal",
           "required": false,
@@ -4353,7 +4353,7 @@
         },
         {
           "name": "ecg_qrs_complex_duration",
-          "title": "Ecg - Qrs Complex Duration",
+          "title": "ECG - QRS Complex Duration",
           "description": "QRS complex duration in ms as measured by electrocardiogram.",
           "range": "decimal",
           "required": false,
@@ -4372,7 +4372,7 @@
         },
         {
           "name": "ecg_qt_interval_corrected",
-          "title": "Ecg - Qt Interval Corrected",
+          "title": "ECG - QT Interval Corrected",
           "description": "Corrected QT interval in ms as measured by electrocardiogram.",
           "range": "decimal",
           "required": false,
@@ -4391,7 +4391,7 @@
         },
         {
           "name": "ecg_time_offset",
-          "title": "Ecg - Time Offset",
+          "title": "ECG - Time Offset",
           "description": "Time between the test and the collection of the sample, measured in days.",
           "range": "integer",
           "required": false,
@@ -4452,7 +4452,7 @@
         },
         {
           "name": "echo_estimated_rvsp",
-          "title": "Echo - Estimated Rvsp",
+          "title": "Echo - Estimated RVSP",
           "description": "Estimated right ventricular systolic pressure in mmHg as measured by echocardiogram.",
           "range": "decimal",
           "required": false,
@@ -4471,7 +4471,7 @@
         },
         {
           "name": "echo_la_dimension",
-          "title": "Echo - La Dimension",
+          "title": "Echo - LA Dimension",
           "description": "Left atrial diameter in PLAX view in mm as measured by echocardiogram.",
           "range": "decimal",
           "required": false,
@@ -4490,7 +4490,7 @@
         },
         {
           "name": "echo_lav_indexed",
-          "title": "Echo - Lav Indexed",
+          "title": "Echo - LAV Indexed",
           "description": "Left atrial volume indexed to body surface area in mL/m^2 (left atrial volume indexed to body surface area) as measured by echocardiogram.",
           "range": "decimal",
           "required": false,
@@ -4509,7 +4509,7 @@
         },
         {
           "name": "echo_lv_mass",
-          "title": "Echo - Lv Mass",
+          "title": "Echo - LV Mass",
           "description": "Left ventricular mass in grams as measured by echocardiogram.",
           "range": "decimal",
           "required": false,
@@ -4528,7 +4528,7 @@
         },
         {
           "name": "echo_lv_mass_indexed",
-          "title": "Echo - Lv Mass Indexed",
+          "title": "Echo - LV Mass Indexed",
           "description": "Left ventricular mass indexed to body surface area in g/m^2 (indexed to body surface area) as measured by echocardiogram.",
           "range": "decimal",
           "required": false,
@@ -4547,7 +4547,7 @@
         },
         {
           "name": "echo_lv_septum_thickness",
-          "title": "Echo - Lv Septum Thickness",
+          "title": "Echo - LV Septum Thickness",
           "description": "Left ventricular septum thickness in mm as measured by echocardiogram.",
           "range": "decimal",
           "required": false,
@@ -4566,7 +4566,7 @@
         },
         {
           "name": "echo_lvedv",
-          "title": "Echo - Lvedv",
+          "title": "Echo - LVEDV",
           "description": "Left ventricular end-diastolic volume in mL as measured by echocardiogram.",
           "range": "decimal",
           "required": false,
@@ -4585,7 +4585,7 @@
         },
         {
           "name": "echo_lvedv_indexed",
-          "title": "Echo - Lvedv Indexed",
+          "title": "Echo - LVEDV Indexed",
           "description": "Left ventricular end-diastolic volume indexed to body surface area in mL/m^2 (indexed to body surface area) as measured by echocardiogram",
           "range": "decimal",
           "required": false,
@@ -4604,7 +4604,7 @@
         },
         {
           "name": "echo_lvef",
-          "title": "Echo - Lvef",
+          "title": "Echo - LVEF",
           "description": "Left ventricular ejection fraction as measured by echocardiogram.",
           "range": "decimal",
           "required": false,
@@ -4623,7 +4623,7 @@
         },
         {
           "name": "echo_lvesv",
-          "title": "Echo - Lvesv",
+          "title": "Echo - LVESV",
           "description": "Left ventricular end-systolic volume in mL as measured by echocardiogram.",
           "range": "decimal",
           "required": false,
@@ -4642,7 +4642,7 @@
         },
         {
           "name": "echo_lvesv_indexed",
-          "title": "Echo - Lvesv Indexed",
+          "title": "Echo - LVESV Indexed",
           "description": "Left ventricular end-systolic volume indexed to body surface area in mL/m^2 (indexed to body surface area) as measured by echocardiogram.",
           "range": "decimal",
           "required": false,
@@ -4703,7 +4703,7 @@
         },
         {
           "name": "echo_pw_thickness",
-          "title": "Echo - Pw Thickness",
+          "title": "Echo - PW Thickness",
           "description": "Basal posterior LV wall thickness in mm as measured by echocardiogram.",
           "range": "decimal",
           "required": false,
@@ -4722,7 +4722,7 @@
         },
         {
           "name": "echo_rv_fac",
-          "title": "Echo - Rv Fac",
+          "title": "Echo - RV FAC",
           "description": "Right Ventricular Fractional Area Change (RV FAC) in percentage as measured by echocardiogram.",
           "range": "decimal",
           "required": false,
@@ -4741,7 +4741,7 @@
         },
         {
           "name": "echo_tapse",
-          "title": "Echo - Tapse",
+          "title": "Echo - TAPSE",
           "description": "Tricuspid annular plane systolic excursion (TAPSE) in mm as measured by echocardiogram.",
           "range": "decimal",
           "required": false,
@@ -4824,7 +4824,7 @@
         },
         {
           "name": "endometrium_thickness",
-          "title": "US_endometrial thickness",
+          "title": "Ultrasound - Endometrial Thickness",
           "description": "Endometrial thickness (mm) measured with vaginal ultrasound",
           "range": "integer",
           "required": false,
@@ -4842,7 +4842,7 @@
         },
         {
           "name": "family_history_breast_cancer",
-          "title": "Family history of breast cancer",
+          "title": "Family History of Breast Cancer",
           "description": "Whether the donor has a first-degree relative with breast cancer.",
           "range": "string",
           "required": "strongly recommended",
@@ -4861,7 +4861,7 @@
         },
         {
           "name": "fasting_time",
-          "title": "Fasting time",
+          "title": "Fasting Time",
           "description": "Duration of the donor's fasting period (in hours) prior to sample collection.",
           "range": "integer",
           "required": "strongly recommended",
@@ -4881,7 +4881,7 @@
         },
         {
           "name": "fev1_fvc_ratio_postbd",
-          "title": "Fev1 fvc ratio postbd",
+          "title": "FEV1 FVC Ratio Post-BD",
           "description": "Indicate the ratio of FEV1 to FVC after bronchodilator administration if available.",
           "range": "decimal",
           "required": "strongly recommended",
@@ -4900,7 +4900,7 @@
         },
         {
           "name": "fev1_fvc_ratio_prebd",
-          "title": "Fev1 fvc ratio prebd",
+          "title": "FEV1 FVC Ratio Pre-BD",
           "description": "Indicate the ratio of FEV1 to FVC before bronchodilator administration if available.",
           "range": "decimal",
           "required": "strongly recommended",
@@ -4919,7 +4919,7 @@
         },
         {
           "name": "fev1_milliliters_postbd",
-          "title": "Fev1 milliliters postbd",
+          "title": "FEV1 Milliliters Post-BD",
           "description": "Indicate the measured FEV1 in milliliters after the administration of a bronchodilator if available.",
           "range": "integer",
           "required": "strongly recommended",
@@ -4938,7 +4938,7 @@
         },
         {
           "name": "fev1_milliliters_prebd",
-          "title": "Fev1 milliliters prebd",
+          "title": "FEV1 Milliliters Pre-BD",
           "description": "Indicate the measured FEV1 in milliliters before the administration of a bronchodilator if available.",
           "range": "integer",
           "required": "strongly recommended",
@@ -4957,7 +4957,7 @@
         },
         {
           "name": "fev1_milliliters_predicted",
-          "title": "Fev1 milliliters predicted",
+          "title": "FEV1 Milliliters Predicted",
           "description": "Indicate the predicted Forced Expiratory Volume in 1 second (FEV1) in milliliters, based on patient age, sex, height, and ethnicity, if available.",
           "range": "integer",
           "required": "strongly recommended",
@@ -4976,7 +4976,7 @@
         },
         {
           "name": "fev1_percent_of_predicted_postbd",
-          "title": "Fev1 percent of predicted postbd",
+          "title": "FEV1 Percent of Predicted Post-BD",
           "description": "Indicate the percentage of the predicted FEV1 achieved after bronchodilator administration if available.",
           "range": "integer",
           "required": "strongly recommended",
@@ -4995,7 +4995,7 @@
         },
         {
           "name": "fev1_percent_of_predicted_prebd",
-          "title": "Fev1 percent of predicted prebd",
+          "title": "FEV1 Percent of Predicted Pre-BD",
           "description": "Indicate the percentage of the predicted FEV1 achieved before bronchodilator administration if available.",
           "range": "integer",
           "required": "strongly recommended",
@@ -5014,7 +5014,7 @@
         },
         {
           "name": "frc_abs_milliliters",
-          "title": "Frc abs milliliters",
+          "title": "FRC Abs Milliliters",
           "description": "Indicate the Functional Residual Capacity (FRC) in absolute milliliters if available.",
           "range": "integer",
           "required": "strongly recommended",
@@ -5033,7 +5033,7 @@
         },
         {
           "name": "frc_percent_of_predicted",
-          "title": "Frc percent of predicted",
+          "title": "FRC Percent of Predicted",
           "description": "Indicate the percentage of the predicted FRC, based on patient demographics, if available.",
           "range": "integer",
           "required": "strongly recommended",
@@ -5052,7 +5052,7 @@
         },
         {
           "name": "fvc_milliliters_postbd",
-          "title": "Fvc milliliters postbd",
+          "title": "FVC Milliliters Post-BD",
           "description": "Indicate the measured FVC in milliliters after bronchodilator administration if available.",
           "range": "integer",
           "required": "strongly recommended",
@@ -5071,7 +5071,7 @@
         },
         {
           "name": "fvc_milliliters_prebd",
-          "title": "Fvc milliliters prebd",
+          "title": "FVC Milliliters Pre-BD",
           "description": "Indicate the measured FVC in milliliters before bronchodilator administration if available.",
           "range": "integer",
           "required": "strongly recommended",
@@ -5090,7 +5090,7 @@
         },
         {
           "name": "fvc_milliliters_predicted",
-          "title": "Fvc milliliters predicted",
+          "title": "FVC Milliliters Predicted",
           "description": "Indicate the predicted Forced Vital Capacity (FVC) in milliliters, based on patient age, sex, height, and ethnicity, if available.",
           "range": "integer",
           "required": "strongly recommended",
@@ -5109,7 +5109,7 @@
         },
         {
           "name": "fvc_percent_of_predicted_postbd",
-          "title": "Fvc percent of predicted postbd",
+          "title": "FVC Percent of Predicted Post-BD",
           "description": "Indicate the percentage of the predicted FVC achieved after bronchodilator administration if available.",
           "range": "integer",
           "required": "strongly recommended",
@@ -5128,7 +5128,7 @@
         },
         {
           "name": "fvc_percent_of_predicted_prebd",
-          "title": "Fvc percent of predicted prebd",
+          "title": "FVC Percent of Predicted Pre-BD",
           "description": "Indicate the percentage of the predicted FVC achieved before bronchodilator administration if available.",
           "range": "integer",
           "required": "strongly recommended",
@@ -5167,7 +5167,7 @@
         },
         {
           "name": "geography_placeofbirth_location_region",
-          "title": "Place Of Birth Location Region",
+          "title": "Place of Birth Location Region",
           "description": "Region of donor's place of birth.",
           "range": "string",
           "required": "strongly recommended",
@@ -5187,7 +5187,7 @@
         },
         {
           "name": "glomerular_filtration_rate",
-          "title": "Glomerular filtration rate",
+          "title": "Glomerular Filtration Rate",
           "description": "Glomerular filtration rate of donor at the time of sample collection in mL/min/1.73 m^2.",
           "range": "integer",
           "required": "strongly recommended",
@@ -5205,7 +5205,7 @@
         },
         {
           "name": "gold_abe_assessment",
-          "title": "Gold abe assessment",
+          "title": "GOLD ABE Assessment",
           "description": "If donor has COPD, indicate the Global Initiative for Chronic Obstructive Lung Disease (GOLD) A, B, E assessment group if available.",
           "range": "string",
           "required": "strongly recommended",
@@ -5225,7 +5225,7 @@
         },
         {
           "name": "gold_stage",
-          "title": "Gold stage",
+          "title": "GOLD Stage",
           "description": "If donor has COPD, indicating current GOLD stage.",
           "range": "string",
           "required": "strongly recommended",
@@ -5265,7 +5265,7 @@
         },
         {
           "name": "growth_skin_hair_changes",
-          "title": "Growth spurt, skin and body hair changes",
+          "title": "Growth Spurt, Skin and Body Hair Changes",
           "description": "Details of growth spurt, skin changes, or growth of body hair",
           "range": "string",
           "required": false,
@@ -5297,7 +5297,7 @@
         },
         {
           "name": "histo_c1q_distribution",
-          "title": "C1q distribution",
+          "title": "C1q Distribution",
           "description": "C1q deposition pattern on kidney histopathology.",
           "range": "string",
           "required": "strongly recommended",
@@ -5338,7 +5338,7 @@
         },
         {
           "name": "histo_c3_distribution",
-          "title": "C3 distribution",
+          "title": "C3 Distribution",
           "description": "C3 deposition pattern on kidney histopathology.",
           "range": "string",
           "required": "strongly recommended",
@@ -5379,7 +5379,7 @@
         },
         {
           "name": "histo_glomerulosclerosis_percent",
-          "title": "Sclerotic glomeruli percentage",
+          "title": "Sclerotic Glomeruli Percentage",
           "description": "Sclerotic glomeruli percentage on histopathology.",
           "range": "integer",
           "required": "strongly recommended",
@@ -5397,7 +5397,7 @@
         },
         {
           "name": "histo_iga_distribution",
-          "title": "IgA distribution",
+          "title": "IgA Distribution",
           "description": "IgA deposition pattern on kidney histopathology.",
           "range": "string",
           "required": "strongly recommended",
@@ -5438,7 +5438,7 @@
         },
         {
           "name": "histo_igg_distribution",
-          "title": "IgG distribution",
+          "title": "IgG Distribution",
           "description": "IgG deposition pattern on kidney histopathology.",
           "range": "string",
           "required": "strongly recommended",
@@ -5479,7 +5479,7 @@
         },
         {
           "name": "histo_igm_distribution",
-          "title": "IgM distribution",
+          "title": "IgM Distribution",
           "description": "IgM deposition pattern on kidney histopathology.",
           "range": "string",
           "required": "strongly recommended",
@@ -5520,7 +5520,7 @@
         },
         {
           "name": "hla_typing",
-          "title": "HLA typing",
+          "title": "HLA Typing",
           "description": "HLA typing of the donor, one entry per locus, each as: locus, class, allele 1, allele 2, method.",
           "range": "string",
           "required": false,
@@ -5537,7 +5537,7 @@
         },
         {
           "name": "hormonal_contraceptive_type",
-          "title": "Hormonal contraceptive type",
+          "title": "Hormonal Contraceptive Type",
           "description": "If hormonal_contraceptive_use is current or former, specify the type. Route and formulation affect systemic vs local hormone exposure.",
           "range": "string",
           "required": false,
@@ -5556,7 +5556,7 @@
         },
         {
           "name": "hormonal_contraceptive_use",
-          "title": "Hormonal contraceptive use",
+          "title": "Hormonal Contraceptive Use",
           "description": "Whether the donor uses or has used hormonal contraceptives (oral, intrauterine, injectable, or implant).",
           "range": "string",
           "required": false,
@@ -5575,7 +5575,7 @@
         },
         {
           "name": "hospital_stay",
-          "title": "Hospital stay in last year",
+          "title": "Hospital Stay in Last Year",
           "description": "The total number of hours the patient was hospitalized",
           "range": "integer",
           "required": false,
@@ -5595,7 +5595,7 @@
         },
         {
           "name": "household_smoking_exposure",
-          "title": "Household smoking exposure",
+          "title": "Household Smoking Exposure",
           "description": "If the donor is exposed to passive smoking in their household or not (excluding if they are the ones smoking).",
           "range": "string",
           "required": "strongly recommended",
@@ -5617,7 +5617,7 @@
         },
         {
           "name": "ic_milliliters",
-          "title": "Ic milliliters",
+          "title": "IC Milliliters",
           "description": "Indicate the Inspiratory Capacity (IC) in milliliters if available.",
           "range": "integer",
           "required": "strongly recommended",
@@ -5636,7 +5636,7 @@
         },
         {
           "name": "ic_percent_of_predicted",
-          "title": "Ic percent of predicted",
+          "title": "IC Percent of Predicted",
           "description": "Indicate the percentage of the predicted IC, based on patient demographics, if available.",
           "range": "integer",
           "required": "strongly recommended",
@@ -5655,7 +5655,7 @@
         },
         {
           "name": "icdas_score",
-          "title": "Icdas Score",
+          "title": "ICDAS Score",
           "description": "Specify the International Caries Detection and Assessment System (ICDAS) score of the donor. Available options are 0: No Evidence of Caries; 1: First Visual Change in Enamel; 2: Distinct Visual Change in Enamel; 3: Localized Enamel Breakdown; 4: Underlying Dark Shadow from Dentin; 5: Distinct Cavity with Visible Dentin; 6: Extensive Distinct Cavity with Visible Dentin",
           "range": "string",
           "required": false,
@@ -5717,7 +5717,7 @@
         },
         {
           "name": "kco_mmol_min_kpa_l",
-          "title": "Kco mmol min kpa l",
+          "title": "KCO mmol min kPa L",
           "description": "Indicate the transfer coefficient of the lung for carbon monoxide (KCO) in mmol/min/kPa/L if available.",
           "range": "decimal",
           "required": "strongly recommended",
@@ -5736,7 +5736,7 @@
         },
         {
           "name": "kco_percent_of_predicted",
-          "title": "Kco percent of predicted",
+          "title": "KCO Percent of Predicted",
           "description": "Indicate the percentage of the predicted KCO, based on patient demographics, if available.",
           "range": "integer",
           "required": "strongly recommended",
@@ -5755,7 +5755,7 @@
         },
         {
           "name": "lactation_status",
-          "title": "Lactation status",
+          "title": "Lactation Status",
           "description": "Whether the donor is currently lactating or has previously lactated.",
           "range": "string",
           "required": "strongly recommended",
@@ -5775,7 +5775,7 @@
         },
         {
           "name": "mammographic_density_birads",
-          "title": "Mammographic density",
+          "title": "Mammographic Density",
           "description": "BI-RADS mammographic density category. Independent breast cancer risk factor (4-6x for extremely dense vs fatty). Reflects stromal/epithelial composition ratio.",
           "range": "string",
           "required": "strongly recommended",
@@ -5794,7 +5794,7 @@
         },
         {
           "name": "marijuana_inhaled_status",
-          "title": "Inhaled marijuana status",
+          "title": "Inhaled Marijuana Status",
           "description": "If the donor inhales or smokes marijuana, in the present, past or never.",
           "range": "string",
           "required": "strongly recommended",
@@ -5816,7 +5816,7 @@
         },
         {
           "name": "mash_grade_fibrosis",
-          "title": "MASH grade - fibrosis",
+          "title": "MASH Grade - Fibrosis",
           "description": "MASLD and MASH grade - fibrosis (F) score",
           "range": "string",
           "required": false,
@@ -5834,7 +5834,7 @@
         },
         {
           "name": "mash_grade_steatosis",
-          "title": "MASH grade - steatosis",
+          "title": "MASH Grade - Steatosis",
           "description": "MASLD and MASH grade - steatosis (S)",
           "range": "string",
           "required": false,
@@ -5852,7 +5852,7 @@
         },
         {
           "name": "medication_within_last_month_pre_sample",
-          "title": "Medication in last month",
+          "title": "Medication in Last Month",
           "description": "Last known drug therapy given to the donor in the month before sample collection.",
           "range": "string",
           "required": "strongly recommended",
@@ -5875,7 +5875,7 @@
         },
         {
           "name": "menopausal_hormone_therapy",
-          "title": "Menopausal hormone therapy",
+          "title": "Menopausal Hormone Therapy",
           "description": "Menopausal hormone therapy status. Combined estrogen-progestogen therapy carries higher breast cancer risk than estrogen-only (WHI trial).",
           "range": "string",
           "required": "strongly recommended",
@@ -5895,7 +5895,7 @@
         },
         {
           "name": "menstrual_cycle_stage",
-          "title": "Menstrual cycle Stage",
+          "title": "Menstrual Cycle Stage",
           "description": "Menstrual cycle stage at the time of collection",
           "range": "string",
           "required": "strongly recommended",
@@ -5918,7 +5918,7 @@
         },
         {
           "name": "menstrual_cycle_stage_assessment_method",
-          "title": "Menstrual cycle Stage - assessment method",
+          "title": "Menstrual Cycle Stage - Assessment Method",
           "description": "Method used to assess the menstrual stage",
           "range": "string",
           "required": false,
@@ -5941,7 +5941,7 @@
         },
         {
           "name": "menstrual_frequency",
-          "title": "Menstrual frequency",
+          "title": "Menstrual Frequency",
           "description": "1) Regular, approx 28 days; 2) Oligo >35 days; 3) Have <6 menstruations per year; 4) Have <3 menstruations per year",
           "range": "string",
           "required": false,
@@ -6015,7 +6015,7 @@
         },
         {
           "name": "mmrc_grade",
-          "title": "Mmrc grade",
+          "title": "mMRC Grade",
           "description": "If donor has COPD, indicate the Modified British Medical Research Council (mMRC) dyspnea scale grade if available.",
           "range": "string",
           "required": "strongly recommended",
@@ -6037,7 +6037,7 @@
         },
         {
           "name": "mps_inducible_ischemic",
-          "title": "Mps - Inducible Ischemic",
+          "title": "MPS - Inducible Ischemic",
           "description": "Left ventricular inducible ischemic percentage as measured by myocardial perfusion scintigraphy.",
           "range": "decimal",
           "required": false,
@@ -6056,7 +6056,7 @@
         },
         {
           "name": "mps_lvef",
-          "title": "Mps - Lvef",
+          "title": "MPS - LVEF",
           "description": "Left ventricular ejection fraction in percentage as measured by myocardial perfusion scintigraphy.",
           "range": "decimal",
           "required": false,
@@ -6075,7 +6075,7 @@
         },
         {
           "name": "mps_scar",
-          "title": "Mps - Scar",
+          "title": "MPS - Scar",
           "description": "Left ventricular scar percentage as measured by myocardial perfusion scintigraphy.",
           "range": "decimal",
           "required": false,
@@ -6094,7 +6094,7 @@
         },
         {
           "name": "mps_time_offset",
-          "title": "Mps - Time Offset",
+          "title": "MPS - Time Offset",
           "description": "Time between the test and the collection of the sample, in days.",
           "range": "integer",
           "required": false,
@@ -6113,7 +6113,7 @@
         },
         {
           "name": "mri_epicardial_lge",
-          "title": "Mri - Epicardial Lge",
+          "title": "MRI - Epicardial LGE",
           "description": "Late gadolinium enhancement (epicardial) as measured by MRI.",
           "range": "string",
           "required": false,
@@ -6132,7 +6132,7 @@
         },
         {
           "name": "mri_infarct_pattern_lge",
-          "title": "Mri - Infarct Pattern Lge",
+          "title": "MRI - Infarct Pattern LGE",
           "description": "Late gadolinium enhancement (infarct pattern) as measured by MRI.",
           "range": "string",
           "required": false,
@@ -6151,7 +6151,7 @@
         },
         {
           "name": "mri_lv_mass",
-          "title": "Mri - Lv Mass",
+          "title": "MRI - LV Mass",
           "description": "Left ventricular mass in grams as measured by MRI.",
           "range": "decimal",
           "required": false,
@@ -6170,7 +6170,7 @@
         },
         {
           "name": "mri_lv_mass_indexed",
-          "title": "Mri - Lv Mass Indexed",
+          "title": "MRI - LV Mass Indexed",
           "description": "Left ventricular mass indexed to body surface area in g/m^2 (indexed to body surface area) as measured by MRI.",
           "range": "decimal",
           "required": false,
@@ -6189,7 +6189,7 @@
         },
         {
           "name": "mri_lvedv",
-          "title": "Mri - Lvedv",
+          "title": "MRI - LVEDV",
           "description": "Left ventricular end-diastolic volume in mL as measured by MRI.",
           "range": "decimal",
           "required": false,
@@ -6208,7 +6208,7 @@
         },
         {
           "name": "mri_lvedv_indexed",
-          "title": "Mri - Lvedv Indexed",
+          "title": "MRI - LVEDV Indexed",
           "description": "Left ventricular end-diastolic volume indexed to body surface area in mL/m^2 (indexed to body surface area) as measured by MRI.",
           "range": "decimal",
           "required": false,
@@ -6227,7 +6227,7 @@
         },
         {
           "name": "mri_lvef",
-          "title": "Mri - Lvef",
+          "title": "MRI - LVEF",
           "description": "Left ventricular ejection fraction measured by MRI.",
           "range": "decimal",
           "required": false,
@@ -6246,7 +6246,7 @@
         },
         {
           "name": "mri_lvesv",
-          "title": "Mri - Lvesv",
+          "title": "MRI - LVESV",
           "description": "Left ventricular end-systolic volume in mL as measured by MRI.",
           "range": "decimal",
           "required": false,
@@ -6265,7 +6265,7 @@
         },
         {
           "name": "mri_lvesv_indexed",
-          "title": "Mri - Lvesv Indexed",
+          "title": "MRI - LVESV Indexed",
           "description": "Left ventricular end-systolic volume indexed to body surface area in mL/m^2 (indexed to body surface area) as measured by MRI.",
           "range": "decimal",
           "required": false,
@@ -6284,7 +6284,7 @@
         },
         {
           "name": "mri_mid_wall_lge",
-          "title": "Mri - Mid Wall Lge",
+          "title": "MRI - Mid Wall LGE",
           "description": "Late gadolinium enhancement (mid wall) as measured by MRI.",
           "range": "string",
           "required": false,
@@ -6303,7 +6303,7 @@
         },
         {
           "name": "mri_myocardial_edema",
-          "title": "Mri - Myocardial Edema",
+          "title": "MRI - Myocardial Edema",
           "description": "Myocardial edema as measured by MRI.",
           "range": "string",
           "required": false,
@@ -6322,7 +6322,7 @@
         },
         {
           "name": "mri_rv_ejection_fraction",
-          "title": "Mri - Rv Ejection Fraction",
+          "title": "MRI - RV Ejection Fraction",
           "description": "Right ventricular ejection fraction in percentage as measured by MRI.",
           "range": "decimal",
           "required": false,
@@ -6341,7 +6341,7 @@
         },
         {
           "name": "mri_time_offset",
-          "title": "Mri - Time Offset",
+          "title": "MRI - Time Offset",
           "description": "Time between the test and the collection of the sample, in days.",
           "range": "integer",
           "required": false,
@@ -6442,7 +6442,7 @@
         },
         {
           "name": "ovarian_volume",
-          "title": "Ultrasound - ovarian volume",
+          "title": "Ultrasound - Ovarian Volume",
           "description": "Ovarian volume (mL) measured with vaginal ultrasound",
           "range": "integer",
           "required": false,
@@ -6460,7 +6460,7 @@
         },
         {
           "name": "percentage_of_emphysema",
-          "title": "Percentage of emphysema",
+          "title": "Percentage of Emphysema",
           "description": "If donor has COPD, Indicate the percentage of the lung that is affected by emphysema as judged based on non-invasive imaging, such as from a CT scan.",
           "range": "integer",
           "required": "strongly recommended",
@@ -6529,7 +6529,7 @@
         },
         {
           "name": "periimplantitis_bop",
-          "title": "Peri-Implantitis Bop",
+          "title": "Peri-Implantitis BOP",
           "description": "Specify the bleeding on probing (BOP) of the peri-implantitis diseased donor.",
           "range": "string",
           "required": false,
@@ -6775,7 +6775,7 @@
         },
         {
           "name": "periodontal_tooth_number",
-          "title": "Periodontal Tooth Number(S)",
+          "title": "Periodontal Tooth Number(s)",
           "description": "Specify the tooth number that is affected by periodontitis.",
           "range": "integer",
           "required": false,
@@ -6794,7 +6794,7 @@
         },
         {
           "name": "pft_method",
-          "title": "Pft method",
+          "title": "PFT Method",
           "description": "Indicate which Pulmonary Function Testings (PFTs) methods were performed.",
           "range": "string",
           "required": "strongly recommended",
@@ -6814,7 +6814,7 @@
         },
         {
           "name": "pft_relative_time_point",
-          "title": "Pft relative time point",
+          "title": "PFT Relative Time Point",
           "description": "If timepoint of sample collection (collection_time) and/or timepoint of PFT recording (pft_time_point) is not available, indicate how many days prior or after sample collection the pulmonary function parameters were assessed if available. E.g. if PFT recording 5 days prior to sample collection corresponds to \"-5\", on the day of sample collection \"0\" and three days after sample collection \"3\".",
           "range": "integer",
           "required": "strongly recommended",
@@ -6833,7 +6833,7 @@
         },
         {
           "name": "pft_time_point",
-          "title": "Pft time point",
+          "title": "PFT Time Point",
           "description": "Indicate at which date the Pulmonary Function Testing (PFT) were recorded as YYYY-MM-DD if available. If this information is not shareable, please indicate 'not_shareable'.",
           "range": "datetime",
           "required": "strongly recommended",
@@ -6853,7 +6853,7 @@
         },
         {
           "name": "pregnancy_birth_complication",
-          "title": "Complications during pregnancy and birth",
+          "title": "Complications During Pregnancy and Birth",
           "description": "Complications during pregnancy or birth, if any.",
           "range": "string",
           "required": false,
@@ -6874,7 +6874,7 @@
         },
         {
           "name": "previous_disease_ontology_term_id",
-          "title": "Disease history",
+          "title": "Disease History",
           "description": "Past diseases of the donor that are no longer active.",
           "range": "string",
           "required": "strongly recommended",
@@ -6897,7 +6897,7 @@
         },
         {
           "name": "provera_bleeding",
-          "title": "Menstrual cycle stage - induced bleeding",
+          "title": "Menstrual Cycle Stage - Induced Bleeding",
           "description": "Provera induced bleeding in women with irregular cycles",
           "range": "string",
           "required": false,
@@ -6912,7 +6912,7 @@
         },
         {
           "name": "puberty_stage",
-          "title": "Puberty stage",
+          "title": "Puberty Stage",
           "description": "Puberty Categorization based on answers provided in the following data for donors 8 years or older: Start puberty, growth spurt, face skin changes, body hair Males only - deepening of voice or facial hair Puberty stage for males is Prepubertal: if answers are both no (N) Midpubertal: if some but not all are reported Postpubertal: if all are reported If data is incomplete or missing: based on testis tissue evaluation for presence of spermatogonia, spermatids, and Sertoli cells. Start puberty, growth spurt, face skin changes, body hair Females only - Breast growth Females only - Menstruating Puberty stage for females is Prepubertal: if all answers are no Midpubertal: if any are present without (N) menarche (menstruating) Postpubertal: if menarche (menstruating) is Y If data is incomplete or missing: based on age and assessment of ovarian tissue if available.",
           "range": "string",
           "required": false,
@@ -6931,7 +6931,7 @@
         },
         {
           "name": "receptor_status_er_pr",
-          "title": "Receptor status (ER/PR)",
+          "title": "Receptor Status (ER/PR)",
           "description": "Estrogen receptor (ER) and progesterone receptor (PR) status of the donor, if known from clinical records.",
           "range": "string",
           "required": false,
@@ -6951,7 +6951,7 @@
         },
         {
           "name": "rv_milliliters",
-          "title": "Rv milliliters",
+          "title": "RV Milliliters",
           "description": "Indicate the Residual Volume (RV) in milliliters if available.",
           "range": "integer",
           "required": "strongly recommended",
@@ -6970,7 +6970,7 @@
         },
         {
           "name": "rv_percent_of_predicted",
-          "title": "Rv percent of predicted",
+          "title": "RV Percent of Predicted",
           "description": "Indicate the percentage of the predicted RV, based on patient demographics, if available.",
           "range": "integer",
           "required": "strongly recommended",
@@ -7031,7 +7031,7 @@
         },
         {
           "name": "sjogren_salivary_ph",
-          "title": "Sjogren Salivary Ph",
+          "title": "Sjogren Salivary pH",
           "description": "Specify the salivary pH of the Sjogren's diseased donor.",
           "range": "string",
           "required": false,
@@ -7045,7 +7045,7 @@
         },
         {
           "name": "skin_care",
-          "title": "Skin care",
+          "title": "Skin Care",
           "description": "Skin care or cosmetic products the donor used on the sampled skin.",
           "range": "string",
           "required": false,
@@ -7065,7 +7065,7 @@
         },
         {
           "name": "skin_layer",
-          "title": "Skin layer",
+          "title": "Skin Layer",
           "description": "Layer of the skin the sample was taken from.",
           "range": "string",
           "required": false,
@@ -7083,7 +7083,7 @@
         },
         {
           "name": "skin_tone",
-          "title": "Skin tone",
+          "title": "Skin Tone",
           "description": "Skin tone of the donor according to the Fitzpatrick scale",
           "range": "string",
           "required": false,
@@ -7146,7 +7146,7 @@
         },
         {
           "name": "subject_developmental_state",
-          "title": "Development stage",
+          "title": "Development Stage",
           "description": "A term that may be associated with a development stage-related ontology term.",
           "range": "string",
           "required": false,
@@ -7257,7 +7257,7 @@
         },
         {
           "name": "substance_use_duration",
-          "title": "Duration Of Substance Use",
+          "title": "Duration of Substance Use",
           "description": "Duration of donor's substance usage in years.",
           "range": "integer",
           "required": "strongly recommended",
@@ -7279,7 +7279,7 @@
         },
         {
           "name": "t1d_stage",
-          "title": "T1D stage",
+          "title": "T1D Stage",
           "description": "Type 1 diabetes stage of the donor: at-risk (single or transient autoantibody, normal glucose), stage 1 (two or more autoantibodies, normal glucose), stage 2 (two or more autoantibodies, dysglycemia, e.g. HbA1c \u2265 5.7%), stage 3 (one or more autoantibodies with diagnostic hyperglycemia, or a type 1 diabetes diagnosis).",
           "range": "string",
           "required": false,
@@ -7297,7 +7297,7 @@
         },
         {
           "name": "time_of_death",
-          "title": "Time of death",
+          "title": "Time of Death",
           "description": "Date and time when death was declared.",
           "range": "datetime",
           "required": "strongly recommended",
@@ -7335,7 +7335,7 @@
         },
         {
           "name": "treatments_history",
-          "title": "Treatments",
+          "title": "Treatments History",
           "description": "Treatments the donor underwent before biomaterial collection.",
           "range": "string",
           "required": "strongly recommended",
@@ -7401,7 +7401,7 @@
         },
         {
           "name": "urine_albumin_creatinine_ratio_unit",
-          "title": "uACR unit",
+          "title": "uACR Unit",
           "description": "Unit of urine albumin to creatinine ratio.",
           "range": "string",
           "required": "strongly recommended",
@@ -7438,7 +7438,7 @@
         },
         {
           "name": "urine_protein_creatinine_ratio_unit",
-          "title": "uPCR unit",
+          "title": "uPCR Unit",
           "description": "Unit of urine protein to creatinine ratio.",
           "range": "string",
           "required": "strongly recommended",
@@ -7475,7 +7475,7 @@
         },
         {
           "name": "use_of_steroids_administration",
-          "title": "Use of steroids - administration",
+          "title": "Use of Steroids - Administration",
           "description": "How (cortico)steroids were administered, if used: systemically, topically with eye drops or ointments, or by intravitreal injection.",
           "range": "string",
           "required": "strongly recommended",
@@ -7496,7 +7496,7 @@
         },
         {
           "name": "use_of_steroids_time",
-          "title": "Use of steroids - time",
+          "title": "Use of Steroids - Time",
           "description": "How long (cortico)steroids were used, if used: long-term (more than 6 months), intermediate (3 to 6 months) or short-term (up to 3 months).",
           "range": "string",
           "required": "strongly recommended",
@@ -7517,7 +7517,7 @@
         },
         {
           "name": "vaping_status",
-          "title": "Vaping status",
+          "title": "Vaping Status",
           "description": "If the donor vapes/vaped or not.",
           "range": "string",
           "required": "strongly recommended",
@@ -7539,7 +7539,7 @@
         },
         {
           "name": "viral_serology",
-          "title": "Multiple viral serologies",
+          "title": "Multiple Viral Serologies",
           "description": "Serology tests performed on the donor.",
           "range": "string",
           "required": false,
@@ -7554,7 +7554,7 @@
         },
         {
           "name": "voice_facial_hair_changes",
-          "title": "Voice and facial hair changes",
+          "title": "Voice and Facial Hair Changes",
           "description": "Details of deepening of voice or hair growth on face",
           "range": "string",
           "required": false,
@@ -7572,7 +7572,7 @@
         },
         {
           "name": "waist_circumference",
-          "title": "Waist circumference",
+          "title": "Waist Circumference",
           "description": "Waist circumference of the donor at the time of collection, in cm, measured at the level of the umbilicus.",
           "range": "integer",
           "required": "strongly recommended",
@@ -7631,7 +7631,7 @@
         },
         {
           "name": "weeks_gestation_born",
-          "title": "Weeks gestation born",
+          "title": "Weeks Gestation Born",
           "description": "If the donor was born prematurely, indicate at what week of pregnancy they were born",
           "range": "decimal",
           "required": false,
@@ -7649,7 +7649,7 @@
         },
         {
           "name": "years_since_last_pregnancy",
-          "title": "Time since last pregnancy",
+          "title": "Time Since Last Pregnancy",
           "description": "Years since the donor's last pregnancy at time of sample collection.",
           "range": "integer",
           "required": false,
@@ -7908,7 +7908,7 @@
         },
         {
           "name": "adjacent_disease_free_text",
-          "title": "Adjacent disease",
+          "title": "Adjacent Disease",
           "description": "Short description of the disease(s) adjacent to the specimen's collection site (e.g. breast cancer).",
           "range": "string",
           "required": false,
@@ -7925,7 +7925,7 @@
         },
         {
           "name": "amd_grade",
-          "title": "AMD grade",
+          "title": "AMD Grade",
           "description": "Age-related Macular Degeneration grade of the donor",
           "range": "string",
           "required": "strongly recommended",
@@ -7945,7 +7945,7 @@
         },
         {
           "name": "anatomical_position_breast",
-          "title": "Anatomical position",
+          "title": "Anatomical Position",
           "description": "Anatomical position within the breast where sample was collected.",
           "range": "string",
           "required": "strongly recommended",
@@ -7965,7 +7965,7 @@
         },
         {
           "name": "biopsy_procedure",
-          "title": "Type of biopsy procedure",
+          "title": "Type of Biopsy Procedure",
           "description": "Type of biopsy procedure used in the sample collection.",
           "range": "string",
           "required": "strongly recommended",
@@ -7988,7 +7988,7 @@
         },
         {
           "name": "collection_time",
-          "title": "Sample collection time point",
+          "title": "Sample Collection Time Point",
           "description": "Date, or date and time, when the sample was collected.",
           "range": "datetime",
           "required": "strongly recommended",
@@ -8014,7 +8014,7 @@
         },
         {
           "name": "covid_fever",
-          "title": "Fever At Time Of Collection",
+          "title": "Fever at Time of Collection",
           "description": "Whether individual had fever at time of sample collection",
           "range": "string",
           "required": "strongly recommended",
@@ -8034,7 +8034,7 @@
         },
         {
           "name": "covid_severity_broad",
-          "title": "Covid Severity At Sampling Time (Broad)",
+          "title": "COVID Severity at Sampling Time (Broad)",
           "description": "Coarse severity of COVID at the time when the sample was taken. Categorization goes as follows: Disease control: donor diseased but not COVID-19. Uninfected: no viral RNA detected. Mild: Asymptomatic - viral RNA detected/ Symptomatic - independent/ Symptomatic - assistance needed/ Hospitalized - no oxygen therapy. Moderate/Severe: Hospitalized - oxygen by mask or nasal prongs/ Hospitalized - oxygen by NIV or high flow. Critical: Intubated and mechanical ventilation/ Mechanical ventilation or vasopressors/ Mechanical ventilation and vasopressors, dialysis or ECMO. Dead",
           "range": "string",
           "required": "strongly recommended",
@@ -8057,7 +8057,7 @@
         },
         {
           "name": "covid_severity_original",
-          "title": "Covid Severity Free Text At Sampling Time",
+          "title": "COVID Severity Free Text at Sampling Time",
           "description": "Original annotation of severity",
           "range": "string",
           "required": "strongly recommended",
@@ -8077,7 +8077,7 @@
         },
         {
           "name": "covid_severity_who",
-          "title": "Covid Severity At Sampling Time According To Who Categories",
+          "title": "COVID Severity at Sampling Time According to WHO Categories",
           "description": "Severity of COVID-19 at the time the sample was taken, on the WHO Clinical Progression Scale (https://www.thelancet.com/journals/laninf/article/PIIS1473-3099(20)30483-7/fulltext): 0 uninfected, no viral RNA detected; 1 asymptomatic, viral RNA detected; 2 symptomatic, independent; 3 symptomatic, assistance needed; 4 hospitalized, no oxygen therapy; 5 hospitalized, oxygen by mask or nasal prongs; 6 hospitalized, oxygen by NIV or high flow; 7 intubation and mechanical ventilation; 8 mechanical ventilation or vasopressors; 9 mechanical ventilation and vasopressors, dialysis or ECMO; 10 dead.",
           "range": "string",
           "required": "strongly recommended",
@@ -8105,7 +8105,7 @@
         },
         {
           "name": "covid_severity_who_version",
-          "title": "Covid Severity Who Version",
+          "title": "COVID Severity WHO Version",
           "description": "Reference (DOI) of the WHO version that was used to annotate the COVID severity.",
           "range": "string",
           "required": "strongly recommended",
@@ -8122,7 +8122,7 @@
         },
         {
           "name": "covid_treatment",
-          "title": "Covid Treatment Name At Sampling Time",
+          "title": "COVID Treatment Name at Sampling Time",
           "description": "Treatment given to the donor against COVID-19.",
           "range": "string",
           "required": "strongly recommended",
@@ -8143,7 +8143,7 @@
         },
         {
           "name": "covid_treatment_bool",
-          "title": "Covid Treatment Administered At Sampling Time",
+          "title": "COVID Treatment Administered at Sampling Time",
           "description": "Whether the donor received any treatment against COVID-19.",
           "range": "string",
           "required": "strongly recommended",
@@ -8181,7 +8181,7 @@
         },
         {
           "name": "digestion_solution",
-          "title": "Tissue digestion solution",
+          "title": "Tissue Digestion Solution",
           "description": "Enzyme(s) or reagent(s) of the solution that was used for the digestion of the specimen.",
           "range": "string",
           "required": false,
@@ -8201,7 +8201,7 @@
         },
         {
           "name": "experimental_condition",
-          "title": "Experimental condition",
+          "title": "Experimental Condition",
           "description": "Whether the sample is used as a case, healthy control or disease control.",
           "range": "string",
           "required": "strongly recommended",
@@ -8223,7 +8223,7 @@
         },
         {
           "name": "indication_for_sampling",
-          "title": "Indication For Sampling",
+          "title": "Indication for Sampling",
           "description": "The medical reason for why the donor was sampled",
           "range": "string",
           "required": "strongly recommended",
@@ -8245,7 +8245,7 @@
         },
         {
           "name": "intraocular_pressure",
-          "title": "Intraocular pressure",
+          "title": "Intraocular Pressure",
           "description": "Any measurement of the IntraOcular Pressure (IOP) of the donor in mmHg units",
           "range": "decimal",
           "required": "strongly recommended",
@@ -8264,7 +8264,7 @@
         },
         {
           "name": "macroscopic_appearance",
-          "title": "Macroscopic appearance",
+          "title": "Macroscopic Appearance",
           "description": "The macroscopic appearance of the tissue sampled",
           "range": "string",
           "required": "strongly recommended",
@@ -8317,7 +8317,7 @@
         },
         {
           "name": "protocol_tissue_dissociation",
-          "title": "Tissue dissociation protocol",
+          "title": "Tissue Dissociation Protocol",
           "description": "The dissociation process that was used for the dissociation.",
           "range": "string",
           "required": "strongly recommended",
@@ -8339,7 +8339,7 @@
         },
         {
           "name": "protocol_tissue_dissociation_free_text",
-          "title": "Tissue dissociation protocol free text",
+          "title": "Tissue Dissociation Protocol Free Text",
           "description": "A free text option to describe dissociation process if not listed in available options.",
           "range": "string",
           "required": "strongly recommended",
@@ -8358,7 +8358,7 @@
         },
         {
           "name": "sample_collection_relevant_time_point",
-          "title": "Sampling Timepoint Relevant To Context",
+          "title": "Sampling Timepoint Relevant to Context",
           "description": "The numerical value in timepoint unit associated with sampling",
           "range": "integer",
           "required": "strongly recommended",
@@ -8416,7 +8416,7 @@
         },
         {
           "name": "sample_cultured",
-          "title": "Sample cultured",
+          "title": "Sample Cultured",
           "description": "Whether the sample was cultured before processing.",
           "range": "string",
           "required": false,
@@ -8434,7 +8434,7 @@
         },
         {
           "name": "specimen_disease_free_text",
-          "title": "Known sample disease(s)",
+          "title": "Known Sample Disease(s)",
           "description": "Short description of known disease(s) of the specimen.",
           "range": "string",
           "required": false,
@@ -8451,7 +8451,7 @@
         },
         {
           "name": "sun_exposure",
-          "title": "Sun exposure",
+          "title": "Sun Exposure",
           "description": "Sun exposure of the sampled collected.",
           "range": "string",
           "required": false,
@@ -8469,7 +8469,7 @@
         },
         {
           "name": "symptoms_onset_time",
-          "title": "Time Since Symptom Onset At Day 0",
+          "title": "Time Since Symptom Onset at Day 0",
           "description": "Numeric value of symptoms' duration before the sampling time point",
           "range": "integer",
           "required": "strongly recommended",
@@ -8488,7 +8488,7 @@
         },
         {
           "name": "symptoms_onset_time_unit",
-          "title": "Time Since Symptom Onset At Day 0 Timepoint Unit",
+          "title": "Time Since Symptom Onset at Day 0 Timepoint Unit",
           "description": "Time unit of the time since symptom onset at day 0",
           "range": "string",
           "required": "strongly recommended",
@@ -8507,7 +8507,7 @@
         },
         {
           "name": "total_ischemic_time",
-          "title": "Ischemic time",
+          "title": "Ischemic Time",
           "description": "Total time, in minutes, between when the specimen stopped receiving oxygen and when it was preserved or processed, covering both warm and cold ischemia.",
           "range": "decimal",
           "required": false,
@@ -8630,7 +8630,7 @@
         },
         {
           "name": "nuclei_yield",
-          "title": "Nuclei yield",
+          "title": "Nuclei Yield",
           "description": "Number of nuclei sequenced per mg of tissue.",
           "range": "integer",
           "required": "strongly recommended",
@@ -8649,7 +8649,7 @@
         },
         {
           "name": "processing_time",
-          "title": "Processing time",
+          "title": "Processing Time",
           "description": "Library preparation time in minutes.",
           "range": "decimal",
           "required": "strongly recommended",

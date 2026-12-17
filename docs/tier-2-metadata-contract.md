@@ -140,13 +140,21 @@ same way across networks.
 7.4 A title, description or example uses American spelling, as a name does (3.2, 3.7): a misspelling is corrected
     (`Glomerulal` becomes `Glomerular`, `patern` becomes `pattern`), and a British spelling becomes American
     (`haemoglobin` becomes `hemoglobin`, `hospitalised` becomes `hospitalized`, `aluminium` becomes `aluminum`). The
-    wording is otherwise left as the network wrote it.
+    wording is otherwise left as the network wrote it, except as 7.7 allows for titles.
 
 7.5 A description that names another field uses its Tier 2 name (`collection_time`, not
     `sample_collection_time_point`; `pft_time_point`, not `PFT_time_point`).
 
 7.6 A field whose Sheet gives no description gets one written from its name, its values and the wording of related
     fields, and its network is asked to confirm it.
+
+7.7 A title is in Title Case, as Tier 1's are: every word is capitalized, except that a, an, and, as, at, by, for,
+    from, in, of, on, or, over, per, the, to, vs and with are lowercase after the first word (`Age at First
+    Pregnancy`, `Cause of Death`). An abbreviation keeps its usual form: in capitals (`PFT`, `BOP`, `ER/PR`) or in its
+    own mixed case (`HbA1c`, `IgG`, `uACR`, `mMRC`, `hs`, `kPa`, `pH`). A plural suffix stays lowercase (`Disease(s)`). A
+    title's abbreviation may be written out or hyphenated, and a title may follow its sibling fields' pattern
+    (`postbd` becomes `Post-BD`; `US_endometrial thickness` becomes `Ultrasound - Endometrial Thickness`, as
+    `Ultrasound - Ovarian Volume`).
 
 ## 8. Examples
 
@@ -272,12 +280,11 @@ same way across networks.
   per library: musculoskeletal's `cell_suspension_storage_time` and `library_prep_relative_time_point` (each with
   its `_unit` field), and adipose's `nuclei_yield` and `processing_time`. Q119 asks whether either network has
   samples whose libraries differ.
-- **Titles have no standard.** Tier 1 writes a title as the field's name in Title Case (`Dissociation Protocol`);
-  Tier 2's titles are each network's own, in several styles (`Blood test - Sodium`, `Potassium`, `Hep C - HCvAb`,
-  `Serum FSH`), and a unit field's title doesn't always match its value field's (`Platelet count`, `Blood test -
-  Platelet count unit`). Only titles that misdescribe a field are corrected (liver's AST, Q141;
-  `gross_description`, Q28). A title rule, and a pass over every title, are deferred until the network review is
-  done.
+- **Titles don't follow one pattern.** Every title is in Title Case (7.7), but the wording is each network's own
+  (`Blood Test - Sodium`, `Potassium`, `Hep C - HCvAb`, `Serum FSH`), and a unit field's title doesn't always match
+  its value field's (`Platelet Count`, `Blood Test - Platelet Count Unit`). Only titles that misdescribe a field are
+  reworded (liver's AST, Q141; `gross_description`, Q28). A pass over the titles' wording is deferred until the
+  network review is done.
 - **Blood tests don't all say when the test was taken, or say it one way.** 36 of the 57 tests say "in the last
   blood test of the donor before collection"; others say "prior to biopsy collection" or "most recent blood test".
   `bloodtest_fsh` and `bloodtest_c_peptide` say nothing about timing, and kidney's four tests that no
