@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.5.1](https://github.com/clevercanary/hca-validation-tools/compare/hca-metadata-schema-v0.5.0...hca-metadata-schema-v0.5.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* **schema:** fix five Tier 1 field texts that display wrongly on the portal ([#987](https://github.com/clevercanary/hca-validation-tools/issues/987)) ([b983359](https://github.com/clevercanary/hca-validation-tools/commit/b983359b28137825d5b97a0e580618088deec89e))
+* **schema:** write every Tier 2 field title in Title Case ([#989](https://github.com/clevercanary/hca-validation-tools/issues/989)) ([6725cc2](https://github.com/clevercanary/hca-validation-tools/commit/6725cc2a598e53c7a3d4c4ba39b1f2722abb0870))
+
 ## [0.5.0](https://github.com/clevercanary/hca-validation-tools/compare/hca-metadata-schema-v0.4.1...hca-metadata-schema-v0.5.0) (2026-12-16)
 
 
