@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.2](https://github.com/clevercanary/hca-validation-tools/compare/hca-metadata-schema-v0.5.1...hca-metadata-schema-v0.5.2) (2026-12-17)
+
+
+### Bug Fixes
+
+* **schema:** write every Tier 2 blood test title one way, and split joined words in titles ([#997](https://github.com/clevercanary/hca-validation-tools/issues/997)) ([b61936c](https://github.com/clevercanary/hca-validation-tools/commit/b61936cc339f236596291e902b6e20685eba4cb4))
+
 ## [0.5.1](https://github.com/clevercanary/hca-validation-tools/compare/hca-metadata-schema-v0.5.0...hca-metadata-schema-v0.5.1) (2026-12-17)
 
 
