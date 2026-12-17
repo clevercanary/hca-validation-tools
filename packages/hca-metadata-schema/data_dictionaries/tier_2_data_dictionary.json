@@ -979,7 +979,7 @@
         },
         {
           "name": "geography_collectionsite_latitude_longitude",
-          "title": "Geography Collectionsite Latitude Longitude",
+          "title": "Geography Collection Site Latitude Longitude",
           "description": "Latitude and longitude GPS coordinates of collection site in decimal degrees.",
           "range": "string",
           "required": "strongly recommended",
@@ -1012,7 +1012,7 @@
         },
         {
           "name": "geography_currentresidence_duration",
-          "title": "Geography Currentresidence Duration",
+          "title": "Geography Current Residence Duration",
           "description": "Duration of residence, in years, rounded up to the nearest whole number, at time of sample collection.",
           "range": "integer",
           "required": false,
@@ -1046,7 +1046,7 @@
         },
         {
           "name": "geography_currentresidence_urbanrural",
-          "title": "Geography Currentresidence Urban Rural",
+          "title": "Geography Current Residence Urban Rural",
           "description": "Urban, suburban, or rural descriptor of current residence.",
           "range": "string",
           "required": false,
@@ -1217,7 +1217,7 @@
         },
         {
           "name": "ethnicity_parents_selfreported_free_text",
-          "title": "Ethnicity Parents Self-Reported Freetext",
+          "title": "Ethnicity Parents Self-Reported Free Text",
           "description": "Donor's parents' self-reported ethnicity or ethnicities, in free text. Can include tribe, dialect group, etc.",
           "range": "string",
           "required": false,
@@ -1512,7 +1512,7 @@
         },
         {
           "name": "ancestry_genetic_datatype",
-          "title": "Genetic Ancestry Datatype",
+          "title": "Genetic Ancestry Data Type",
           "description": "Data type (genotyping array, whole-genome sequence, single-cell genomics data) used for inference of genetic ancestry.",
           "range": "string",
           "required": false,
@@ -1623,7 +1623,7 @@
         },
         {
           "name": "bloodtest_ana_ab_presence",
-          "title": "ANA",
+          "title": "Blood Test - ANA",
           "description": "Antinuclear (ANA) antibodies presence in the serum at the time of sample collection.",
           "range": "string",
           "required": "strongly recommended",
@@ -1642,7 +1642,7 @@
         },
         {
           "name": "bloodtest_anca_ab_presence",
-          "title": "ANCA",
+          "title": "Blood Test - ANCA",
           "description": "Anti-neutrophil cytoplasmic (ANCA) antibodies presence in the serum at the time of sample collection.",
           "range": "string",
           "required": "strongly recommended",
@@ -1661,7 +1661,7 @@
         },
         {
           "name": "bloodtest_androstenedione",
-          "title": "Androstenedione",
+          "title": "Blood Test - Androstenedione",
           "description": "Androstenedione in the last blood test of the donor before collection.",
           "range": "decimal",
           "required": "strongly recommended",
@@ -1681,7 +1681,7 @@
         },
         {
           "name": "bloodtest_androstenedione_unit",
-          "title": "Androstenedione Unit",
+          "title": "Blood Test - Androstenedione Unit",
           "description": "Androstenedione unit.",
           "range": "string",
           "required": "strongly recommended",
@@ -1727,7 +1727,7 @@
         },
         {
           "name": "bloodtest_bicarbonate",
-          "title": "Bicarbonate",
+          "title": "Blood Test - Bicarbonate",
           "description": "Serum bicarbonate (HCO3-) at the time of sample collection.",
           "range": "decimal",
           "required": "strongly recommended",
@@ -1745,7 +1745,7 @@
         },
         {
           "name": "bloodtest_bicarbonate_unit",
-          "title": "Bicarbonate Unit",
+          "title": "Blood Test - Bicarbonate Unit",
           "description": "Serum bicarbonate (HCO3-) unit",
           "range": "string",
           "required": "strongly recommended",
@@ -1798,7 +1798,7 @@
         },
         {
           "name": "bloodtest_c_peptide",
-          "title": "C-Peptide",
+          "title": "Blood Test - C-Peptide",
           "description": "The concentration of C-Peptide in the blood in ng/mL, a marker used to assess insulin production and pancreatic function",
           "range": "decimal",
           "required": false,
@@ -1868,7 +1868,7 @@
         },
         {
           "name": "bloodtest_dhea",
-          "title": "DHEA",
+          "title": "Blood Test - DHEA",
           "description": "Dehydroepiandrosterone (DHEA) in the last blood test of the donor before collection.",
           "range": "decimal",
           "required": "strongly recommended",
@@ -1888,7 +1888,7 @@
         },
         {
           "name": "bloodtest_dhea_unit",
-          "title": "DHEA Unit",
+          "title": "Blood Test - DHEA Unit",
           "description": "DHEA unit.",
           "range": "string",
           "required": "strongly recommended",
@@ -1920,7 +1920,7 @@
         },
         {
           "name": "bloodtest_estradiol",
-          "title": "Serum Estradiol (E2)",
+          "title": "Blood Test - Estradiol (E2)",
           "description": "Serum estradiol level (pg/mL) from most recent blood test prior to tissue collection. Primary proliferative signal for luminal breast epithelium.",
           "range": "decimal",
           "required": false,
@@ -1959,7 +1959,7 @@
         },
         {
           "name": "bloodtest_estrogen_unit",
-          "title": "Estrogen Unit",
+          "title": "Blood Test - Estrogen Unit",
           "description": "Estrogen unit.",
           "range": "string",
           "required": "strongly recommended",
@@ -1977,7 +1977,7 @@
         },
         {
           "name": "bloodtest_fasting_glucose",
-          "title": "Fasting Glucose",
+          "title": "Blood Test - Fasting Glucose",
           "description": "Fasting glucose levels from the donor's last blood test after at least 8 hours of fasting, prior to the biopsy collection.",
           "range": "decimal",
           "required": "strongly recommended",
@@ -1997,7 +1997,7 @@
         },
         {
           "name": "bloodtest_fasting_glucose_unit",
-          "title": "Fasting Glucose Unit",
+          "title": "Blood Test - Fasting Glucose Unit",
           "description": "Fasting glucose unit.",
           "range": "string",
           "required": "strongly recommended",
@@ -2015,7 +2015,7 @@
         },
         {
           "name": "bloodtest_fasting_insulin",
-          "title": "Fasting Insulin",
+          "title": "Blood Test - Fasting Insulin",
           "description": "Fasting insulin levels from the donor's last blood test after at least 8 hours of fasting, prior to the biopsy collection.",
           "range": "decimal",
           "required": "strongly recommended",
@@ -2035,7 +2035,7 @@
         },
         {
           "name": "bloodtest_fasting_insulin_unit",
-          "title": "Fasting Insulin Unit",
+          "title": "Blood Test - Fasting Insulin Unit",
           "description": "Fasting insulin unit.",
           "range": "string",
           "required": "strongly recommended",
@@ -2053,7 +2053,7 @@
         },
         {
           "name": "bloodtest_free_fatty_acid",
-          "title": "FFA",
+          "title": "Blood Test - FFA",
           "description": "Free Fatty Acid (FFA) in the last blood test of the donor before collection.",
           "range": "decimal",
           "required": "strongly recommended",
@@ -2072,7 +2072,7 @@
         },
         {
           "name": "bloodtest_free_fatty_acid_unit",
-          "title": "FFA Unit",
+          "title": "Blood Test - FFA Unit",
           "description": "Free Fatty Acid (FFA) unit.",
           "range": "string",
           "required": "strongly recommended",
@@ -2089,7 +2089,7 @@
         },
         {
           "name": "bloodtest_fsh",
-          "title": "Serum FSH",
+          "title": "Blood Test - FSH",
           "description": "Serum follicle-stimulating hormone level.",
           "range": "decimal",
           "required": false,
@@ -2146,7 +2146,7 @@
         },
         {
           "name": "bloodtest_gad",
-          "title": "GAD Antibody",
+          "title": "Blood Test - GAD Antibody",
           "description": "GAD autoantibody (GADA) value (unit/mL) in the last blood test of the donor before collection.",
           "range": "decimal",
           "required": false,
@@ -2165,7 +2165,7 @@
         },
         {
           "name": "bloodtest_gbm_ab_presence",
-          "title": "Anti-GBM",
+          "title": "Blood Test - Anti-GBM",
           "description": "Anti-Glomerular Basement Membrane (anti-GBM) antibodies presence in the serum at the time of sample collection.",
           "range": "string",
           "required": "strongly recommended",
@@ -2274,7 +2274,7 @@
         },
         {
           "name": "bloodtest_hematocrit",
-          "title": "Hematocrit",
+          "title": "Blood Test - Hematocrit",
           "description": "Percentage of red blood cells in whole blood from the donor's last blood test prior to biopsy collection.",
           "range": "decimal",
           "required": false,
@@ -2313,7 +2313,7 @@
         },
         {
           "name": "bloodtest_hemoglobin",
-          "title": "Hemoglobin",
+          "title": "Blood Test - Hemoglobin",
           "description": "Concentration of hemoglobin in whole blood from the donor's last blood test prior to biopsy collection.",
           "range": "decimal",
           "required": false,
@@ -2563,7 +2563,7 @@
         },
         {
           "name": "bloodtest_homa_ir",
-          "title": "HOMA-IR",
+          "title": "Blood Test - HOMA-IR",
           "description": "Homeostatic Model Assessment of Insulin Resistance (HOMA-IR) in the last blood test of the donor before collection.",
           "range": "decimal",
           "required": "strongly recommended",
@@ -2583,7 +2583,7 @@
         },
         {
           "name": "bloodtest_homa_ir_unit",
-          "title": "HOMA-IR Unit",
+          "title": "Blood Test - HOMA-IR Unit",
           "description": "HOMA-IR unit.",
           "range": "string",
           "required": "strongly recommended",
@@ -2670,7 +2670,7 @@
         },
         {
           "name": "bloodtest_ia2",
-          "title": "IA2 Antibody",
+          "title": "Blood Test - IA2 Antibody",
           "description": "IA-2 autoantibody (IA-2A) value (unit/mL) in the last blood test of the donor before collection.",
           "range": "decimal",
           "required": false,
@@ -2689,7 +2689,7 @@
         },
         {
           "name": "bloodtest_iaa",
-          "title": "IAA Antibody",
+          "title": "Blood Test - IAA Antibody",
           "description": "Insulin autoantibody (IAA) value (unit/mL) in the last blood test of the donor before collection.",
           "range": "decimal",
           "required": false,
@@ -2706,7 +2706,7 @@
         },
         {
           "name": "bloodtest_ldl",
-          "title": "LDL",
+          "title": "Blood Test - LDL",
           "description": "Low-density lipoprotein cholesterol (LDL) in the last blood test of the donor before collection.",
           "range": "decimal",
           "required": "strongly recommended",
@@ -2725,7 +2725,7 @@
         },
         {
           "name": "bloodtest_ldl_unit",
-          "title": "LDL Unit",
+          "title": "Blood Test - LDL Unit",
           "description": "LDL unit used in the last blood test of the donor before collection.",
           "range": "string",
           "required": "strongly recommended",
@@ -2830,7 +2830,7 @@
         },
         {
           "name": "bloodtest_platelet_count",
-          "title": "Platelet Count",
+          "title": "Blood Test - Platelet Count",
           "description": "Measurement of platelets per unit volume of blood from the donor's last blood test prior to biopsy collection.",
           "range": "decimal",
           "required": false,
@@ -2871,7 +2871,7 @@
         },
         {
           "name": "bloodtest_potassium",
-          "title": "Potassium",
+          "title": "Blood Test - Potassium",
           "description": "Potassium in the last blood test of the donor before collection.",
           "range": "decimal",
           "required": false,
@@ -2908,7 +2908,7 @@
         },
         {
           "name": "bloodtest_progesterone",
-          "title": "Serum Progesterone",
+          "title": "Blood Test - Progesterone",
           "description": "Serum progesterone level from most recent blood test. Drives secretory differentiation in breast epithelium.",
           "range": "decimal",
           "required": false,
@@ -2978,7 +2978,7 @@
         },
         {
           "name": "bloodtest_shbg",
-          "title": "SHBG",
+          "title": "Blood Test - SHBG",
           "description": "Sex hormone binding globulin (SHBG) in the last blood test of the donor before collection.",
           "range": "decimal",
           "required": "strongly recommended",
@@ -2998,7 +2998,7 @@
         },
         {
           "name": "bloodtest_shbg_unit",
-          "title": "SHBG Unit",
+          "title": "Blood Test - SHBG Unit",
           "description": "SHBG unit.",
           "range": "string",
           "required": "strongly recommended",
@@ -3053,7 +3053,7 @@
         },
         {
           "name": "bloodtest_testosterone",
-          "title": "Testosterone",
+          "title": "Blood Test - Testosterone",
           "description": "Testosterone in the last blood test of the donor before collection.",
           "range": "decimal",
           "required": "strongly recommended",
@@ -3073,7 +3073,7 @@
         },
         {
           "name": "bloodtest_testosterone_unit",
-          "title": "Testosterone Unit",
+          "title": "Blood Test - Testosterone Unit",
           "description": "Testosterone unit.",
           "range": "string",
           "required": "strongly recommended",
@@ -3187,7 +3187,7 @@
         },
         {
           "name": "bloodtest_triglycerides",
-          "title": "Triglycerides",
+          "title": "Blood Test - Triglycerides",
           "description": "Triglycerides levels from the donor's last blood test after at least 9-12 hours of fasting, prior to the biopsy collection.",
           "range": "decimal",
           "required": false,
@@ -3304,7 +3304,7 @@
         },
         {
           "name": "bloodtest_white_blood_cell_count",
-          "title": "White Cell Count",
+          "title": "Blood Test - White Blood Cell Count",
           "description": "Measurement of total white blood cells per unit volume of blood from the donor's last blood test prior to biopsy collection.",
           "range": "decimal",
           "required": false,
@@ -3343,7 +3343,7 @@
         },
         {
           "name": "bloodtest_znt8",
-          "title": "ZNT8 Antibody",
+          "title": "Blood Test - ZNT8 Antibody",
           "description": "ZnT8 autoantibody (ZnT8A) value (unit/mL) in the last blood test of the donor before collection.",
           "range": "decimal",
           "required": false,
@@ -8358,7 +8358,7 @@
         },
         {
           "name": "sample_collection_relevant_time_point",
-          "title": "Sampling Timepoint Relevant to Context",
+          "title": "Sampling Time Point Relevant to Context",
           "description": "The numerical value in timepoint unit associated with sampling",
           "range": "integer",
           "required": "strongly recommended",
@@ -8377,7 +8377,7 @@
         },
         {
           "name": "sample_collection_relevant_time_point_context",
-          "title": "Sampling Timepoint Context",
+          "title": "Sampling Time Point Context",
           "description": "Relevance of the sampling timepoint 0, with respect to the disease stage",
           "range": "string",
           "required": "strongly recommended",
@@ -8397,7 +8397,7 @@
         },
         {
           "name": "sample_collection_relevant_time_point_unit",
-          "title": "Sampling Timepoint Unit",
+          "title": "Sampling Time Point Unit",
           "description": "Time unit of the sampling timepoint",
           "range": "string",
           "required": "strongly recommended",
@@ -8488,7 +8488,7 @@
         },
         {
           "name": "symptoms_onset_time_unit",
-          "title": "Time Since Symptom Onset at Day 0 Timepoint Unit",
+          "title": "Time Since Symptom Onset at Day 0 Time Point Unit",
           "description": "Time unit of the time since symptom onset at day 0",
           "range": "string",
           "required": "strongly recommended",

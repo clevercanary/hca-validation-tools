@@ -140,7 +140,7 @@ same way across networks.
 7.4 A title, description or example uses American spelling, as a name does (3.2, 3.7): a misspelling is corrected
     (`Glomerulal` becomes `Glomerular`, `patern` becomes `pattern`), and a British spelling becomes American
     (`haemoglobin` becomes `hemoglobin`, `hospitalised` becomes `hospitalized`, `aluminium` becomes `aluminum`). The
-    wording is otherwise left as the network wrote it, except as 7.7 allows for titles.
+    wording is otherwise left as the network wrote it, except as 7.7 and 7.8 allow for titles.
 
 7.5 A description that names another field uses its Tier 2 name (`collection_time`, not
     `sample_collection_time_point`; `pft_time_point`, not `PFT_time_point`).
@@ -154,7 +154,11 @@ same way across networks.
     own mixed case (`HbA1c`, `IgG`, `uACR`, `mMRC`, `hs`, `kPa`, `pH`). A plural suffix stays lowercase (`Disease(s)`). A
     title's abbreviation may be written out or hyphenated, and a title may follow its sibling fields' pattern
     (`postbd` becomes `Post-BD`; `US_endometrial thickness` becomes `Ultrasound - Endometrial Thickness`, as
-    `Ultrasound - Ovarian Volume`).
+    `Ultrasound - Ovarian Volume`). Words a Sheet ran together are split (`Freetext` becomes `Free Text`).
+7.8 A blood test's title starts with `Blood Test - `, or with its disease where the network groups tests by one (`Hep
+    B Infection Status - HBsAg`, `Hep C - HCvAb`, `HIV - Viral Load`), and doesn't say `Serum` (`Serum FSH` becomes
+    `Blood Test - FSH`). A blood test unit field's title is its value field's title plus ` Unit` (`Blood Test -
+    Platelet Count`, `Blood Test - Platelet Count Unit`).
 
 ## 8. Examples
 
@@ -280,11 +284,10 @@ same way across networks.
   per library: musculoskeletal's `cell_suspension_storage_time` and `library_prep_relative_time_point` (each with
   its `_unit` field), and adipose's `nuclei_yield` and `processing_time`. Q119 asks whether either network has
   samples whose libraries differ.
-- **Titles don't follow one pattern.** Every title is in Title Case (7.7), but the wording is each network's own
-  (`Blood Test - Sodium`, `Potassium`, `Hep C - HCvAb`, `Serum FSH`), and a unit field's title doesn't always match
-  its value field's (`Platelet Count`, `Blood Test - Platelet Count Unit`). Only titles that misdescribe a field are
-  reworded (liver's AST, Q141; `gross_description`, Q28). A pass over the titles' wording is deferred until the
-  network review is done.
+- **Titles don't follow one pattern.** Every title is in Title Case (7.7), and blood test titles follow 7.8, but the
+  other titles' wording is each network's own (`Geography Current Residence Duration`, `Language Donor Primary
+  Language`). Only titles that misdescribe a field are reworded (liver's AST, Q141; `gross_description`, Q28). A pass
+  over their wording is deferred until the network review is done.
 - **Blood tests don't all say when the test was taken, or say it one way.** 36 of the 57 tests say "in the last
   blood test of the donor before collection"; others say "prior to biopsy collection" or "most recent blood test".
   `bloodtest_fsh` and `bloodtest_c_peptide` say nothing about timing, and kidney's four tests that no
