@@ -53,7 +53,7 @@ it while an unopenable target was still snapshotted and written.
 
 **What the gate's open reads.** `open_h5ad(path, backed="r")` reads every
 element that `ad.read_h5ad(path, backed="r")` reads, with anndata's readers,
-except the values of a layer:
+except the values of a layer in an encoding anndata 0.8 or later writes:
 
 - For a layer encoded `csr_matrix`, `csc_matrix` or `array`, the open reads
   the encoding and checks the stored shape against `obs` and `var`. The

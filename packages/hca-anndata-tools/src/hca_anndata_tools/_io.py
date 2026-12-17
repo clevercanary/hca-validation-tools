@@ -179,8 +179,9 @@ def open_h5ad(path: str, backed: Literal["r"] | None = "r"):
     Args:
         path: Absolute path to an .h5ad file.
         backed: Backing mode. "r" (default) is read-only and keeps X and raw.X
-            on disk, and each layer too unless the file is in a layout older
-            than anndata 0.8; None reads the whole file into memory.
+            on disk, and a layer encoded ``csr_matrix``, ``csc_matrix`` or
+            ``array`` too unless the file is in a layout older than anndata
+            0.8; None reads the whole file into memory.
 
     Yields:
         An AnnData object. A layer left on disk is a backed sparse dataset or
