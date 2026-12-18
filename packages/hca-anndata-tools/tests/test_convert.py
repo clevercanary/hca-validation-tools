@@ -179,6 +179,19 @@ def test_convert_names_a_tracker_download_after_its_title_in_another_folder(cell
     _edit_and_check(result["output_path"])
 
 
+def test_convert_refuses_a_leftover_edit_of_the_title_file(cellxgene_h5ad):
+    """An earlier conversion's ``<slug>-edit-<ts>.h5ad`` would be picked by later edits instead of ``<slug>.h5ad``."""
+    leftover = cellxgene_h5ad.parent / f"{SLUG}-edit-2026-12-16-00-00-00.h5ad"
+    shutil.copy2(cellxgene_h5ad, leftover)
+    before = set(cellxgene_h5ad.parent.iterdir())
+
+    result = convert_cellxgene_to_hca(str(cellxgene_h5ad))
+
+    assert result["error"].startswith("Refusing to convert:")
+    assert leftover.name in result["error"]
+    assert set(cellxgene_h5ad.parent.iterdir()) == before
+
+
 def test_convert_treats_the_sources_own_folder_as_no_output_dir(cellxgene_h5ad, tmp_path):
     source = _tracker_download(cellxgene_h5ad, tmp_path / "tracker")
     same_folder = source.parent.parent / ".." / source.parent.parent.name / source.parent.name
@@ -191,6 +204,8 @@ def test_convert_treats_the_sources_own_folder_as_no_output_dir(cellxgene_h5ad, 
 def test_convert_refuses_when_the_title_file_exists(cellxgene_h5ad):
     existing = cellxgene_h5ad.parent / f"{SLUG}.h5ad"
     existing.write_bytes(b"not an h5ad, and must stay that way")
+    # An edit beside it is that file's own history, not a leftover: the message still says it exists.
+    shutil.copy2(cellxgene_h5ad, cellxgene_h5ad.parent / f"{SLUG}-edit-2026-12-16-00-00-00.h5ad")
     existing_sha = _sha256(existing)
     before = set(cellxgene_h5ad.parent.iterdir())
 

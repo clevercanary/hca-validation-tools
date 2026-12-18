@@ -32,6 +32,7 @@ from .write import (
     _try_claim,
     build_edit_log,
     make_edit_entry,
+    resolve_latest,
 )
 
 # CellxGENE reserved uns keys — moved to provenance/cellxgene
@@ -82,7 +83,7 @@ def convert_cellxgene_to_hca(
 
     The output is ``<source name>-edit-<timestamp>.h5ad`` beside a tracker download
     or a file already named ``<title>.h5ad`` (title slugged); otherwise it is a new
-    ``<title>.h5ad``, and the conversion refuses, writing nothing, if that exists.
+    ``<title>.h5ad``, and the conversion refuses, writing nothing, if that or an edit of it exists.
 
     Args:
         path: Path to a CellxGENE h5ad file; used as given, never resolved to a newer edit.
@@ -128,6 +129,15 @@ def convert_cellxgene_to_hca(
                     uns_to_broadcast[key] = make_serializable(adata.uns[key])
 
         title_path = _title_path(Path(path), slug, output_dir)
+        if (
+            title_path is not None
+            and not title_path.exists()
+            and (leftover := resolve_latest(str(title_path))) != str(title_path)
+        ):
+            return {
+                "error": f"Refusing to convert: {Path(leftover).name}, an edit of {title_path.name}, is in "
+                f"{title_path.parent}, so later edits would pick it instead of this conversion. Move it away first."
+            }
 
         # --- Step 2: Read cell index and count via h5py ---
         source_index = read_obs_index(path)
