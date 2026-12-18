@@ -250,7 +250,12 @@ def test_old_layout_obs_index_is_not_a_column(cap_h5ad):
     with h5py.File(cap_h5ad, "a") as f:
         names = [name for name in f["obs"].attrs["column-order"] if name.startswith("author_annotation--")]
         del f["obs"]
-        f.create_dataset("obs", data=np.zeros(4, dtype=[(name, "S8") for name in names]))
+        obs = np.zeros(4, dtype=[(name, "S8") for name in names])
+        obs[names[0]] = np.arange(4).astype("S8")
+        f.create_dataset("obs", data=obs)
+        f.attrs.clear()
+    with pytest.warns(ad.OldFormatWarning):
+        assert names[0] not in ad.read_h5ad(cap_h5ad).obs.columns
 
     v = HCACellAnnotationValidator()
     assert v.validate_adata(str(cap_h5ad)) is False
