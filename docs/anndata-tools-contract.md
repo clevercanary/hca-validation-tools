@@ -143,7 +143,11 @@ tools, and that the fix belongs upstream with whoever produced it.
 separate published package with its own conventions — where it flattens a
 load failure (`cell_annotation_validator.py`, "Unable to read h5ad
 file: …"), the fix belongs in the MCP tool that wraps it, not in the
-vendored validator.
+vendored validator. An MCP tool that wraps a validator carries the gate
+above, unless the validator opens the file with anndata's own readers.
+`validate_cell_annotation` carries it: its validator reads only `uns` and
+the `obs` column names. `validate_schema` does not: its validator reads the
+file with anndata's readers.
 
 *Closed by #661.* This was a known deviation for as long as the rule was
 documented but unenforced: `rename_cell_ids` read its selector column,

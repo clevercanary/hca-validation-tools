@@ -70,6 +70,9 @@ MCP_ONLY = _mcp_only()
 # Required non-path arguments a command needs before it reaches the file at all.
 REQUIRED_ARGS: dict[str, dict[str, object]] = {"validate_schema": {"object_kind": "source"}}
 
+# Commands whose refusal is their validator's verdict, not ``{"error": ...}``.
+VERDICT_SHAPED = {"validate_schema"}
+
 
 @pytest.fixture
 def truncated(tmp_path) -> str:
@@ -81,15 +84,15 @@ def test_mcp_only_command_refuses_a_truncated_file(name, fn, truncated):
     """No command of our own reports success on a file anndata cannot open.
 
     Two shapes count as a refusal. Most commands return ``{"error": ...}``.
-    ``validate_schema`` and ``validate_cell_annotation`` delegate to
-    ``hca_schema_validator``, whose verdict shape is its own and out of scope
-    for #661 — an unreadable file comes back as ``is_valid: False`` carrying
-    the read failure, which is a refusal by any reading that matters.
+    ``validate_schema`` delegates to ``hca_schema_validator``, whose verdict
+    shape is its own and out of scope for #661 — an unreadable file comes
+    back as ``is_valid: False`` carrying the read failure, which is a refusal
+    by any reading that matters.
     """
     result = fn(path=truncated, **REQUIRED_ARGS.get(name, {}))
 
     assert isinstance(result, dict), f"{name} did not return the command error shape"
-    refused = "error" in result or result.get("is_valid") is False
+    refused = "error" in result or (name in VERDICT_SHAPED and result.get("is_valid") is False)
     assert refused, f"{name} accepted a file anndata cannot open: {result}"
     # The half of AC1 that matters for a writer, asserted at the surface users
     # reach: label_h5ad and populate_labels both take a snapshot when they run.
