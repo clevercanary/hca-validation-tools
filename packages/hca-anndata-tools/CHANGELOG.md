@@ -1,5 +1,29 @@
 # Changelog
 
+## [0.8.0](https://github.com/clevercanary/hca-validation-tools/compare/hca-anndata-tools-v0.7.4...hca-anndata-tools-v0.8.0) (2026-12-18)
+
+
+### ⚠ BREAKING CHANGES
+
+* **schema:** make `ambient_count_correction` a required `AmbientCountCorrection` enum on `Cell` ([#971](https://github.com/clevercanary/hca-validation-tools/issues/971))
+
+### Features
+
+* **hca-anndata-tools:** let `backfill_obs_from_source` create an obs column the target lacks, and copy a source's placeholders as values ([#985](https://github.com/clevercanary/hca-validation-tools/issues/985)) ([#990](https://github.com/clevercanary/hca-validation-tools/issues/990)) ([24f9f93](https://github.com/clevercanary/hca-validation-tools/commit/24f9f936803558d1f4ed9b7b947477e5a962bcf9))
+* **schema:** make `ambient_count_correction` a required `AmbientCountCorrection` enum on `Cell` ([#971](https://github.com/clevercanary/hca-validation-tools/issues/971)) ([3163bd6](https://github.com/clevercanary/hca-validation-tools/commit/3163bd6128c5712d6284751dc693ad26c633ec22))
+
+
+### Bug Fixes
+
+* **hca-anndata-tools:** leave each layer on disk when `open_h5ad` opens with `backed="r"` ([#933](https://github.com/clevercanary/hca-validation-tools/issues/933)) ([#991](https://github.com/clevercanary/hca-validation-tools/issues/991)) ([205945f](https://github.com/clevercanary/hca-validation-tools/commit/205945f09bf25de0fc195b66c4cb82ff9d83f074))
+* **hca-anndata-tools:** name `convert_cellxgene_to_hca`'s output so other tools can edit it ([#993](https://github.com/clevercanary/hca-validation-tools/issues/993)) ([#1002](https://github.com/clevercanary/hca-validation-tools/issues/1002)) ([43f6108](https://github.com/clevercanary/hca-validation-tools/commit/43f6108c8aa9c4080bb7db571293f1db6d3e5d1f))
+* **hca-anndata-tools:** slice an on-disk sparse matrix in `view_data` as numpy does ([#994](https://github.com/clevercanary/hca-validation-tools/issues/994)) ([#995](https://github.com/clevercanary/hca-validation-tools/issues/995)) ([5bc8d58](https://github.com/clevercanary/hca-validation-tools/commit/5bc8d58f9d1c70ebc7417504e33f02ac430f6083))
+
+
+### Build System
+
+* **deps-dev:** require pytest 9.0.3 or later ([#962](https://github.com/clevercanary/hca-validation-tools/issues/962)) ([#977](https://github.com/clevercanary/hca-validation-tools/issues/977)) ([e7d068e](https://github.com/clevercanary/hca-validation-tools/commit/e7d068ea16664521e9812b98bd67dad3e4698108))
+
 ## [0.7.4](https://github.com/clevercanary/hca-validation-tools/compare/hca-anndata-tools-v0.7.3...hca-anndata-tools-v0.7.4) (2026-11-22)
 
 
