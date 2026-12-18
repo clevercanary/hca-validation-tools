@@ -9,7 +9,7 @@ When curating h5ad files for HCA submission, wranglers need to make targeted edi
 
 ## Goals
 
-1. **Never modify the original file** — always write to a new timestamped copy
+1. **Never modify the original file** — always write to a new timestamped copy (a conversion named `<title>.h5ad` is the one new file without a timestamp; see Converted files)
 2. **Track what changed** — store a changelog inside the h5ad so the file is self-documenting
 3. **Simple naming convention** — output filenames make it obvious which file is latest and what the lineage is
 
@@ -29,6 +29,16 @@ Output: AlZaim_2024_reprocessed-r1-wip-5-edit-2026-03-27-14-22-11.h5ad
 - Format: `-edit-YYYY-MM-DD-HH-MM-SS`
 - Regex to strip existing suffix: `-edit-\d{4}-\d{2}-\d{2}-\d{2}-\d{2}-\d{2}(?=\.h5ad$)`
 - Base name is stable across edits — you always know the lineage
+
+### Converted files
+
+`convert_cellxgene_to_hca` names its output so the other tools can edit it and the name stays readable:
+
+- **A tracker download, or a file already named after its title**, becomes `<source name>-edit-<timestamp>.h5ad`, an edit of the source like any other. `AlZaim_2024_reprocessed-r1-wip-5.h5ad` becomes `AlZaim_2024_reprocessed-r1-wip-5-edit-2026-03-27-13-54-26.h5ad`.
+- **Any other file**, such as a CellxGENE download named by its ID, becomes `<title>.h5ad`, the `uns['title']` in lowercase, with each run of characters other than `a`–`z` and `0`–`9` replaced by `-`, leading and trailing `-` removed, cut to 80 characters (`untitled` if nothing is left). It is a new original: later edits write `<title>-edit-<timestamp>.h5ad` beside it, and the download's own path still leads to the unconverted file.
+- **With `output_dir` set to a folder other than the source's**, the output is always `<title>.h5ad`.
+
+The conversion writes nothing when `<title>.h5ad`, or an edit of it, is already in the output folder, so converting a CellxGENE download named by its ID twice into one folder is refused. An edit of `<title>.h5ad` can be left by a conversion made before this naming; later edits would pick it instead of the new conversion.
 
 ## Changelog in `uns`
 

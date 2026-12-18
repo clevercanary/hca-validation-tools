@@ -24,14 +24,15 @@ from ._io import (
     verify_obs_transplant,
 )
 from ._serialize import make_serializable
+from .sources import tracker_name
 from .strip import _OBS_COLUMNS_TO_STRIP, _strip_forbidden_obs_columns_h5py
 from .write import (
     EDIT_LOG_KEY,
-    SAME_SECOND_SNAPSHOT_ERROR,
+    _claim_snapshot_path,
     _try_claim,
     build_edit_log,
-    generate_timestamp,
     make_edit_entry,
+    resolve_latest,
 )
 
 # CellxGENE reserved uns keys — moved to provenance/cellxgene
@@ -55,6 +56,15 @@ def _slugify(text: str, max_length: int = 80) -> str:
     return slug or "untitled"
 
 
+def _title_path(source: Path, slug: str, output_dir: str | None) -> Path | None:
+    """The ``<slug>.h5ad`` path to write, or None when the output is an edit of ``source``."""
+    directory = Path(output_dir) if output_dir is not None else source.parent
+    in_place = directory.resolve() == source.parent.resolve()
+    if in_place and (tracker_name(source.name) is not None or source.name == f"{slug}.h5ad"):
+        return None
+    return directory / f"{slug}.h5ad"
+
+
 def convert_cellxgene_to_hca(
     path: str,
     output_dir: str | None = None,
@@ -69,10 +79,14 @@ def convert_cellxgene_to_hca(
     Preserves cellxgene provenance in uns['provenance']['cellxgene'], broadcasts
     organism from uns to obs, strips HCA-forbidden obs columns
     (``self_reported_ethnicity_ontology_term_id`` and ``self_reported_ethnicity``)
-    for privacy (see #370), and renames the output from the dataset title.
+    for privacy (see #370).
+
+    The output is ``<source name>-edit-<timestamp>.h5ad`` beside a tracker download
+    or a file already named ``<title>.h5ad`` (title slugged); otherwise it is a new
+    ``<title>.h5ad``, and the conversion refuses, writing nothing, if that or an edit of it exists.
 
     Args:
-        path: Path to a CellxGENE h5ad file.
+        path: Path to a CellxGENE h5ad file; used as given, never resolved to a newer edit.
         output_dir: Directory for the output file. Defaults to same as source.
 
     Returns:
@@ -101,6 +115,7 @@ def convert_cellxgene_to_hca(
             title = adata.uns.get("title", "")
             if not title:
                 return {"error": "File has no title in uns — cannot generate output filename"}
+            slug = _slugify(title)
 
             # Snapshot uns values we need
             cellxgene_source = {}
@@ -112,6 +127,17 @@ def convert_cellxgene_to_hca(
             for key in _UNS_TO_OBS:
                 if key in adata.uns:
                     uns_to_broadcast[key] = make_serializable(adata.uns[key])
+
+        title_path = _title_path(Path(path), slug, output_dir)
+        if (
+            title_path is not None
+            and not title_path.exists()
+            and (leftover := resolve_latest(str(title_path))) != str(title_path)
+        ):
+            return {
+                "error": f"Refusing to convert: {Path(leftover).name}, an edit of {title_path.name}, is in "
+                f"{title_path.parent}, so later edits would pick it instead of this conversion. Move it away first."
+            }
 
         # --- Step 2: Read cell index and count via h5py ---
         source_index = read_obs_index(path)
@@ -172,12 +198,6 @@ def convert_cellxgene_to_hca(
         if cellxgene_source:
             temp_uns["provenance"] = {"cellxgene": cellxgene_source}
 
-        slug = _slugify(title)
-        timestamp = generate_timestamp()
-        out_filename = f"{slug}-edit-{timestamp}.h5ad"
-        directory = Path(output_dir) if output_dir is not None else Path(path).parent
-        output_path = str(directory / out_filename)
-
         entry = make_edit_entry(
             operation="import_cellxgene",
             description=f"Imported from CellxGENE Discover: {title}",
@@ -209,12 +229,14 @@ def convert_cellxgene_to_hca(
 
             # The claim model (see docs/anndata-tools-contract.md, "How
             # writing works"), immediately before the copy so no error
-            # return can strand the claimed empty file: a same-second
-            # convert of a same-titled source is refused rather than
-            # silently overwritten, and the failure unlinks below only
-            # ever remove a file this run created.
-            if not _try_claim(output_path):
-                return {"error": SAME_SECOND_SNAPSHOT_ERROR}
+            # return can strand the claimed empty file, and the failure
+            # unlinks below only ever remove a file this run created.
+            if title_path is None:
+                output_path = _claim_snapshot_path(path)
+            elif _try_claim(str(title_path)):
+                output_path = str(title_path)
+            else:
+                return {"error": f"Refusing to convert: {title_path.name} already exists in {title_path.parent}."}
             shutil.copy2(path, output_path)
 
             with h5py.File(temp_path, "r") as f_temp, h5py.File(output_path, "a") as f_out:
