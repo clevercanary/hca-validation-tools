@@ -1,7 +1,6 @@
 """Tests for convert_cellxgene_to_hca."""
 
 import json
-import re
 import shutil
 from pathlib import Path
 
@@ -10,13 +9,16 @@ import h5py
 
 from hca_anndata_tools._io import encoding_of, obs_index_name
 from hca_anndata_tools.convert import _slugify, convert_cellxgene_to_hca
+from hca_anndata_tools.edit import set_uns
+from hca_anndata_tools.inspect import check_schema_type
+from hca_anndata_tools.sources import tracker_name
 from hca_anndata_tools.testing import (
     create_cellxgene_h5ad,
     make_nullable_index,
     make_nullable_string_array,
     make_plain_string_column,
 )
-from hca_anndata_tools.write import EDIT_LOG_KEY
+from hca_anndata_tools.write import EDIT_LOG_KEY, _compute_sha256, _is_timestamped
 
 # --- _slugify ---
 
@@ -103,12 +105,178 @@ def test_convert_label_columns_preserved(cellxgene_h5ad):
     assert "feature_reference" in written.var.columns
 
 
-def test_convert_output_named_from_title(cellxgene_h5ad):
-    result = convert_cellxgene_to_hca(str(cellxgene_h5ad))
-    basename = Path(result["output_path"]).name
+SLUG = "snrna-seq-of-human-retina-test-subset"
 
-    assert basename.startswith("snrna-seq-of-human-retina-test-subset-edit-")
-    assert re.search(r"\d{4}-\d{2}-\d{2}-\d{2}-\d{2}-\d{2}\.h5ad$", basename)
+
+def _sha256(path: Path) -> str:
+    return _compute_sha256(str(path))
+
+
+def _edit_and_check(converted: str, edit_path: str | None = None) -> str:
+    """Set study_pi through ``edit_path`` (default: the converted file); return the edit's path."""
+    result = set_uns(edit_path or converted, "study_pi", ["Smith,John,A."])
+    assert "error" not in result, result.get("error")
+    assert result["editing"] == Path(converted).name
+    log = json.loads(ad.read_h5ad(result["output_path"]).uns["provenance"][EDIT_LOG_KEY])
+    assert [e["operation"] for e in log] == ["import_cellxgene", "set_uns"]
+    return result["output_path"]
+
+
+def _tracker_download(cellxgene_h5ad: Path, directory: Path) -> Path:
+    directory.mkdir()
+    path = directory / "example-r1-wip-1.h5ad"
+    shutil.copy2(cellxgene_h5ad, path)
+    return path
+
+
+def test_convert_names_a_cellxgene_download_after_its_title_and_it_can_be_edited(cellxgene_h5ad):
+    source_sha = _sha256(cellxgene_h5ad)
+    result = convert_cellxgene_to_hca(str(cellxgene_h5ad))
+
+    assert "error" not in result, result.get("error")
+    assert result["output_path"] == str(cellxgene_h5ad.parent / f"{SLUG}.h5ad")
+    edit = _edit_and_check(result["output_path"])
+    assert Path(edit).name.startswith(f"{SLUG}-edit-")
+    assert _sha256(cellxgene_h5ad) == source_sha
+
+
+def test_convert_names_a_tracker_download_as_its_edit(cellxgene_h5ad, tmp_path):
+    source = _tracker_download(cellxgene_h5ad, tmp_path / "tracker")
+    source_sha = _sha256(source)
+    result = convert_cellxgene_to_hca(str(source))
+
+    assert "error" not in result, result.get("error")
+    output = Path(result["output_path"])
+    assert output.parent == source.parent
+    assert output.name.startswith("example-r1-wip-1-edit-")
+    assert _is_timestamped(str(output))
+
+    edit = _edit_and_check(str(output), edit_path=str(source))
+    assert check_schema_type(edit)["schema"] == "hca"
+    assert tracker_name(Path(edit).name) == "example"
+    assert _sha256(source) == source_sha
+
+
+def test_convert_names_a_file_named_after_its_title_as_its_edit(cellxgene_h5ad):
+    source = cellxgene_h5ad.rename(cellxgene_h5ad.parent / f"{SLUG}.h5ad")
+    source_sha = _sha256(source)
+    result = convert_cellxgene_to_hca(str(source))
+
+    assert "error" not in result, result.get("error")
+    assert Path(result["output_path"]).name.startswith(f"{SLUG}-edit-")
+    _edit_and_check(result["output_path"])
+    assert _sha256(source) == source_sha
+
+
+def test_convert_strips_the_edit_suffix_before_comparing_with_the_title(cellxgene_h5ad):
+    root = cellxgene_h5ad.parent / f"{SLUG}.h5ad"
+    shutil.copy2(cellxgene_h5ad, root)
+    source = cellxgene_h5ad.rename(cellxgene_h5ad.parent / f"{SLUG}-edit-2026-01-01-00-00-00.h5ad")
+
+    result = convert_cellxgene_to_hca(str(source))
+
+    assert "error" not in result, result.get("error")
+    assert Path(result["output_path"]).name.startswith(f"{SLUG}-edit-")
+    assert Path(result["output_path"]) != source
+
+
+def test_convert_names_a_tracker_download_after_its_title_in_another_folder(cellxgene_h5ad, tmp_path):
+    source = _tracker_download(cellxgene_h5ad, tmp_path / "tracker")
+    out_dir = tmp_path / "converted"
+    out_dir.mkdir()
+    result = convert_cellxgene_to_hca(str(source), output_dir=str(out_dir))
+
+    assert "error" not in result, result.get("error")
+    assert result["output_path"] == str(out_dir / f"{SLUG}.h5ad")
+    _edit_and_check(result["output_path"])
+
+
+def test_convert_refuses_a_cellxgene_download_that_already_has_a_newer_edit(cellxgene_h5ad):
+    """An edit of the download itself would be left out of ``<slug>.h5ad``."""
+    edit = set_uns(str(cellxgene_h5ad), "study_pi", ["Smith,John,A."])
+    assert "error" not in edit, edit.get("error")
+    before = set(cellxgene_h5ad.parent.iterdir())
+
+    result = convert_cellxgene_to_hca(str(cellxgene_h5ad))
+
+    assert result["error"].startswith("Refusing to convert:")
+    assert Path(edit["output_path"]).name in result["error"]
+    assert set(cellxgene_h5ad.parent.iterdir()) == before
+
+
+def test_convert_treats_the_sources_own_folder_as_no_output_dir(cellxgene_h5ad, tmp_path):
+    source = _tracker_download(cellxgene_h5ad, tmp_path / "tracker")
+    same_folder = source.parent.parent / ".." / source.parent.parent.name / source.parent.name
+    result = convert_cellxgene_to_hca(str(source), output_dir=str(same_folder))
+
+    assert "error" not in result, result.get("error")
+    assert Path(result["output_path"]).name.startswith("example-r1-wip-1-edit-")
+
+
+def test_convert_refuses_when_the_title_file_exists(cellxgene_h5ad):
+    existing = cellxgene_h5ad.parent / f"{SLUG}.h5ad"
+    existing.write_bytes(b"not an h5ad, and must stay that way")
+    existing_sha = _sha256(existing)
+    before = set(cellxgene_h5ad.parent.iterdir())
+
+    result = convert_cellxgene_to_hca(str(cellxgene_h5ad))
+
+    assert result["error"].startswith("Refusing to convert:")
+    assert f"{SLUG}.h5ad already exists" in result["error"]
+    assert "retry" not in result["error"]
+    assert _sha256(existing) == existing_sha
+    assert set(cellxgene_h5ad.parent.iterdir()) == before
+
+
+def test_convert_refuses_a_converted_lineage_as_an_existing_title_file(cellxgene_h5ad):
+    """``<slug>.h5ad`` with edits beside it is a lineage, not a leftover: the message says it exists."""
+    first = convert_cellxgene_to_hca(str(cellxgene_h5ad))
+    assert "error" not in first, first.get("error")
+    _edit_and_check(first["output_path"])
+
+    result = convert_cellxgene_to_hca(str(cellxgene_h5ad))
+
+    assert f"{SLUG}.h5ad already exists" in result["error"]
+
+
+def test_convert_refuses_a_second_conversion_of_one_download(cellxgene_h5ad, monkeypatch):
+    """The title name is claimed with O_EXCL, so even a conversion racing past
+    the up-front check cannot overwrite a finished one."""
+    first = convert_cellxgene_to_hca(str(cellxgene_h5ad))
+    assert "error" not in first, first.get("error")
+    first_sha = _sha256(Path(first["output_path"]))
+    monkeypatch.setattr("hca_anndata_tools.convert._naming_error", lambda *_: None)
+
+    second = convert_cellxgene_to_hca(str(cellxgene_h5ad))
+
+    assert f"{SLUG}.h5ad already exists" in second["error"]
+    assert _sha256(Path(first["output_path"])) == first_sha
+
+
+def test_convert_refuses_a_leftover_edit_of_the_title_file(cellxgene_h5ad):
+    leftover = cellxgene_h5ad.parent / f"{SLUG}-edit-2026-04-07-08-20-50.h5ad"
+    shutil.copy2(cellxgene_h5ad, leftover)
+    before = set(cellxgene_h5ad.parent.iterdir())
+
+    result = convert_cellxgene_to_hca(str(cellxgene_h5ad))
+
+    assert result["error"].startswith("Refusing to convert:")
+    assert leftover.name in result["error"]
+    assert set(cellxgene_h5ad.parent.iterdir()) == before
+
+
+def test_convert_refuses_a_tracker_download_that_already_has_a_newer_edit(cellxgene_h5ad, tmp_path):
+    source = _tracker_download(cellxgene_h5ad, tmp_path / "tracker")
+    converted = convert_cellxgene_to_hca(str(source))
+    assert "error" not in converted, converted.get("error")
+    edit = _edit_and_check(converted["output_path"])
+    before = set(source.parent.iterdir())
+
+    result = convert_cellxgene_to_hca(str(source))
+
+    assert result["error"].startswith("Refusing to convert:")
+    assert Path(edit).name in result["error"]
+    assert set(source.parent.iterdir()) == before
 
 
 def test_convert_edit_log(cellxgene_h5ad):
@@ -170,14 +338,6 @@ def test_convert_title_preserved_in_uns(cellxgene_h5ad):
     written = ad.read_h5ad(result["output_path"])
 
     assert written.uns["title"] == "snRNA-seq of Human Retina - Test Subset"
-
-
-def test_convert_custom_output_dir(cellxgene_h5ad, tmp_path):
-    out_dir = tmp_path / "converted"
-    out_dir.mkdir()
-    result = convert_cellxgene_to_hca(str(cellxgene_h5ad), output_dir=str(out_dir))
-    assert "error" not in result
-    assert result["output_path"].startswith(str(out_dir))
 
 
 def test_convert_bad_path():
@@ -268,24 +428,6 @@ def test_convert_refuses_a_masked_element_and_leaves_no_output(tmp_path):
     assert "masked (null) string value" in result["error"]
     assert "obs/batch" in result["error"]
     assert set(tmp_path.iterdir()) == before
-
-
-def test_convert_refuses_to_overwrite_a_same_second_output(cellxgene_h5ad, monkeypatch):
-    """The output name is claimed with O_EXCL: a second convert of a
-    same-titled source in the same second is refused, not silently
-    overwritten — and its failure handling cannot unlink the first run's
-    finished file."""
-    monkeypatch.setattr("hca_anndata_tools.convert.generate_timestamp", lambda: "2026-01-01-00-00-00")
-
-    first = convert_cellxgene_to_hca(str(cellxgene_h5ad))
-    assert "error" not in first, first.get("error")
-    size_before = Path(first["output_path"]).stat().st_size
-
-    second = convert_cellxgene_to_hca(str(cellxgene_h5ad))
-
-    assert "error" in second
-    assert "already exists" in second["error"] or "retry in a moment" in second["error"]
-    assert Path(first["output_path"]).stat().st_size == size_before
 
 
 def test_convert_ignores_a_masked_column_it_strips_anyway(tmp_path):
