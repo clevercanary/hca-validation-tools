@@ -32,8 +32,6 @@ from .write import (
     _try_claim,
     build_edit_log,
     make_edit_entry,
-    resolve_latest,
-    strip_timestamp,
 )
 
 # CellxGENE reserved uns keys — moved to provenance/cellxgene
@@ -61,27 +59,9 @@ def _title_path(source: Path, slug: str, output_dir: str | None) -> Path | None:
     """The ``<slug>.h5ad`` path to write, or None when the output is an edit of ``source``."""
     directory = Path(output_dir) if output_dir is not None else source.parent
     in_place = directory.resolve() == source.parent.resolve()
-    if in_place and (tracker_name(source.name) is not None or strip_timestamp(source.name) == f"{slug}.h5ad"):
+    if in_place and (tracker_name(source.name) is not None or source.name == f"{slug}.h5ad"):
         return None
     return directory / f"{slug}.h5ad"
-
-
-def _naming_error(source: Path, title_path: Path | None) -> str | None:
-    """Why the output can't be named without hiding or overwriting a file, or None."""
-    if title_path is not None and (title_path.exists() or title_path.is_symlink()):
-        return _title_taken(title_path)
-    for base in (source,) if title_path is None else (source, title_path):
-        latest = Path(resolve_latest(str(base)))
-        if latest != base:
-            return (
-                f"Refusing to convert: {latest.name}, a newer edit of {base.name}, is in {base.parent}. "
-                f"Move or delete it, then convert again."
-            )
-    return None
-
-
-def _title_taken(title_path: Path) -> str:
-    return f"Refusing to convert: {title_path.name} already exists in {title_path.parent}."
 
 
 def convert_cellxgene_to_hca(
@@ -100,12 +80,9 @@ def convert_cellxgene_to_hca(
     (``self_reported_ethnicity_ontology_term_id`` and ``self_reported_ethnicity``)
     for privacy (see #370).
 
-    The output is ``<source name>-edit-<timestamp>.h5ad`` when the source is a
-    tracker download or is already named after the title, and the output goes
-    beside it. Otherwise it is ``<title>.h5ad``, the title slugged, a new
-    original. Refuses, writing nothing, when the source already has a newer
-    ``-edit-`` file, or when ``<title>.h5ad`` or an edit of it is already in
-    the output directory.
+    The output is ``<source name>-edit-<timestamp>.h5ad`` beside a tracker download
+    or a file already named ``<title>.h5ad`` (title slugged); otherwise it is a new
+    ``<title>.h5ad``, and the conversion refuses, writing nothing, if that exists.
 
     Args:
         path: Path to a CellxGENE h5ad file; used as given, never resolved to a newer edit.
@@ -150,10 +127,7 @@ def convert_cellxgene_to_hca(
                 if key in adata.uns:
                     uns_to_broadcast[key] = make_serializable(adata.uns[key])
 
-        source = Path(path)
-        title_path = _title_path(source, slug, output_dir)
-        if naming_err := _naming_error(source, title_path):
-            return {"error": naming_err}
+        title_path = _title_path(Path(path), slug, output_dir)
 
         # --- Step 2: Read cell index and count via h5py ---
         source_index = read_obs_index(path)
@@ -252,7 +226,7 @@ def convert_cellxgene_to_hca(
             elif _try_claim(str(title_path)):
                 output_path = str(title_path)
             else:
-                return {"error": _title_taken(title_path)}
+                return {"error": f"Refusing to convert: {title_path.name} already exists in {title_path.parent}."}
             shutil.copy2(path, output_path)
 
             with h5py.File(temp_path, "r") as f_temp, h5py.File(output_path, "a") as f_out:

@@ -168,18 +168,6 @@ def test_convert_names_a_file_named_after_its_title_as_its_edit(cellxgene_h5ad):
     assert _sha256(source) == source_sha
 
 
-def test_convert_strips_the_edit_suffix_before_comparing_with_the_title(cellxgene_h5ad):
-    root = cellxgene_h5ad.parent / f"{SLUG}.h5ad"
-    shutil.copy2(cellxgene_h5ad, root)
-    source = cellxgene_h5ad.rename(cellxgene_h5ad.parent / f"{SLUG}-edit-2026-01-01-00-00-00.h5ad")
-
-    result = convert_cellxgene_to_hca(str(source))
-
-    assert "error" not in result, result.get("error")
-    assert Path(result["output_path"]).name.startswith(f"{SLUG}-edit-")
-    assert Path(result["output_path"]) != source
-
-
 def test_convert_names_a_tracker_download_after_its_title_in_another_folder(cellxgene_h5ad, tmp_path):
     source = _tracker_download(cellxgene_h5ad, tmp_path / "tracker")
     out_dir = tmp_path / "converted"
@@ -189,19 +177,6 @@ def test_convert_names_a_tracker_download_after_its_title_in_another_folder(cell
     assert "error" not in result, result.get("error")
     assert result["output_path"] == str(out_dir / f"{SLUG}.h5ad")
     _edit_and_check(result["output_path"])
-
-
-def test_convert_refuses_a_cellxgene_download_that_already_has_a_newer_edit(cellxgene_h5ad):
-    """An edit of the download itself would be left out of ``<slug>.h5ad``."""
-    edit = set_uns(str(cellxgene_h5ad), "study_pi", ["Smith,John,A."])
-    assert "error" not in edit, edit.get("error")
-    before = set(cellxgene_h5ad.parent.iterdir())
-
-    result = convert_cellxgene_to_hca(str(cellxgene_h5ad))
-
-    assert result["error"].startswith("Refusing to convert:")
-    assert Path(edit["output_path"]).name in result["error"]
-    assert set(cellxgene_h5ad.parent.iterdir()) == before
 
 
 def test_convert_treats_the_sources_own_folder_as_no_output_dir(cellxgene_h5ad, tmp_path):
@@ -226,57 +201,6 @@ def test_convert_refuses_when_the_title_file_exists(cellxgene_h5ad):
     assert "retry" not in result["error"]
     assert _sha256(existing) == existing_sha
     assert set(cellxgene_h5ad.parent.iterdir()) == before
-
-
-def test_convert_refuses_a_converted_lineage_as_an_existing_title_file(cellxgene_h5ad):
-    """``<slug>.h5ad`` with edits beside it is a lineage, not a leftover: the message says it exists."""
-    first = convert_cellxgene_to_hca(str(cellxgene_h5ad))
-    assert "error" not in first, first.get("error")
-    _edit_and_check(first["output_path"])
-
-    result = convert_cellxgene_to_hca(str(cellxgene_h5ad))
-
-    assert f"{SLUG}.h5ad already exists" in result["error"]
-
-
-def test_convert_refuses_a_second_conversion_of_one_download(cellxgene_h5ad, monkeypatch):
-    """The title name is claimed with O_EXCL, so even a conversion racing past
-    the up-front check cannot overwrite a finished one."""
-    first = convert_cellxgene_to_hca(str(cellxgene_h5ad))
-    assert "error" not in first, first.get("error")
-    first_sha = _sha256(Path(first["output_path"]))
-    monkeypatch.setattr("hca_anndata_tools.convert._naming_error", lambda *_: None)
-
-    second = convert_cellxgene_to_hca(str(cellxgene_h5ad))
-
-    assert f"{SLUG}.h5ad already exists" in second["error"]
-    assert _sha256(Path(first["output_path"])) == first_sha
-
-
-def test_convert_refuses_a_leftover_edit_of_the_title_file(cellxgene_h5ad):
-    leftover = cellxgene_h5ad.parent / f"{SLUG}-edit-2026-04-07-08-20-50.h5ad"
-    shutil.copy2(cellxgene_h5ad, leftover)
-    before = set(cellxgene_h5ad.parent.iterdir())
-
-    result = convert_cellxgene_to_hca(str(cellxgene_h5ad))
-
-    assert result["error"].startswith("Refusing to convert:")
-    assert leftover.name in result["error"]
-    assert set(cellxgene_h5ad.parent.iterdir()) == before
-
-
-def test_convert_refuses_a_tracker_download_that_already_has_a_newer_edit(cellxgene_h5ad, tmp_path):
-    source = _tracker_download(cellxgene_h5ad, tmp_path / "tracker")
-    converted = convert_cellxgene_to_hca(str(source))
-    assert "error" not in converted, converted.get("error")
-    edit = _edit_and_check(converted["output_path"])
-    before = set(source.parent.iterdir())
-
-    result = convert_cellxgene_to_hca(str(source))
-
-    assert result["error"].startswith("Refusing to convert:")
-    assert Path(edit).name in result["error"]
-    assert set(source.parent.iterdir()) == before
 
 
 def test_convert_edit_log(cellxgene_h5ad):

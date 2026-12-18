@@ -32,13 +32,13 @@ Output: AlZaim_2024_reprocessed-r1-wip-5-edit-2026-03-27-14-22-11.h5ad
 
 ### Converted files
 
-`convert_cellxgene_to_hca` writes a converted copy, named so the other tools can edit it:
+`convert_cellxgene_to_hca` names its output so the other tools can edit it and the name stays readable:
 
 - **A tracker download, or a file already named after its title**, becomes `<source name>-edit-<timestamp>.h5ad`, an edit of the source like any other. `AlZaim_2024_reprocessed-r1-wip-5.h5ad` becomes `AlZaim_2024_reprocessed-r1-wip-5-edit-2026-03-27-13-54-26.h5ad`.
 - **Any other file**, such as a CellxGENE download named by its ID, becomes `<title>.h5ad`, the `uns['title']` in lowercase, with each run of characters other than letters and digits replaced by `-`, cut to 80 characters. It is a new original: later edits write `<title>-edit-<timestamp>.h5ad` beside it, and the download's own path still leads to the unconverted file.
 - **With `output_dir` set to a folder other than the source's**, the output is always `<title>.h5ad`.
 
-The conversion writes nothing when `<title>.h5ad`, or an edit of it, is already in the output folder, or when the source already has a newer `-edit-` file. Each refusal names the file in the way.
+The conversion writes nothing when `<title>.h5ad` already exists in the output folder, so converting the same download twice into one folder is refused.
 
 ## Changelog in `uns`
 
