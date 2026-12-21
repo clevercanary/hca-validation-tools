@@ -485,7 +485,7 @@ wheels = [
 
 [[package]]
 name = "hca-schema-validator"
-version = "0.16.0"
+version = "0.16.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "anndata" },
@@ -506,9 +506,9 @@ dependencies = [
     { name = "xxhash" },
     { name = "zstandard" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/32/49/fbbb09a4e0d91e9cad323912bc1a44657346de9c987ff25b9b4d8eee3dd3/hca_schema_validator-0.16.0.tar.gz", hash = "sha256:5c28665ef5a38d5ba09c644dd00f243402480883d6b170df16d4372dc0d054a6", size = 6811941, upload-time = "2026-11-11T05:35:52.844Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/5f/d6/bb78b8f56fe3c2fd3263ed7a63373363512e1382c2f12a1ad43217310234/hca_schema_validator-0.16.1.tar.gz", hash = "sha256:e4977a855012a82434d4f7f37a1297efb40388f8c93fd2cafa1c7750bfcee1dc", size = 6813285, upload-time = "2026-12-21T06:41:35.701Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/a3/2d/8b2868b641ac28d70a7cdcb17d8e015f111cb434b6aa6583c9053a002a43/hca_schema_validator-0.16.0-py3-none-any.whl", hash = "sha256:ca785db7ce256b486c9b8a3b1ed9eb856fc44ac7d33a8e6f66cb6a399da8ac90", size = 6583697, upload-time = "2026-11-11T05:35:51.273Z" },
+    { url = "https://files.pythonhosted.org/packages/e1/60/c3c82c2e26394a66d897dea248c6b2255a3055d5c8b2c4b0a09142308a2a/hca_schema_validator-0.16.1-py3-none-any.whl", hash = "sha256:6e6815173f77b36ee379e6d8f08e47b285e9837671799936549dd527056431f4", size = 6583925, upload-time = "2026-12-21T06:41:33.675Z" },
 ]
 
 [[package]]
