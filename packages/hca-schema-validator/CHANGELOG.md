@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.16.1](https://github.com/clevercanary/hca-validation-tools/compare/hca-schema-validator-v0.16.0...hca-schema-validator-v0.16.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* allow `hca-metadata-schema` 0.5 in each package's bound, so the `hca-anndata-tools` 0.8.0 release can publish ([#1003](https://github.com/clevercanary/hca-validation-tools/issues/1003)) ([#1004](https://github.com/clevercanary/hca-validation-tools/issues/1004)) ([099a9b0](https://github.com/clevercanary/hca-validation-tools/commit/099a9b0beeb3671b6f1d4af7edf6e835698e0816))
+* read only `uns` and the `obs` column names in the cell annotation validator, and gate `validate_cell_annotation` ([#992](https://github.com/clevercanary/hca-validation-tools/issues/992)) ([#1001](https://github.com/clevercanary/hca-validation-tools/issues/1001)) ([4b4f5c2](https://github.com/clevercanary/hca-validation-tools/commit/4b4f5c26412f90444f489a6ae4943f05e468d0b7))
+
+
+### Build System
+
+* **deps-dev:** require pytest 9.0.3 or later ([#962](https://github.com/clevercanary/hca-validation-tools/issues/962)) ([#977](https://github.com/clevercanary/hca-validation-tools/issues/977)) ([e7d068e](https://github.com/clevercanary/hca-validation-tools/commit/e7d068ea16664521e9812b98bd67dad3e4698108))
+
 ## [0.16.0](https://github.com/clevercanary/hca-validation-tools/compare/hca-schema-validator-v0.15.2...hca-schema-validator-v0.16.0) (2026-11-10)
 
 
