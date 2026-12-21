@@ -28,11 +28,12 @@ dependencies = [
     "matplotlib>=3.7",
     "pydantic>=2,<3",
     # The HCA schema's Pydantic models, which set_uns, list_uns_fields and check_source_obs read.
-    # Until #350 this package carried a hand-made copy of them. Spans 0.2 to 0.4: tools needs nothing
+    # Until #350 this package carried a hand-made copy of them. Spans 0.2 to 0.5: tools needs nothing
     # from 0.3, whose change (title required, #836) is read from the installed schema, or from 0.4, whose
     # move of ambient_count_correction onto Cell (#839) check_source_obs allows for by naming its cell-type
-    # fields. Cap at the next minor after that: at 0.x a schema minor bump is a breaking change.
-    "hca-metadata-schema>=0.2,<0.5",
+    # fields. 0.5's breaking change (#978) is to Tier 2 fields, which these models do not hold.
+    # Cap at the next minor after that: at 0.x a schema minor bump is a breaking change.
+    "hca-metadata-schema>=0.2,<0.6",
 ]
 
 [project.urls]
