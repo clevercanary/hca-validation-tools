@@ -914,6 +914,8 @@ components:
           - "decontx"
           - "other"
           - "unknown"
-        # HCAValidator checks this column in place of the vendored type and enum
-        # checks, so the error gives the number of cells that hold each bad value.
+        # HCAValidator checks this column itself, so the error gives the number of
+        # cells that hold each bad value. It runs neither the vendored column check
+        # nor the pattern check, so a key those checks read, such as `unique`,
+        # `curie_constraints` or `pattern`, has no effect on this entry.
         count_invalid_values: true

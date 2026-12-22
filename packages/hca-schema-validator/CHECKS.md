@@ -165,9 +165,9 @@ HCA changes these CELLxGENE rules:
      text.
    - `obs['ambient_count_correction']` is required, and every cell must hold
      one of `none`, `soupx`, `cellbender`, `decontx`, `other` or `unknown`,
-     written in lowercase. The error lists each other value with the number
-     of cells that hold it, and counts missing and empty values together as
-     `blank`.
+     written in lowercase. The error lists the other values with the number
+     of cells that hold each, up to 10 values, then one total for the rest. It
+     counts missing, empty and whitespace-only values together as `blank`.
 2. **Reserved and label columns.** CELLxGENE rejects h5ad files that already
    carry names the portal fills in itself: reserved names such as `citation` in
    `uns` and `observation_joinid` in `obs`, and label columns such as

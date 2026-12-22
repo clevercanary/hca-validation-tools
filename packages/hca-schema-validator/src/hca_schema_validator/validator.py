@@ -71,9 +71,9 @@ def _shown_value(value) -> str:
 def _counted_enum_errors(column: pd.Series, column_name: str, df_name: str, allowed: list[str]) -> list[str]:
     """Errors for a column that must be categorical and hold only ``allowed`` values.
 
-    The value error gives the number of cells that hold each other value, most
-    cells first. A missing value and an empty or whitespace-only string are
-    counted together as ``blank``.
+    The value error counts the cells that hold each other value, most cells
+    first; after 10 values it gives one total for the rest. A missing value and
+    an empty or whitespace-only string are counted together as ``blank``.
     """
     where = f"Column '{column_name}' in dataframe '{df_name}'"
     errors = []
