@@ -905,3 +905,15 @@ components:
         # Ensembl rather than hand-edited here (#710, #719).
         pattern: "^(v[1-9]\\d{1,2}|GCF_000001405\\.[1-9]\\d*)$"
         pattern_description: "a gene annotation version like 'v114' (an Ensembl release, or a GENCODE release where the number is one GENCODE has issued), or a RefSeq assembly accession like 'GCF_000001405.40'"
+      ambient_count_correction:
+        type: categorical
+        enum:
+          - "none"
+          - "soupx"
+          - "cellbender"
+          - "decontx"
+          - "other"
+          - "unknown"
+        # HCAValidator checks this column in place of the vendored type and enum
+        # checks, so the error gives the number of cells that hold each bad value.
+        count_invalid_values: true

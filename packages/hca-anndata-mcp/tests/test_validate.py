@@ -102,6 +102,20 @@ def test_validate_schema_no_cosmetic_warning_when_labels_match(tmp_path):
     assert not any("obs['tissue']" in e for e in result["errors"]), result["errors"]
 
 
+def test_validate_schema_returns_the_ambient_count_correction_error_unchanged(tmp_path):
+    path = create_labelable_h5ad(tmp_path / "ambient.h5ad")
+    adata = ad.read_h5ad(path)
+    adata.obs["ambient_count_correction"] = "decontX"
+    adata.write_h5ad(path)
+
+    result = validate_schema(str(path), object_kind="source")
+
+    assert (
+        "ERROR: Column 'ambient_count_correction' in dataframe 'obs' contains invalid values: 'decontX' (4 cells). "
+        "Values must be one of ['none', 'soupx', 'cellbender', 'decontx', 'other', 'unknown']."
+    ) in result["errors"], result["errors"]
+
+
 def test_validate_schema_resolves_latest(tmp_path):
     """Confirm the wrapper validates the snapshot's bytes, not just echoes its
     filename. Strip ``uns['title']`` from the snapshot so it produces a distinct

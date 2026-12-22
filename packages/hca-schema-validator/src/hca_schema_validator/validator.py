@@ -59,6 +59,42 @@ def _require_object_kind(object_kind) -> ObjectKind:
     return object_kind
 
 
+_MAX_INVALID_VALUES_LISTED = 10
+
+
+def _shown_value(value) -> str:
+    if pd.isna(value) or (isinstance(value, str) and not value.strip()):
+        return "blank"
+    return repr(value)
+
+
+def _counted_enum_errors(column: pd.Series, column_name: str, df_name: str, allowed: list[str]) -> list[str]:
+    """Errors for a column that must be categorical and hold only ``allowed`` values.
+
+    The value error gives the number of cells that hold each other value, most
+    cells first. A missing value and an empty or whitespace-only string are
+    counted together as ``blank``.
+    """
+    where = f"Column '{column_name}' in dataframe '{df_name}'"
+    errors = []
+    if column.dtype.name != "category":
+        errors.append(f"{where} must be categorical, not {column.dtype.name}.")
+
+    invalid = Counter()
+    for value, n_cells in column.value_counts(dropna=False).items():
+        if n_cells and (pd.isna(value) or value not in allowed):
+            invalid[_shown_value(value)] += n_cells
+    if invalid:
+        ranked = sorted(invalid.items(), key=lambda item: (-item[1], item[0]))
+        listed, rest = ranked[:_MAX_INVALID_VALUES_LISTED], ranked[_MAX_INVALID_VALUES_LISTED:]
+        parts = [f"{shown} ({_plural(n_cells, 'cell')})" for shown, n_cells in listed]
+        if rest:
+            n_rest_cells = sum(n_cells for _, n_cells in rest)
+            parts.append(f"and {_plural(len(rest), 'more value')} in {_plural(n_rest_cells, 'cell')}")
+        errors.append(f"{where} contains invalid values: {', '.join(parts)}. Values must be one of {allowed}.")
+    return errors
+
+
 class HCAValidator(Validator):
     """
     HCA-specific validator extending cellxgene schema validation.
@@ -424,7 +460,13 @@ class HCAValidator(Validator):
 
         When a column_def contains a "pattern" key, validates that all non-NaN values
         match the specified regex pattern.
+
+        A column_def with "count_invalid_values" gets the `_counted_enum_errors`
+        check in place of the base validation and the pattern check.
         """
+        if column_def.get("count_invalid_values"):
+            self.errors.extend(_counted_enum_errors(column, column_name, df_name, column_def["enum"]))
+            return
         super()._validate_column(column, column_name, df_name, column_def, default_error_message_suffix)
         if "pattern" in column_def:
             compiled_pattern = re.compile(column_def["pattern"])

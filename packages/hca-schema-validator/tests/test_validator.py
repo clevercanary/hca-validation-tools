@@ -19,9 +19,11 @@ from hca_schema_validator import (
 from hca_schema_validator.validator import (
     DESOUPED_COUNTS_LAYER,
     DONOR_GRAIN_COLUMNS,
+    _counted_enum_errors,
     _gene_id_events,
     _gene_release_intervals,
     _highest_gencode_release,
+    _load_default_schema_def,
     _retired_findings,
     parse_annotation_version,
 )
@@ -2400,6 +2402,112 @@ def test_donor_grain_columns_match_linkml_donor_slots():
     assert error_tier == donor_slots - set(_DONOR_SLOTS_NOT_CHECKED)
     # The warning tier is deliberately sample-grain; a slot moving onto Donor must be promoted.
     assert not warning_tier & donor_slots
+
+
+# --- ambient_count_correction (#840) -----------------------------------------
+_AMBIENT = "ambient_count_correction"
+_AMBIENT_VALUES = ["none", "soupx", "cellbender", "decontx", "other", "unknown"]
+_AMBIENT_COLUMN = f"Column '{_AMBIENT}' in dataframe 'obs'"
+_AMBIENT_ALLOWED = f"Values must be one of {_AMBIENT_VALUES}."
+
+
+def _adata_with_ambient(values):
+    """An AnnData that is valid apart from obs['ambient_count_correction'], with one cell per value."""
+    from scipy import sparse
+
+    from .fixtures.hca_fixtures import good_obs, good_var, make_adata, normalize_counts
+
+    n_cells = len(values)
+    obs = pd.concat([good_obs.iloc[[0]]] * n_cells)
+    obs.index = [f"cell_{i}" for i in range(n_cells)]
+    obs[_AMBIENT] = pd.Categorical(values)
+    counts = np.add.outer(np.arange(n_cells), np.arange(len(good_var))).astype(np.float32)
+    return make_adata(
+        normalize_counts(counts), sparse.csr_matrix(counts), obs=obs, obsm={"X_umap": np.zeros([n_cells, 2])}
+    )
+
+
+def _ambient_errors(validator):
+    return [e for e in validator.errors if _AMBIENT in e]
+
+
+def test_missing_ambient_count_correction_is_one_error():
+    from .fixtures.hca_fixtures import adata
+
+    test_adata = adata.copy()
+    del test_adata.obs[_AMBIENT]
+    is_valid, validator = _validate_from_fixture(test_adata)
+
+    assert is_valid is False
+    assert _ambient_errors(validator) == [f"ERROR: Dataframe 'obs' is missing column '{_AMBIENT}'."]
+
+
+def test_ambient_count_correction_error_counts_the_cells_of_each_bad_value():
+    values = ["decontX"] * 3 + ["None"] * 2 + ["nan", np.nan, "", " ", "none"]
+    is_valid, validator = _validate_from_fixture(_adata_with_ambient(values))
+
+    assert is_valid is False
+    assert _ambient_errors(validator) == [
+        f"ERROR: {_AMBIENT_COLUMN} contains invalid values: 'decontX' (3 cells), blank (3 cells), "
+        f"'None' (2 cells), 'nan' (1 cell). {_AMBIENT_ALLOWED}"
+    ]
+
+
+def test_each_ambient_count_correction_value_is_accepted():
+    is_valid, validator = _validate_from_fixture(_adata_with_ambient(_AMBIENT_VALUES))
+
+    assert _ambient_errors(validator) == []
+    assert is_valid is True, validator.errors
+
+
+def test_counted_enum_errors_rejects_a_column_that_is_not_categorical():
+    column = pd.Series(["none", "soupx"], dtype=object)
+
+    assert _counted_enum_errors(column, _AMBIENT, "obs", _AMBIENT_VALUES) == [
+        f"{_AMBIENT_COLUMN} must be categorical, not object."
+    ]
+
+
+def test_counted_enum_errors_lists_ten_values_and_totals_the_rest():
+    values = [f"bad{i:02d}" for i in range(12) for _ in range(12 - i)]
+    listed = ", ".join(f"'bad{i:02d}' ({12 - i} cells)" for i in range(10))
+
+    assert _counted_enum_errors(pd.Series(pd.Categorical(values)), _AMBIENT, "obs", _AMBIENT_VALUES) == [
+        f"{_AMBIENT_COLUMN} contains invalid values: {listed}, and 2 more values in 3 cells. {_AMBIENT_ALLOWED}"
+    ]
+
+
+@pytest.mark.parametrize("categories", [["a", "b"], ["b", "a"]])
+def test_counted_enum_errors_orders_equal_counts_by_value_text(categories):
+    column = pd.Series(pd.Categorical(["a", "b"], categories=categories))
+
+    assert _counted_enum_errors(column, _AMBIENT, "obs", _AMBIENT_VALUES) == [
+        f"{_AMBIENT_COLUMN} contains invalid values: 'a' (1 cell), 'b' (1 cell). {_AMBIENT_ALLOWED}"
+    ]
+
+
+def test_counted_enum_errors_counts_a_missing_nullable_string_as_blank():
+    column = pd.Series(pd.Categorical(pd.array(["none", None], dtype="string")))
+
+    assert _counted_enum_errors(column, _AMBIENT, "obs", _AMBIENT_VALUES) == [
+        f"{_AMBIENT_COLUMN} contains invalid values: blank (1 cell). {_AMBIENT_ALLOWED}"
+    ]
+
+
+def test_counted_enum_errors_ignores_a_category_no_cell_holds():
+    column = pd.Series(pd.Categorical(["none", "none"], categories=["none", "decontX"]))
+
+    assert _counted_enum_errors(column, _AMBIENT, "obs", _AMBIENT_VALUES) == []
+
+
+def test_ambient_count_correction_values_match_linkml_enum():
+    # A dev-group dependency, so an environment without it (e.g. tests run from the sdist) skips this one test.
+    schema = pytest.importorskip("hca_metadata_schema")
+    enums = yaml.safe_load((schema.CORE_SCHEMA_PATH.parent / "enums.yaml").read_text())["enums"]
+    column_def = _load_default_schema_def()["components"]["obs"]["columns"][_AMBIENT]
+
+    assert column_def["enum"] == list(enums["AmbientCountCorrection"]["permissible_values"])
+    assert column_def["enum"] == _AMBIENT_VALUES
 
 
 # --- gene_annotation_version (#710) ------------------------------------------

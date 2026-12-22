@@ -163,6 +163,11 @@ HCA changes these CELLxGENE rules:
      real data.
    - Some fields must match a set format, and list fields must hold non-empty
      text.
+   - `obs['ambient_count_correction']` is required, and every cell must hold
+     one of `none`, `soupx`, `cellbender`, `decontx`, `other` or `unknown`,
+     written in lowercase. The error lists each other value with the number
+     of cells that hold it, and counts missing and empty values together as
+     `blank`.
 2. **Reserved and label columns.** CELLxGENE rejects h5ad files that already
    carry names the portal fills in itself: reserved names such as `citation` in
    `uns` and `observation_joinid` in `obs`, and label columns such as
@@ -211,9 +216,9 @@ About these matrices:
   step has settings and is often random, so it cannot be repeated exactly.
   Without the layer, nobody can check how `X` was made. The validator looks for
   this exact name, whichever tool removed the ambient RNA (SoupX, CellBender,
-  DecontX or another). The h5ad file does not record whether ambient RNA was
-  removed, so the validator reports a missing layer only when `X` shows it
-  (check 7).
+  DecontX or another). The validator does not yet compare the layer with
+  `obs['ambient_count_correction']`, so it reports a missing layer only when
+  `X` shows it (check 7).
 - The total each cell is normalized to is not fixed. The checks compare each
   cell's profile, where the total cancels out, so any target works.
 
