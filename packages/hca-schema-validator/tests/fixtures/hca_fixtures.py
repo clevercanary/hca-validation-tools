@@ -143,6 +143,7 @@ for _col in [
     "gene_annotation_version",
 ]:
     good_obs[_col] = good_obs[_col].astype("category")
+good_obs["ambient_count_correction"] = pd.Categorical(["none"] * len(good_obs))
 
 # Expected obs, this is what the obs above should look like after adding the necessary columns with the validator,
 # these columns are defined in the schema
@@ -518,6 +519,9 @@ for _col in [
     "gene_annotation_version",
 ]:
     good_obs_visium_is_single_false[_col] = good_obs_visium_is_single_false[_col].astype("category")
+good_obs_visium_is_single_false["ambient_count_correction"] = pd.Categorical(
+    ["none"] * len(good_obs_visium_is_single_false)
+)
 
 good_obs_mouse = pd.DataFrame(
     [
