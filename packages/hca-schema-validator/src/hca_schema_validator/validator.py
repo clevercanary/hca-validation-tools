@@ -901,6 +901,9 @@ class _CellScan:
 
 def _canonical_csr(block):
     """``block`` as a CSR matrix with sorted indices and no duplicate entries."""
+    if block.dtype == np.float16:
+        # scipy.sparse has no float16, which a dense matrix can be stored as.
+        block = block.astype(np.float32)
     matrix = sparse.csr_matrix(block)
     if not matrix.has_canonical_format:
         # Copied first: outside dask, ``block`` is the caller's own matrix.

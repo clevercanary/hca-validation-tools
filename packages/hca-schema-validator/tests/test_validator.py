@@ -2294,6 +2294,31 @@ def test_a_chunk_with_a_dense_matrix_is_scanned_in_batches_of_rows(monkeypatch, 
     assert rows_seen == rows_scanned
 
 
+def test_a_dense_layer_stored_as_float16_is_read():
+    from hca_schema_validator.validator import check_x_normalization
+
+    counts = _many_counts(10)
+    adata = _matrix_adata(_normalized(counts), counts, counts.astype(np.float16))
+
+    assert adata.layers[DESOUPED_COUNTS_LAYER].dtype == np.float16
+    assert check_x_normalization(adata) == ([], [])
+
+
+def test_a_dense_x_stored_as_float16_gets_a_finding():
+    """float16 cannot hold a normalized value to within the profile tolerance."""
+    from hca_schema_validator.validator import check_x_normalization
+
+    counts = _many_counts(10)
+    adata = _matrix_adata(_normalized(counts).astype(np.float16), counts)
+
+    warnings, errors = check_x_normalization(adata)
+
+    assert adata.X.dtype == np.float16
+    assert warnings == []
+    assert len(errors) == 1
+    assert errors[0].startswith("X is not a normalization of raw.X in 10 of 10 cells ")
+
+
 @pytest.mark.parametrize(
     "layer_value, expected",
     [
