@@ -222,8 +222,9 @@ About these matrices:
 - The total each cell is normalized to is not fixed. The checks compare each
   cell's profile, where the total cancels out, so any target works.
 
-Checks 1 to 4 look at the whole of `X`, and checks 5 to 9 look only at the first
-200 cells (the checked cells). The validator validates that:
+Checks 1 to 4 look at the whole of `X`, and checks 5 to 9 look at every cell of
+`X`, its source and `raw.X`. An error from check 6 or 7 gives the number of cells
+and up to 20 cell IDs. The validator validates that:
 
 1. **Normalization ran.** `X` is not identical to `raw.X`.
 2. **`X` holds expression values.** It has no missing (NaN) or infinite values.
@@ -233,32 +234,36 @@ Checks 1 to 4 look at the whole of `X`, and checks 5 to 9 look only at the first
 4. **`X` is not all zero.** At least one value in `X` is positive.
 5. **`layers['desouped_counts']` holds usable counts.** It has no missing,
    infinite or negative values, and is not all zero.
-6. **`layers['desouped_counts']` is a corrected version of `raw.X`.** In the
-   checked cells, no value is larger than the matching value in `raw.X`.
-7. **`X` was made from its required source.** In each checked cell, once the
+6. **`layers['desouped_counts']` is a corrected version of `raw.X`.** In every
+   cell, no value is larger than the matching value in `raw.X`.
+7. **`X` was made from its required source.** In each cell, once the
    `log1p` is undone, every gene's share of the cell's total matches its share
    in the source. Only genes with a non-zero value in `X` are compared, so genes
    marked filtered are not counted as mismatches. The source is:
    - **If `layers` has `desouped_counts`**, that layer.
    - **If it does not**, `raw.X`.
 
-   When `X` does not match its source, the check fails. If the source is
-   `raw.X`, the error also names the likely cause
+   When a cell's `X` does not match its source, the check fails. A cell does
+   not match when its `X` has values only in genes where its source has no
+   counts, or has no values while its source has counts.
+   If the source is `raw.X`, each cell that does not match gets a likely cause,
+   and the file gets one error for each cause
    ([Why `X` does not match `raw.X`](#why-x-does-not-match-rawx)).
 
-8. **`X` and its source can be compared.** At least one checked cell has values
-   in `X` and counts in its source for the same genes. Without one, checks 7 and 9
-   would compare nothing and pass without checking anything.
+8. **`X` and its source can be compared.** At least one cell has values that
+   can be compared with its source. Without one, checks 7 and 9 would compare
+   nothing and pass without checking anything.
 9. **`X` was normalized per cell.** To determine whether `X` is a normalized
    version of its required source, the validator undoes the `log1p` and adds up
-   each checked cell's values. Normalizing divides each cell's counts by that
+   each cell's values. Normalizing divides each cell's counts by that
    cell's total count and multiplies them by a target total that is the same for
    every cell, so in a normalized `X` each sum is that shared target. If, for more
-   than half of the checked cells, the sum equals the cell's own total count in
-   the source instead, `X` was log-transformed without being normalized.
+   than 5% of the cells that can be compared, the sum equals the cell's own
+   total count in the source instead, `X` was log-transformed without being
+   normalized. The limit is not zero because a correctly normalized cell whose
+   total count is within 0.1% of the target also has that sum.
 
-   The check asserts that, for at most half of the checked cells that can be
-   compared,
+   The check asserts that, for at most 5% of the cells that can be compared,
 
    ```
    sum(expm1(X[cell])) / sum(source[cell]) = 1   (within 0.1%)
@@ -267,32 +272,35 @@ Checks 1 to 4 look at the whole of `X`, and checks 5 to 9 look only at the first
    where both sums run over the genes with a non-zero value in `X`.
 
 Failure of any of these checks is reported as an error. None of these checks
-run when there is no `raw.X`.
+run when there is no `raw.X`. Checks 5 to 9 do not run when a matrix is not
+stored by rows, as a CSC matrix is not; the core checks already reject that
+encoding.
 
 #### Why `X` does not match `raw.X`
 
 When check 7 (`X` was made from its required source) fails and the required
-source is `raw.X`, the validator works out which counts `X` was made from, to
-determine the likely cause of the error.
+source is `raw.X`, the validator works out, for each cell that does not match,
+which counts `X` was made from, to determine the likely cause.
 
 To do this, it undoes the normalization: it reverses the `log1p`, then divides
-each cell by its scale factor, which it reads from the cell's smallest non-zero
+the cell by its scale factor, which it reads from the cell's smallest non-zero
 value (almost always a gene with a count of 1). For an `X` made from
 whole-number counts, this gives back those counts: the recovered counts listed
-in the table below. Checked cells with fewer than 30 non-zero genes in `X` are
-skipped, because their smallest value is not reliably a count of 1.
+in the table below. A cell with fewer than 30 non-zero genes in `X` gets no
+cause, because its smallest value is not reliably a count of 1.
 
 No processing step adds counts: filtering, quality control and ambient RNA
 removal only take them away. So how the recovered counts compare with `raw.X`
-points to the cause:
+points to the cause. The file gets one error for each cause that at least one
+cell shows, and each error names its cells:
 
 | Recovered counts | Error message | Meaning | What to do |
 |---|---|---|---|
-| Not whole numbers | `X is not a normalization of any count matrix: …` | `X` was not made by scaling whole-number counts per cell and applying `log1p`. For example, it used a different transform such as SCTransform or TPM, or the counts it was made from were not whole numbers | If `X` was made from counts after ambient RNA removal, add those counts as `layers['desouped_counts']`. Otherwise, rebuild `X` by normalizing and log-transforming `raw.X` |
-| Whole numbers, some higher than `raw.X` and none lower | `X was normalized from a different matrix than raw.X: …` | `X` was made from a different matrix | Rebuild `X` from `raw.X`, or replace `raw.X` with the raw counts `X` was made from |
-| Whole numbers, some lower than `raw.X` and none higher | `X appears to be normalized from desouped counts, but layers['desouped_counts'] is missing. …` | Counts were removed before `X` was made, most likely by ambient RNA removal, and `layers['desouped_counts']` is missing | Add the counts left after ambient RNA removal as `layers['desouped_counts']` |
-| Whole numbers, some higher and some lower | `X was normalized from a different matrix than raw.X. …` | `X` was made from a different count matrix than `raw.X` | Store the counts `X` was made from in `raw.X`. If those were counts after ambient RNA removal, store them as `layers['desouped_counts']` instead, and keep the counts they were removed from in `raw.X` |
-| Whole numbers that match `raw.X`, or no checked cell has at least 30 non-zero genes in `X` | `X is not a normalization of raw.X: …` | The validator cannot name a cause. The error gives how far `X` is from `raw.X` | Rebuild `X` by normalizing and log-transforming `raw.X` |
+| Not whole numbers | `X is not a normalization of any count matrix in …` | `X` was not made by scaling whole-number counts per cell and applying `log1p`. For example, it used a different transform such as SCTransform or TPM, or the counts it was made from were not whole numbers | If `X` was made from counts after ambient RNA removal, add those counts as `layers['desouped_counts']`. Otherwise, rebuild `X` by normalizing and log-transforming `raw.X` |
+| Whole numbers, some higher than `raw.X` and none lower | `X was normalized from a different matrix than raw.X in …: undoing the normalization recovers more counts …` | `X` was made from a different matrix | Rebuild `X` from `raw.X`, or replace `raw.X` with the raw counts `X` was made from |
+| Whole numbers, some lower than `raw.X` and none higher | `X appears to be normalized from desouped counts in …, but layers['desouped_counts'] is missing. …` | Counts were removed before `X` was made, most likely by ambient RNA removal, and `layers['desouped_counts']` is missing | Add the counts left after ambient RNA removal as `layers['desouped_counts']` |
+| Whole numbers, some higher and some lower | `X was normalized from a different matrix than raw.X in …. Undoing the normalization recovers whole-number counts …` | `X` was made from a different count matrix than `raw.X` | Store the counts `X` was made from in `raw.X`. If those were counts after ambient RNA removal, store them as `layers['desouped_counts']` instead, and keep the counts they were removed from in `raw.X` |
+| Whole numbers that match `raw.X`, or the cell has fewer than 30 non-zero genes in `X` | `X is not a normalization of raw.X in …` | The validator cannot name a cause for these cells. They get this error only when no cell in the file has a cause, and it gives how far `X` is from `raw.X`. Otherwise each of the other errors ends with the number of these cells | Rebuild `X` by normalizing and log-transforming `raw.X` |
 
 ### Cell metadata labels
 

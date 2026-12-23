@@ -7,6 +7,9 @@ import gzip
 import heapq
 import re
 from collections import Counter, namedtuple
+from collections.abc import Sequence
+from dataclasses import dataclass
+from enum import IntEnum
 from pathlib import Path
 from typing import Literal, get_args
 
@@ -17,6 +20,7 @@ from anndata.compat import DaskArray
 
 # dask re-exports map_blocks without listing it in __all__, so pyright treats
 # it as private. The vendored validator imports it the same way (validate.py:14).
+from dask import compute, delayed  # pyright: ignore[reportPrivateImportUsage]
 from dask.array import map_blocks  # pyright: ignore[reportPrivateImportUsage]
 from scipy import sparse
 
@@ -501,11 +505,6 @@ _MAX_PLAUSIBLE_LOG1P_VALUE = 20.0
 # observed noise while staying six orders below a real failure.
 _PROFILE_RTOL = 1e-5
 
-# Rows sampled for the profile check. The identity is per-cell and independent
-# across cells, so this does not need to scale with n_obs; a few hundred rows
-# makes a systematic normalization error overwhelmingly likely to surface.
-_PROFILE_SAMPLE_ROWS = 200
-
 # How far a cell's recovered rescale factor may sit from 1.0 and still count as
 # "this cell was never rescaled". Measured across 69 real gut and breast files,
 # the two populations are perfectly bimodal on this test — a log1p-only file
@@ -513,14 +512,13 @@ _PROFILE_SAMPLE_ROWS = 200
 # enormous margin and is not a tuned knob.
 _DEPTH_MATCH_RTOL = 1e-3
 
-# Fraction of sampled cells that must sit at factor 1.0 before X is called
-# un-normalized. It has to be a fraction rather than `any`, because
-# ``normalize_total`` defaults to ``target_sum=None`` — the *median* per-cell
-# depth — so on a correctly normalized file every cell whose depth is near that
-# median legitimately scores 1.0. `all` fails the other way: the sample is taken
-# from the head of the file, so a concatenated object whose first component was
-# log1p-only would slip through on one atypical cell.
-_DEPTH_MATCH_FRACTION = 0.5
+# Fraction of comparable cells that must sit at factor 1.0 before X is called
+# un-normalized. It has to be a fraction rather than `any`, because a correctly
+# normalized cell whose depth is within _DEPTH_MATCH_RTOL of the target scores
+# 1.0 too. Across 44 real files (7.5M cells) such cells were at most 0.14% of a
+# file. A file joined from parts can hold a part that was never normalized, so
+# the fraction sits well under one half.
+_DEPTH_MATCH_FRACTION = 0.05
 
 # Cells needed before the un-normalized verdict is trustworthy. With
 # ``target_sum=None`` the target is the *median* per-cell depth, so on a
@@ -557,14 +555,14 @@ _IMPLIED_COUNT_RTOL = 1e-3
 # trip costs more than half a count somewhere above ~1e5, at which point the
 # question stops being answerable rather than merely noisy; this sits an order of
 # magnitude below that. Almost every entry in a count matrix is far smaller, so
-# the test still sees the overwhelming majority of the sample.
+# the test still sees the overwhelming majority of a cell's entries.
 #
 # The integrality test uses _IMPLIED_COUNT_ATOL alone, not _counts_equal. A
 # relative term makes the test vacuous long before this ceiling: the furthest a
 # value can sit from the nearest whole number is 0.5, which 1e-3 * count passes
 # at a count of 450. Every entry above that would score integral unconditionally
-# while still counting toward the sample, diluting the non-integral fraction on
-# deep data until the verdict could not fire at all.
+# while still counting toward the cell's tested entries, diluting the
+# non-integral fraction on deep data until the verdict could not fire at all.
 _INTEGRAL_TEST_MAX_COUNT = 1e4
 
 # Fraction of testable entries that must recover to whole numbers before X is
@@ -572,9 +570,10 @@ _INTEGRAL_TEST_MAX_COUNT = 1e4
 _INTEGRAL_FRACTION = 0.95
 
 # Non-integral entries needed before that fraction is acted on. The fraction
-# alone is unsafe on a small sample — on a 13-entry object a single noisy value
-# clears 5% on its own — while a genuinely non-count X puts most of its entries
-# on the wrong side. Requiring both keeps the verdict honest at either size.
+# alone is unsafe on a cell with few entries — with 13 entries a single noisy
+# value clears 5% on its own — while a genuinely non-count X puts most of a
+# cell's entries on the wrong side. Requiring both keeps the verdict honest at
+# either size.
 _MIN_NON_INTEGRAL_ENTRIES = 3
 
 # Genes a row must carry before its scale is read. The scale is the smallest
@@ -584,18 +583,23 @@ _MIN_NON_INTEGRAL_ENTRIES = 3
 # Measured on 605,828 ORCF ground-truth cells (#570), the recovered scale was
 # wrong in 44% of rows with 0-4 genes, 7.5% at 5-9, 7.0% at 10-19, 0.11% at
 # 20-29 (24 cells), and in none of the 499,183 rows with 30 or more. Rows under
-# the floor give no scale and do not vote. The cost is sample size: 17.6% of
-# ORCF rows sit under it, and 14 of 3,032 200-row blocks end without a verdict.
+# the floor give no scale, so they get no cause: 17.6% of ORCF rows sit under it.
 _SCALE_MIN_GENES = 30
 
-# Why X and its source disagree. NOT_COUNTS says X is not a normalization of any
-# count matrix; EXCESS that it came from a different one; DESOUPED that it came
-# from this one with counts removed; MIXED makes the EXCESS claim with removal
-# evident as well.
-_VERDICT_NOT_COUNTS = "not_counts"
-_VERDICT_EXCESS = "excess"
-_VERDICT_DESOUPED = "desouped"
-_VERDICT_MIXED = "mixed"
+
+class _Cause(IntEnum):
+    """Why a cell's X disagrees with raw.X. Errors are reported in this order."""
+
+    # Too few genes to judge, or the counts recovered from X equal raw.X.
+    NONE = 0
+    # X is not a normalization of any count matrix.
+    NOT_COUNTS = 1
+    # X came from a different matrix: it recovers counts raw.X does not hold.
+    EXCESS = 2
+    # The EXCESS claim, with removal evident as well.
+    MIXED = 3
+    # X came from raw.X with counts removed.
+    DESOUPED = 4
 
 
 def _max_finite(values, floor=0.0):
@@ -690,17 +694,6 @@ def _densify(block):
     return block.toarray() if sparse.issparse(block) else np.asarray(block)
 
 
-def _materialize(block):
-    """Realize a matrix block, whether it is dask-backed or already concrete.
-
-    ``read_h5ad`` in the vendored utils opens files with ``read_backed``, so
-    ``adata.X`` is a chunked DaskArray on real files — but the test fixtures
-    build AnnData directly and hold plain numpy or scipy matrices. Both reach
-    this module, so neither can be assumed.
-    """
-    return block.compute() if isinstance(block, DaskArray) else block
-
-
 def _scan_x_against_raw(x, raw_x):
     """Return ``(identical, max_finite_value_in_x, x_has_non_finite)``.
 
@@ -744,105 +737,55 @@ def _scan_x_against_raw(x, raw_x):
     return bool(stats[0]), float(stats[1]), bool(stats[2])
 
 
-def _comparable_row(x_row, source_row):
-    """``(expm1(X), source)`` over the genes X carries, or None if unusable.
+def _csr_row(matrix, cell):
+    """The ``indices`` and ``data`` of one row of a CSR matrix."""
+    row = slice(matrix.indptr[cell], matrix.indptr[cell + 1])
+    return matrix.indices[row], matrix.data[row]
 
-    The one place the comparison's gene set is decided. Both ``_profile_mismatch``
-    and ``_implied_counts`` need it, and they run back to back on the same rows —
-    the second explains why the first failed — so a divergence between them would
-    have the verdict reasoning over a different set of genes than the check that
-    raised the alarm, with nothing to catch it.
 
-    Restricted to the genes X actually carries. `feature_is_filtered` is a
-    schema-supported var flag whose defined meaning is "zero in X, present in
-    raw.X" — the vendored validator's own remediation message tells curators to
-    set it — so those genes are legitimately absent from X and must not read as a
-    mismatch. The arithmetic still works out exactly: normalize_total scaled the
-    row by target/sum(source), so over any subset of genes both the target and
-    the full total cancel from the profile, and dividing the recovered total by
-    the same subset's source total gives back the same rescale factor an
-    unfiltered row would report.
+def _comparable_cell(x_genes, x_values, source_genes, source_values, scratch):
+    """``(expm1(X), source)`` over the genes one cell carries in X, or None if unusable.
 
-    The cost is that genes present in the source but zeroed in X are ignored
-    rather than compared, which is what makes the check tolerant of an X that
-    dropped genes it should have kept.
-
-    Rows carrying a non-finite source value are refused outright. Such a value
-    would make the row's total NaN, NaN passes a ``<= 0`` test, the deviation
-    computed from it would be NaN, and ``max`` keeps NaN once it appears — after
-    which ``worst > _PROFILE_RTOL`` is False forever. One NaN anywhere in the
-    source matrix would otherwise silence the check for the entire file.
+    The first four arguments are the cell's CSR rows, as ``_csr_row`` gives them.
+    ``scratch`` holds one zero per gene, and is all zero again on return. A gene
+    that is zero in X is left out, so a gene marked ``feature_is_filtered`` does
+    not read as a mismatch. None when the source row holds a non-finite value,
+    or when neither X nor the source holds a value for the cell.
     """
-    if not np.all(np.isfinite(source_row)):
+    if not np.all(np.isfinite(source_values)):
         return None
 
-    support = x_row != 0
-    if not support.any():
+    carried = x_values != 0
+    if not carried.any() and not source_values.any():
         return None
 
-    return np.expm1(x_row[support]), source_row[support]
+    scratch[source_genes] = source_values
+    source = scratch[x_genes[carried]]
+    scratch[source_genes] = 0.0
+    return np.expm1(x_values[carried].astype(np.float64)), source
 
 
-def _profile_mismatch(x_rows, source_rows):
-    """Largest relative deviation from the normalization identity, or None.
+def _profile_deviation(expanded, source):
+    """``(deviation, rescale)`` of one cell from its source, as ``_CellScan`` defines them.
 
-    ``source_rows`` is the matrix X should be derived from — ``raw.X``, or
-    ``layers['desouped_counts']`` when ambient RNA removal was applied and the
-    counts it left were retained.
-
-    ``normalize_total`` scales each cell by a constant and ``log1p`` is applied
-    elementwise, so for every cell::
-
-        expm1(X[i]) / sum(expm1(X[i]))  ==  source[i] / sum(source[i])
-
-    The target sum cancels, which is what makes this checkable without knowing
-    it. That matters because ``scanpy.pp.normalize_total`` defaults to
-    ``target_sum=None`` — normalizing to the *median* of per-cell totals, not
-    to 1e4 — so a check written against an assumed constant would fire on every
-    file that took the default.
-
-    Rows whose source counts sum to zero are skipped rather than guarded against
-    division by zero; the vendored ``_has_valid_raw`` already errors on
-    all-zero rows, so reporting them here would duplicate that.
-
-    Returns ``(worst_deviation, rescale_factors)``. ``worst_deviation`` is None
-    when no row could be compared. ``rescale_factors`` holds, per comparable
-    row, the factor ``normalize_total`` must have applied to it — the total
-    recovered from X over the row's own count total. A factor of 1.0 means the
-    row was never rescaled, which is how the caller checks the
-    ``normalize_total`` half of the transform.
+    ``normalize_total`` scales a cell by one constant and ``log1p`` is applied to
+    each value, so ``expm1(X) / sum(expm1(X))`` equals ``source / sum(source)``
+    whatever the target sum was.
     """
-    # Densified once for the whole sample rather than per row: these are at most
-    # _PROFILE_SAMPLE_ROWS rows, already materialized by the caller.
-    x_dense = _densify(x_rows).astype(np.float64)
-    source_dense = _densify(source_rows).astype(np.float64)
+    if not source.any():
+        return np.inf, np.nan
 
-    worst = None
-    rescale_factors: list[float] = []
-    for i in range(x_dense.shape[0]):
-        comparable = _comparable_row(x_dense[i], source_dense[i])
-        if comparable is None:
-            continue
-        expanded, source_support = comparable
+    source_total = source.sum()
+    expanded_total = expanded.sum()
+    if source_total <= 0 or not np.isfinite(expanded_total) or expanded_total <= 0:
+        return np.nan, np.nan
 
-        source_total = source_support.sum()
-        if source_total <= 0:
-            continue
-
-        expanded_total = expanded.sum()
-        if not np.isfinite(expanded_total) or expanded_total <= 0:
-            continue
-        rescale_factors.append(float(expanded_total / source_total))
-
-        source_profile = source_support / source_total
-        deviation = np.abs(expanded / expanded_total - source_profile)
-        # Relative to the raw profile, so a large absolute deviation on a
-        # near-zero entry doesn't dominate. Compared against the raw profile
-        # rather than the X profile because raw is the reference here.
-        scale = np.maximum(source_profile, np.finfo(np.float64).tiny)
-        row_worst = float((deviation / scale).max())
-        worst = row_worst if worst is None else max(worst, row_worst)
-    return worst, rescale_factors
+    source_profile = source / source_total
+    deviation = np.abs(expanded / expanded_total - source_profile)
+    # Relative to the source profile, so that a large absolute deviation on a
+    # near-zero entry does not dominate.
+    scale = np.maximum(source_profile, np.finfo(np.float64).tiny)
+    return float((deviation / scale).max()), float(expanded_total / source_total)
 
 
 def _counts_equal(left, right):
@@ -863,15 +806,15 @@ def _row_scale(expanded):
     The median of ``expm1(X)/raw`` finds the scale only while most genes kept
     their counts; once removal touches a majority it lands on an altered gene,
     every recovered count inflates, and untouched genes read as counts raw.X
-    lacks — a single such cell turns a desouped sample into MIXED. The smallest
+    lacks, so a desouped cell reads as MIXED. The smallest
     entry cannot err that way: removal lowers entries, never raises them, and no
     gene sits below one count. It errs only where no gene in the row kept
     exactly one count, and then by a whole multiple too high, which shrinks the
     recovered counts rather than inflating them: fractional where the true
     counts are odd, whole but below raw.X where they are even. In the data that
     happens only in near-empty rows, where removal took the few count-1 genes
-    there were, so rows under _SCALE_MIN_GENES genes give no scale and do not
-    vote. Measured on the 62 ORCF source datasets that carry their desouped
+    there were, so rows under _SCALE_MIN_GENES genes give no scale.
+    Measured on the 62 ORCF source datasets that carry their desouped
     layer (#570): with the floor, 499,183 of 499,183 scales exact, none low,
     none high, and 3,009 of 3,032 200-row blocks DESOUPED; on 2.2M cells in 230
     files whose X is a correct normalization of its source, no false verdict.
@@ -888,158 +831,215 @@ def _row_scale(expanded):
     return float(np.min(expanded, initial=np.inf, where=usable))
 
 
-def _implied_counts(x_row, source_row):
-    """Counts recovered from one row of X, and the source counts beside them.
+def _cell_cause(expanded, raw_counts) -> _Cause:
+    """Why one cell's X disagrees with its raw.X counts.
 
-    ``normalize_total`` multiplied the cell by one constant, so undoing ``log1p``
-    leaves every gene scaled by that same constant. Recovering it does not need
-    the target sum or the source: ``_row_scale`` reads it off X's own values, so
-    the comparison with the source counts that follows is an independent check
-    rather than a comparison against a number derived from them.
-
-    Returns ``(implied, source)`` over the genes X carries, or ``None`` when the
-    row cannot be used. Both are count-scale vectors, directly comparable.
+    ``_Cause.NONE`` when the cell carries too few genes for ``_row_scale``, or
+    when the counts recovered from X equal the raw.X counts.
     """
-    comparable = _comparable_row(x_row, source_row)
-    if comparable is None:
-        return None
-    expanded, source_support = comparable
-
     scale = _row_scale(expanded)
     if scale is None:
+        return _Cause.NONE
+    implied = expanded / scale
+
+    candidates = implied[implied <= _INTEGRAL_TEST_MAX_COUNT]
+    integral = int((np.abs(candidates - np.rint(candidates)) <= _IMPLIED_COUNT_ATOL).sum())
+    non_integral = candidates.size - integral
+    if non_integral >= _MIN_NON_INTEGRAL_ENTRIES and non_integral / candidates.size > 1 - _INTEGRAL_FRACTION:
+        return _Cause.NOT_COUNTS
+
+    differs = ~_counts_equal(implied, raw_counts)
+    excess = bool((differs & (implied > raw_counts)).any())
+    deficit = bool((differs & (implied < raw_counts)).any())
+    if excess and deficit:
+        return _Cause.MIXED
+    if excess:
+        return _Cause.EXCESS
+    if deficit:
+        return _Cause.DESOUPED
+    return _Cause.NONE
+
+
+@dataclass(frozen=True)
+class _LayerScan:
+    """What the pass found in ``layers['desouped_counts']``.
+
+    Attributes:
+        above_raw: Per cell, True when the layer row holds more counts than the
+            raw.X row.
+        non_finite: The layer holds a NaN or an infinity.
+        negative: The layer holds a negative value.
+        positive: The layer holds a positive value.
+    """
+
+    above_raw: np.ndarray
+    non_finite: bool
+    negative: bool
+    positive: bool
+
+
+@dataclass(frozen=True)
+class _CellScan:
+    """What the pass over X, its source and raw.X found. Each array has one entry per cell.
+
+    Attributes:
+        deviation: Largest relative deviation of the cell's X profile from its
+            source profile. NaN when the cell cannot be compared, and infinite
+            when X holds no value in any gene where the source has counts.
+        rescale: The total recovered from X over the source total, which is the
+            factor ``normalize_total`` applied. NaN unless ``deviation`` is finite.
+        cause: The ``_Cause`` of a cell that does not match raw.X. ``NONE`` for
+            every cell when the file has the layer.
+        layer: None when the file has no layer, and the source is raw.X.
+    """
+
+    deviation: np.ndarray
+    rescale: np.ndarray
+    cause: np.ndarray
+    layer: _LayerScan | None
+
+
+def _canonical_csr(block):
+    """``block`` as a CSR matrix with sorted indices and no duplicate entries."""
+    if block.dtype == np.float16:
+        # scipy.sparse has no float16, which a dense matrix can be stored as.
+        block = block.astype(np.float32)
+    matrix = sparse.csr_matrix(block)
+    if not matrix.has_canonical_format:
+        # Copied first: outside dask, ``block`` is the caller's own matrix.
+        matrix = matrix.copy()
+        matrix.sum_duplicates()
+    return matrix
+
+
+def _rows_above(candidate, ceiling):
+    """Mask of the rows where ``candidate`` holds more counts than ``ceiling`` in some gene."""
+    rows_above = np.zeros(candidate.shape[0], dtype=bool)
+    difference = (candidate - ceiling).tocoo()
+    # ``_counts_equal`` accepts any difference within the absolute tolerance, so
+    # only larger ones need the full test. A valid file has none.
+    over = difference.data > _IMPLIED_COUNT_ATOL
+    if not over.any():
+        return rows_above
+
+    rows, genes = difference.row[over], difference.col[over]
+    above = np.asarray(candidate[rows, genes], dtype=np.float64).ravel()
+    limit = np.asarray(ceiling[rows, genes], dtype=np.float64).ravel()
+    exceeds = np.isfinite(above) & np.isfinite(limit) & ~_counts_equal(above, limit)
+    rows_above[rows[exceeds]] = True
+    return rows_above
+
+
+def _scan_rows(x_rows, raw_rows, layer_rows=None) -> _CellScan:
+    """Scan the cells in the same rows of X, raw.X and, when the file has it, the layer.
+
+    Works on each row's stored values, so no sparse matrix is densified.
+    """
+    x = _canonical_csr(x_rows)
+    raw = _canonical_csr(raw_rows)
+    layer = None if layer_rows is None else _canonical_csr(layer_rows)
+    source = raw if layer is None else layer
+
+    n_cells, n_genes = x_rows.shape
+    deviation = np.full(n_cells, np.nan)
+    rescale = np.full(n_cells, np.nan)
+    cause = np.zeros(n_cells, dtype=np.int8)
+    scratch = np.zeros(n_genes)
+    for cell in range(n_cells):
+        comparable = _comparable_cell(*_csr_row(x, cell), *_csr_row(source, cell), scratch)
+        if comparable is None:
+            continue
+        deviation[cell], rescale[cell] = _profile_deviation(*comparable)
+        if layer is None and deviation[cell] > _PROFILE_RTOL:
+            cause[cell] = _cell_cause(*comparable)
+
+    if layer is None:
+        return _CellScan(deviation, rescale, cause, layer=None)
+    layer_scan = _LayerScan(
+        above_raw=_rows_above(layer, raw),
+        non_finite=not bool(np.all(np.isfinite(layer.data))),
+        negative=bool((layer.data < 0).any()),
+        positive=bool((layer.data > 0).any()),
+    )
+    return _CellScan(deviation, rescale, cause, layer=layer_scan)
+
+
+def _merged_scans(scans: Sequence[_CellScan]) -> _CellScan:
+    """One scan for the cells of every scan, in order."""
+    layers = [scan.layer for scan in scans if scan.layer is not None]
+    merged_layer = None
+    if layers:
+        merged_layer = _LayerScan(
+            above_raw=np.concatenate([layer.above_raw for layer in layers]),
+            non_finite=any(layer.non_finite for layer in layers),
+            negative=any(layer.negative for layer in layers),
+            positive=any(layer.positive for layer in layers),
+        )
+    return _CellScan(
+        deviation=np.concatenate([scan.deviation for scan in scans]),
+        rescale=np.concatenate([scan.rescale for scan in scans]),
+        cause=np.concatenate([scan.cause for scan in scans]),
+        layer=merged_layer,
+    )
+
+
+# Rows converted to CSR at a time when a chunk holds a dense matrix. Converting
+# a dense chunk whole took 4.4 GB beyond its 1.2 GB of input, for three fully
+# populated matrices of 5,000 cells by 20,000 genes; in batches it took 0.2 GB.
+_DENSE_ROWS_PER_BATCH = 250
+
+
+def _scan_cell_chunk(x_chunk, raw_chunk, layer_chunk=None) -> _CellScan:
+    """Scan the cells of one chunk of X, raw.X and, when the file has it, the layer."""
+    chunks = [chunk for chunk in (x_chunk, raw_chunk, layer_chunk) if chunk is not None]
+    if all(sparse.issparse(chunk) for chunk in chunks):
+        return _scan_rows(*chunks)
+
+    starts = range(0, x_chunk.shape[0], _DENSE_ROWS_PER_BATCH)
+    batches = (slice(start, start + _DENSE_ROWS_PER_BATCH) for start in starts)
+    return _merged_scans([_scan_rows(*(chunk[rows] for chunk in chunks)) for rows in batches])
+
+
+def _scan_cells(x, raw_x, layer=None) -> _CellScan | None:
+    """Scan every cell, one chunk at a time, or return None when that cannot be done.
+
+    None when only some of the matrices are dask-backed, or when their chunks
+    differ or do not each hold whole rows, as a matrix stored CSC does. Such a
+    file already has an error from the vendored ``_validate_sparsity``, and
+    scanning it would load a matrix whole.
+    """
+    matrices = [matrix for matrix in (x, raw_x, layer) if matrix is not None]
+    backed = [isinstance(matrix, DaskArray) for matrix in matrices]
+    if not any(backed):
+        return _scan_cell_chunk(*matrices)
+    if not all(backed) or len(x.chunks[1]) != 1 or any(matrix.chunks != x.chunks for matrix in matrices):
         return None
 
-    return expanded / scale, source_support
+    chunks = zip(*(matrix.to_delayed().ravel() for matrix in matrices), strict=True)
+    return _merged_scans(compute(*(delayed(_scan_cell_chunk)(*chunk) for chunk in chunks)))
 
 
-def _implied_counts_verdict(x_rows, raw_rows):
-    """Why X disagrees with the counts it should have come from, or None.
+def _unusable_layer_error(layer: _LayerScan):
+    """The error from the layer being unfit as the source of X, or None.
 
-    Called only once the profile identity has already failed, so this decides
-    *what to say*, not *whether* to say it. Every verdict rests on one physical
-    invariant: a pipeline can remove counts but never invent them.
-
-    - **NOT_COUNTS** — the recovered values are not whole numbers, so X is not a
-      normalization of any count matrix.
-    - **EXCESS** — they are whole numbers, but exceed the raw counts somewhere.
-      Nothing adds counts, so X came from a different matrix.
-    - **DESOUPED** — whole numbers, never above the raw counts, below them
-      somewhere. Counts were removed between the two, which is what ambient RNA
-      removal does.
-    - **MIXED** — both directions at once. The claim is the same as EXCESS — X
-      did not come from raw.X — with removal evident as well. Measured across
-      the prod corpus this is a real population rather than a tolerance
-      artifact: the 32 genuinely-desouped files score *exactly* zero entries
-      above raw.X, while the two Ocular Outflow objects carry removal alongside
-      genes that X has and raw.X does not, under every scale estimator tried.
-      (Four RPE/Choroid copies that once scored here were a scale artifact —
-      heavy desouping pulled the median scale low; see ``_row_scale`` — and
-      read DESOUPED once the scale is right, #570.)
-
-    Returns None when none of these fits — the sample recovers to whole numbers
-    that match the raw counts, yet the profile still disagreed. That leaves the
-    caller to report the disagreement without naming a cause, which is the
-    honest outcome rather than a fallback.
+    Asked before the layer is trusted: a layer that is all NaN or all zero makes
+    no cell comparable, so the comparison with X would not happen.
     """
-    x_dense = _densify(x_rows).astype(np.float64)
-    raw_dense = _densify(raw_rows).astype(np.float64)
-
-    testable = 0
-    integral = 0
-    excess = 0
-    deficit = 0
-
-    for i in range(x_dense.shape[0]):
-        recovered = _implied_counts(x_dense[i], raw_dense[i])
-        if recovered is None:
-            continue
-        implied, raw_support = recovered
-
-        # Above the ceiling the float32 round trip is worth more than half a
-        # count, so integrality stops being decidable. Excluded from the test
-        # rather than allowed to answer it wrongly.
-        decidable = implied <= _INTEGRAL_TEST_MAX_COUNT
-        testable += int(decidable.sum())
-        candidates = implied[decidable]
-        integral += int((np.abs(candidates - np.rint(candidates)) <= _IMPLIED_COUNT_ATOL).sum())
-
-        differs = ~_counts_equal(implied, raw_support)
-        excess += int((differs & (implied > raw_support)).sum())
-        deficit += int((differs & (implied < raw_support)).sum())
-
-    # The entry-count test guards the division as well as the verdict: it can
-    # only pass when `testable` is at least _MIN_NON_INTEGRAL_ENTRIES, since
-    # `integral` is counted over the same entries `testable` is.
-    non_integral = testable - integral
-    if non_integral >= _MIN_NON_INTEGRAL_ENTRIES and non_integral / testable > 1 - _INTEGRAL_FRACTION:
-        return _VERDICT_NOT_COUNTS
-    if excess and deficit:
-        return _VERDICT_MIXED
-    if excess:
-        return _VERDICT_EXCESS
-    if deficit:
-        return _VERDICT_DESOUPED
-    return None
-
-
-def _layer_chunks_align(layer, x):
-    """True when the layer can be row-sliced without reading matrices whole.
-
-    ``read_backed`` chunks a CSC matrix as ``(n_obs, chunk_size)`` against CSR's
-    ``(5000, n_vars)``, so slicing the first 200 rows off a CSC layer beside a
-    CSR X touches every chunk in the grid — the entire layer read to sample 200
-    rows, at a per-chunk peak of ``n_obs x 5000``.
-
-    Refused for the same reason ``_scan_x_against_raw`` refuses the mixed case:
-    the vendored ``_validate_sparsity`` inspects layers too and records an error
-    for any non-CSR encoding, so the file is already known invalid and a second
-    opinion is not worth the OOM.
-    """
-    if isinstance(layer, DaskArray) != isinstance(x, DaskArray):
-        return False
-    if isinstance(layer, DaskArray):
-        return layer.chunks == x.chunks
-    return True
-
-
-def _unusable_layer_error(declared_rows):
-    """The error from the declared layer being unfit as the source, or None.
-
-    Asked before the layer is trusted, because an unusable layer does not make
-    the comparison below fail — it makes it silently not happen. ``_comparable_row``
-    refuses any row carrying a non-finite source value, and a row with nothing
-    positive in it divides out as unusable, so a layer that is entirely NaN or
-    entirely zero across the sample drops every row: ``_profile_mismatch`` returns
-    no verdict and no rescale factors, checks 8 and 9 are both skipped, and the
-    file is reported clean. Attaching such a layer would otherwise switch the
-    whole contract off, which is the one outcome this check must never produce.
-
-    No vendored check reads layer *values* — ``_validate_sparsity`` only inspects
-    the encoding — so unlike ``raw.X``, whose non-finite entries ``_validate_raw_data``
-    already rejects as non-integer, nothing else would catch this.
-    """
-    values = _densify(declared_rows)
-
-    if not np.all(np.isfinite(values)):
+    if layer.non_finite:
         return (
             f"layers['{DESOUPED_COUNTS_LAYER}'] contains NaN or infinite values, which cannot be "
             f"counts. That layer must hold the counts left behind by ambient RNA removal, so every "
             f"entry in it must be a finite count."
         )
 
-    if bool((values < 0).any()):
-        # Same failure shape as the two above, reached differently: a row whose
-        # negatives cancel its positives has a non-positive total, which
-        # `_profile_mismatch` skips. Enough such rows and the sample empties out.
-        # raw.X is spared this only because the vendored `_validate_raw_data`
-        # rejects its non-positive values as non-counts; nothing does that here.
+    if layer.negative:
         return (
             f"layers['{DESOUPED_COUNTS_LAYER}'] contains negative values, which cannot be counts. "
             f"That layer must hold the counts left behind by ambient RNA removal, so every entry "
             f"in it must be zero or a positive count."
         )
 
-    if not bool((values > 0).any()):
+    if not layer.positive:
         return (
             f"layers['{DESOUPED_COUNTS_LAYER}'] holds no counts. That layer must hold the counts "
             f"left behind by ambient RNA removal, and X must be a normalization of them. Populate "
@@ -1049,96 +1049,98 @@ def _unusable_layer_error(declared_rows):
     return None
 
 
-def _exceeds_counts(candidate_rows, ceiling_rows):
-    """True when ``candidate_rows`` holds more counts than ``ceiling_rows`` anywhere.
-
-    The same invariant ``_implied_counts_verdict`` applies to recovered counts,
-    but asked of two matrices as stored — no log1p/expm1 round trip stands
-    between them, so a single entry over the ceiling is decisive here in a way it
-    is not there.
-
-    The cheap comparison runs first and the tolerance only on the entries that
-    survive it. That ordering is what keeps this the cheap check its position in
-    ``check_x_normalization`` claims: applying ``_counts_equal`` to the whole
-    sample builds four full-width float64 temporaries, ~260 MB at 200 x 36,788,
-    to answer a question that is False everywhere on a valid file. Restricted to
-    the exceeding entries — of which a valid file has none — it allocates
-    nothing.
-    """
-    candidate = _densify(candidate_rows)
-    ceiling = _densify(ceiling_rows)
-
-    # False wherever either side is NaN, so those entries drop out here rather
-    # than needing a mask of their own. An infinity does compare greater, and is
-    # excluded below.
-    over = candidate > ceiling
-    if not over.any():
-        return False
-
-    above = candidate[over].astype(np.float64)
-    limit = ceiling[over].astype(np.float64)
-    return bool((np.isfinite(above) & np.isfinite(limit) & ~_counts_equal(above, limit)).any())
+_MAX_CELL_IDS_LISTED = 20
 
 
-def _source_mismatch_error(verdict, worst, n_rows):
-    """The message for an X that disagrees with raw.X, chosen by verdict.
+def _cells_phrase(cells, cell_ids):
+    """``cells`` (a mask over all cells) as a count and up to 20 cell IDs, in file order."""
+    positions = np.flatnonzero(cells)
+    if positions.size > _MAX_CELL_IDS_LISTED:
+        label = f"first {_MAX_CELL_IDS_LISTED}"
+    else:
+        label = "cell" if positions.size == 1 else "cells"
+    listed = ", ".join(str(cell_ids[position]) for position in positions[:_MAX_CELL_IDS_LISTED])
+    return f"{positions.size:,} of {_plural(cells.size, 'cell')} ({label}: {listed})"
 
-    The generic form is the fallback rather than the norm: it says only that the
-    two disagree, which is all that can be claimed when the sample was too small
-    to classify.
-    """
-    if verdict == _VERDICT_NOT_COUNTS:
+
+def _raw_mismatch_message(cause, where):
+    """The message for cells whose X disagrees with raw.X for one cause other than ``NONE``."""
+    if cause == _Cause.NOT_COUNTS:
         return (
-            "X is not a normalization of any count matrix: undoing log1p and the per-cell scaling "
-            "recovers values that are not whole numbers. Either X was produced by a different "
-            "transform — scran, SCTransform, TPM, log2(CPM+1) — or it was altered after "
-            "normalization, which is what rounding or truncating to an integer dtype does."
+            f"X is not a normalization of any count matrix in {where}: undoing log1p and the "
+            f"per-cell scaling recovers values that are not whole numbers. Either X was produced by "
+            f"a different transform — scran, SCTransform, TPM, log2(CPM+1) — or it was altered after "
+            f"normalization, which is what rounding or truncating to an integer dtype does."
         )
 
-    if verdict == _VERDICT_EXCESS:
+    if cause == _Cause.EXCESS:
         return (
-            "X was normalized from a different matrix than raw.X: undoing the normalization "
-            "recovers more counts than raw.X holds. No processing step adds counts — filtering, QC "
-            "and ambient RNA removal can only take them away — so X cannot have been derived from "
-            "raw.X. raw.X must hold the counts that X was normalized from."
+            f"X was normalized from a different matrix than raw.X in {where}: undoing the "
+            f"normalization recovers more counts than raw.X holds. No processing step adds counts — "
+            f"filtering, QC and ambient RNA removal can only take them away — so X cannot have been "
+            f"derived from raw.X. raw.X must hold the counts that X was normalized from."
         )
 
-    if verdict == _VERDICT_MIXED:
+    if cause == _Cause.MIXED:
         return (
-            f"X was normalized from a different matrix than raw.X. Undoing the normalization "
-            f"recovers whole-number counts, so X is a normalization of some count matrix, but "
-            f"those counts do not match raw.X: higher for some genes, lower for others. raw.X "
-            f"must hold the counts X was normalized from. If those were desouped counts, keep "
+            f"X was normalized from a different matrix than raw.X in {where}. Undoing the "
+            f"normalization recovers whole-number counts, so X is a normalization of some count "
+            f"matrix, but those counts do not match raw.X: higher for some genes, lower for others. "
+            f"raw.X must hold the counts X was normalized from. If those were desouped counts, keep "
             f"them as layers['{DESOUPED_COUNTS_LAYER}'] and keep the counts they were removed "
             f"from in raw.X."
         )
 
-    if verdict == _VERDICT_DESOUPED:
-        return (
-            f"X appears to be normalized from desouped counts, but layers['{DESOUPED_COUNTS_LAYER}'] "
-            f"is missing. Undoing the normalization recovers fewer counts than raw.X and never "
-            f"more, which is the signature of ambient RNA removal. Desouped counts cannot be "
-            f"recomputed from raw.X, so they must be retained as layers['{DESOUPED_COUNTS_LAYER}'] "
-            f"— float32 counts, same shape as raw.X. Without them X can be neither verified nor "
-            f"re-derived."
-        )
-
     return (
-        f"X is not a normalization of raw.X: the per-cell expression profile of X disagrees with "
-        f"raw.X by a relative error of {worst:.3g} (tolerance {_PROFILE_RTOL:g}), sampled over "
-        f"{n_rows} cells. X should be log1p(normalize_total(raw.X)), or "
-        f"log1p(normalize_total(layers['{DESOUPED_COUNTS_LAYER}'])) when ambient RNA removal was "
-        f"applied and those counts were retained."
+        f"X appears to be normalized from desouped counts in {where}, but "
+        f"layers['{DESOUPED_COUNTS_LAYER}'] is missing. Undoing the normalization recovers fewer "
+        f"counts than raw.X and never more, which is the signature of ambient RNA removal. Desouped "
+        f"counts cannot be recomputed from raw.X, so they must be retained as "
+        f"layers['{DESOUPED_COUNTS_LAYER}'] — float32 counts, same shape as raw.X. Without them X "
+        f"can be neither verified nor re-derived."
     )
+
+
+def _raw_mismatch_errors(scan: _CellScan, mismatch, cell_ids) -> list[str]:
+    """One error for each cause shown by the cells whose X does not match raw.X.
+
+    Cells with no cause are counted at the end of each of those errors. They get
+    an error of their own only when no cell shows a cause.
+    """
+    by_cause = {cause: mismatch & (scan.cause == cause) for cause in _Cause}
+    unexplained = by_cause.pop(_Cause.NONE)
+    explained = {cause: cells for cause, cells in by_cause.items() if cells.any()}
+
+    if not explained:
+        measured = scan.deviation[unexplained & np.isfinite(scan.deviation)]
+        if measured.size:
+            detail = (
+                f"the per-cell expression profile of X disagrees with raw.X by a relative error of "
+                f"up to {measured.max():.3g} (tolerance {_PROFILE_RTOL:g})"
+            )
+        else:
+            detail = "X holds no value in any gene where raw.X has counts"
+        return [
+            f"X is not a normalization of raw.X in {_cells_phrase(unexplained, cell_ids)}: {detail}. "
+            f"X should be log1p(normalize_total(raw.X)), or "
+            f"log1p(normalize_total(layers['{DESOUPED_COUNTS_LAYER}'])) when ambient RNA removal "
+            f"was applied and those counts were retained."
+        ]
+
+    also = ""
+    if unexplained.any():
+        n_more = _plural(int(unexplained.sum()), "more cell")
+        also = f" X does not match raw.X in {n_more}, for which no cause can be named."
+    return [_raw_mismatch_message(cause, _cells_phrase(cells, cell_ids)) + also for cause, cells in explained.items()]
 
 
 def _whole_matrix_error(identical, max_value, has_non_finite):
     """The error from the checks that read both matrices in full, or None.
 
-    These four are answered by a single pass over X and raw.X, before any
-    row is sampled, and each short-circuits the rest: once X is known to hold
-    raw counts or a NaN, the sampled comparisons below would only restate
-    that in vaguer terms.
+    These four are answered by a single pass over X and raw.X, before the
+    per-cell pass, and each short-circuits the rest: once X is known to hold
+    raw counts or a NaN, the per-cell comparisons would only restate that in
+    vaguer terms.
     """
     if identical:
         # The spec used to say that an author-provided dataset with no
@@ -1161,7 +1163,7 @@ def _whole_matrix_error(identical, max_value, has_non_finite):
 
     if has_non_finite:
         # Reported before the checks below because a NaN or inf makes them
-        # unreliable rather than merely wrong: `_profile_mismatch` skips any row
+        # unreliable rather than merely wrong: `_profile_deviation` skips any row
         # whose expanded total is non-finite, so a partially-NaN X would be
         # judged on its remaining rows and reported clean — success claimed over
         # a matrix that was never fully evaluated. The maximum ignores
@@ -1192,167 +1194,103 @@ def _whole_matrix_error(identical, max_value, has_non_finite):
     return None
 
 
+def _cell_scan_errors(scan: _CellScan, cell_ids) -> list[str]:
+    """The errors from checks 5 to 9, in order. The first check that fires ends the list."""
+    layer_name = f"layers['{DESOUPED_COUNTS_LAYER}']"
+    source_name = "raw.X" if scan.layer is None else layer_name
+
+    if scan.layer is not None:
+        unusable = _unusable_layer_error(scan.layer)
+        if unusable is not None:
+            return [unusable]
+        if scan.layer.above_raw.any():
+            return [
+                f"{layer_name} holds more counts than raw.X in {_cells_phrase(scan.layer.above_raw, cell_ids)}. "
+                f"Ambient RNA removal only removes counts, so the desouped matrix must be everywhere "
+                f"less than or equal to raw.X. Check that raw.X holds the pre-desouping counts, and "
+                f"that the layer was not populated from a different matrix."
+            ]
+
+    if np.isnan(scan.deviation).all():
+        return [
+            f"X could not be checked against {source_name}: no cell holds values that can be "
+            f"compared. X must hold normalized expression for every cell. Confirm X was not partly "
+            f"emptied or overwritten."
+        ]
+
+    mismatch = scan.deviation > _PROFILE_RTOL
+    if mismatch.any():
+        if scan.layer is None:
+            return _raw_mismatch_errors(scan, mismatch, cell_ids)
+        return [
+            f"X is not a normalization of {source_name} in {_cells_phrase(mismatch, cell_ids)}. When "
+            f"that layer is present it is the matrix X must be derived from, so X should be "
+            f"log1p(normalize_total({source_name})). Re-derive X from the desouped counts, or "
+            f"correct the layer if it does not hold the counts X was built from."
+        ]
+
+    # The profile matches for a plain log1p(source) too. What separates the two
+    # is whether a cell's recovered total is its own count depth.
+    rescale = scan.rescale[np.isfinite(scan.rescale)]
+    unscaled = int((np.abs(rescale - 1.0) < _DEPTH_MATCH_RTOL).sum())
+    if rescale.size >= _DEPTH_MATCH_MIN_CELLS and unscaled / rescale.size > _DEPTH_MATCH_FRACTION:
+        return [
+            f"X was log-transformed but never total-normalized: for {unscaled:,} of "
+            f"{_plural(rescale.size, 'cell')} the total recovered from X is that cell's own count "
+            f"depth in {source_name}, so no rescaling was applied. normalize_total makes every cell "
+            f"sum to a common target. X should be log1p(normalize_total({source_name}))."
+        ]
+
+    return []
+
+
 def check_x_normalization(adata):
     """Check that X holds a normalization of its source counts, and return (warnings, errors).
 
-    HCA requires raw counts in ``raw.X`` and normalized values in ``X``. The
-    vendored validator checks that ``raw.X`` *is* raw, and that the two matrices
-    agree on shape and indices — but never that ``X`` differs from ``raw.X``,
-    nor that it is derived from it. All seven breast-v1 source datasets ship
-    ``X`` byte-identical to ``raw.X`` and validated clean before #524.
+    The source is ``layers['desouped_counts']`` when the file has that layer, and
+    ``raw.X`` otherwise. Checks 1 to 4 read X and raw.X whole; checks 5 to 9 read
+    every cell of X, raw.X and the layer. The first check that fires ends the run.
 
-    The matrix X must be derived from is not always ``raw.X``. When ambient RNA
-    removal was applied, the counts that survive it are what X was normalized
-    from, and they cannot be recomputed from ``raw.X`` — the removal is
-    parameterised and often stochastic. So the contract is three matrices
-    (#562)::
+    1. X is identical to raw.X.
+    2. X holds NaN or infinite values.
+    3. X holds values too large to be ``log1p`` output.
+    4. X holds no positive value.
+    5. The layer holds NaN, infinite or negative values, or no counts.
+    6. The layer holds more counts than raw.X in some cell.
+    7. A cell's X is not a normalization of its source. Against raw.X, each such
+       cell gets a cause, and each cause gets one error.
+    8. No cell can be compared.
+    9. X was log-transformed but never total-normalized.
 
-        raw.X                      raw counts
-        layers['desouped_counts']  counts after ambient RNA removal, when it ran
-        X                          log1p(normalize_total( desouped_counts
-                                                          if present else raw.X ))
-
-    Checks run cheapest first and short-circuit: once one fires the later ones
-    would only restate the same defect in vaguer terms.
-
-    1. ``X`` identical to ``raw.X`` → normalization never ran.
-    2. ``X`` holds NaN or infinite values → not expression data at all, and it
-       makes every check below unreliable rather than merely wrong.
-    3. ``X`` holds values too large to be ``log1p`` output → raw counts, or a
-       normalization that was never log-transformed.
-    4. ``X`` holds no positive values → the matrix was emptied or dropped.
-    5. ``layers['desouped_counts']`` holds NaN, infinities, negatives, or no
-       counts at all → it cannot serve as the source, and left unchecked it would
-       switch the comparisons below off rather than fail them.
-    6. ``layers['desouped_counts']`` holds more counts than ``raw.X`` → the
-       layer is not what it claims to be, so it cannot be trusted as the source.
-    7. No sampled cell could be compared at all → the checks below would not run,
-       and passing on that is indistinguishable from passing on a clean file.
-    8. ``X`` is not a total-normalization of its source. When the source is
-       ``desouped_counts`` that is the whole finding; when it is ``raw.X``,
-       ``_implied_counts_verdict`` names the cause — including the case where
-       desouping evidently ran but its counts were not retained.
-    9. ``X`` was log-transformed but never total-normalized.
-
-    Silent when ``raw.X`` is absent: the vendored ``_validate_raw`` already owns
-    that case and reports it, and a second message would not add anything.
+    Returns no finding when raw.X is absent or its shape differs from X, which
+    the vendored validator reports, or when X and raw.X cannot be compared chunk
+    by chunk (see ``_scan_x_against_raw``). Returns no finding from checks 5 to
+    9 when the matrices cannot be read one chunk of rows at a time (see
+    ``_scan_cells``).
     """
     if adata.raw is None:
         return [], []
 
     x = adata.X
     raw_x = adata.raw.X
-
-    # Shape disagreement is already an error from _validate_x_raw_x_dimensions
-    # (which also checks var.index and obs_names). Bail rather than report it
-    # again — and because the comparisons below assume aligned shapes.
     if x.shape != raw_x.shape:
         return [], []
 
     verdict = _scan_x_against_raw(x, raw_x)
     if verdict is None:
-        # Not comparable without materializing a backed matrix; see
-        # _scan_x_against_raw. The file has other errors by construction.
         return [], []
 
     scan_error = _whole_matrix_error(*verdict)
     if scan_error is not None:
         return [], [scan_error]
 
-    n_rows = min(_PROFILE_SAMPLE_ROWS, x.shape[0])
-    x_rows = _materialize(x[:n_rows])
-    raw_rows = _materialize(raw_x[:n_rows])
-
-    # When ambient RNA removal ran, the counts it left behind — not raw.X — are
-    # what X was normalized from, so they are what X must be checked against.
-    # Resolved once, into the matrix and the name it goes by, because every
-    # decision below turns on it: which matrix to compare against, whether a
-    # cause can be inferred, and what to call the source when reporting.
-    #
-    # anndata aligns layers to X's shape on construction, so no shape guard is
-    # needed here; a layer of the wrong shape cannot be loaded in the first place.
-    declared = adata.layers.get(DESOUPED_COUNTS_LAYER)
-
-    if declared is not None and not _layer_chunks_align(declared, x):
-        # Sampling the layer would cost the whole layer; see _layer_chunks_align.
-        # The file has other errors by construction.
+    # anndata aligns a layer to X's shape, so no shape check is needed here.
+    layer = adata.layers.get(DESOUPED_COUNTS_LAYER)
+    scan = _scan_cells(x, raw_x, layer)
+    if scan is None:
         return [], []
 
-    declared_rows = None if declared is None else _materialize(declared[:n_rows])
-    source_rows = raw_rows if declared_rows is None else declared_rows
-    source_name = "raw.X" if declared_rows is None else f"layers['{DESOUPED_COUNTS_LAYER}']"
-
-    if declared_rows is not None:
-        unusable = _unusable_layer_error(declared_rows)
-        if unusable is not None:
-            return [], [unusable]
-
-    if declared_rows is not None and _exceeds_counts(declared_rows, raw_rows):
-        # Checked before the layer is trusted as the source. If it holds more
-        # counts than raw.X it is not a desouped version of raw.X at all, and
-        # comparing X against it would report on a relationship between two
-        # matrices that are not the ones the contract describes.
-        return [], [
-            f"layers['{DESOUPED_COUNTS_LAYER}'] holds more counts than raw.X. Ambient RNA removal "
-            f"only removes counts, so the desouped matrix must be everywhere less than or equal to "
-            f"raw.X. Check that raw.X holds the pre-desouping counts, and that the layer was not "
-            f"populated from a different matrix."
-        ]
-
-    worst, rescale_factors = _profile_mismatch(x_rows, source_rows)
-
-    if worst is None:
-        # Not one sampled cell could be compared. Reported rather than passed
-        # over, because "the check found nothing wrong" and "the check never ran"
-        # are the same return value otherwise — the failure the layer guard above
-        # exists to prevent, reached by a different route. The whole-matrix checks
-        # do not cover it: they ask about X and raw.X as a whole, so an X whose
-        # first cells are empty or negative while later ones are not clears all
-        # four and still leaves the sample with nothing to compare.
-        return [], [
-            f"X could not be checked against {source_name}: none of the first {n_rows} cells hold "
-            f"values that can be compared. X must hold normalized expression for every cell. "
-            f"Confirm X was not partly emptied or overwritten."
-        ]
-
-    if worst > _PROFILE_RTOL:
-        if declared_rows is not None:
-            # The layer is present and X does not match it. There is no further
-            # cause to name: the file states which matrix X came from, and X did
-            # not come from it.
-            return [], [
-                f"X is not a normalization of {source_name}. When that layer is present it is the "
-                f"matrix X must be derived from, so X should be "
-                f"log1p(normalize_total({source_name})). Re-derive X from the desouped counts, or "
-                f"correct the layer if it does not hold the counts X was built from."
-            ]
-
-        return [], [_source_mismatch_error(_implied_counts_verdict(x_rows, raw_rows), worst, n_rows)]
-
-    # The profile identity alone does not prove `normalize_total` ran: it holds
-    # exactly for a plain `log1p(raw.X)` too, because expm1 inverts log1p and the
-    # profile is scale-free. What separates them is whether each cell's recovered
-    # total is its *own* raw depth — which is what a cell that was never rescaled
-    # reports back.
-    #
-    # Asked per cell rather than as a spread across cells. An earlier version
-    # flagged X whenever the recovered totals varied by more than a tolerance,
-    # and that misread float32 error as evidence: on a correctly normalized file
-    # a deep cell's log1p/expm1 round trip loses enough precision to move its
-    # recovered total off the target by ~0.1%. Run across 69 real gut and breast
-    # files, the spread test produced 6 false positives out of 15 candidates,
-    # with correctly-normalized files spanning 1e-07 to 3.5e-01 — no threshold
-    # separates them.
-    unscaled = sum(1 for factor in rescale_factors if abs(factor - 1.0) < _DEPTH_MATCH_RTOL)
-    if len(rescale_factors) >= _DEPTH_MATCH_MIN_CELLS and unscaled / len(rescale_factors) > _DEPTH_MATCH_FRACTION:
-        return [], [
-            f"X was log-transformed but never total-normalized: for {unscaled} of "
-            f"{len(rescale_factors)} sampled cells the total recovered from X is that cell's own "
-            f"count depth in {source_name}, so no rescaling was applied. normalize_total makes "
-            f"every cell sum to a common target. X should be log1p(normalize_total({source_name}))."
-        ]
-
-    return [], []
+    return [], _cell_scan_errors(scan, adata.obs_names)
 
 
 def check_cosmetic_labels(adata, schema_def=None):
