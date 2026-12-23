@@ -927,17 +927,17 @@ def _rows_above(candidate, ceiling):
     return rows_above
 
 
-def _scan_cell_chunk(x_chunk, raw_chunk, layer_chunk=None) -> _CellScan:
-    """Scan the cells of one chunk of X, raw.X and, when the file has it, the layer.
+def _scan_rows(x_rows, raw_rows, layer_rows=None) -> _CellScan:
+    """Scan the cells in the same rows of X, raw.X and, when the file has it, the layer.
 
-    Works on each row's stored values, so no chunk is densified.
+    Works on each row's stored values, so no sparse matrix is densified.
     """
-    x = _canonical_csr(x_chunk)
-    raw = _canonical_csr(raw_chunk)
-    layer = None if layer_chunk is None else _canonical_csr(layer_chunk)
+    x = _canonical_csr(x_rows)
+    raw = _canonical_csr(raw_rows)
+    layer = None if layer_rows is None else _canonical_csr(layer_rows)
     source = raw if layer is None else layer
 
-    n_cells, n_genes = x_chunk.shape
+    n_cells, n_genes = x_rows.shape
     deviation = np.full(n_cells, np.nan)
     rescale = np.full(n_cells, np.nan)
     cause = np.zeros(n_cells, dtype=np.int8)
@@ -962,7 +962,7 @@ def _scan_cell_chunk(x_chunk, raw_chunk, layer_chunk=None) -> _CellScan:
 
 
 def _merged_scans(scans: Sequence[_CellScan]) -> _CellScan:
-    """One scan for the cells of every chunk, in order."""
+    """One scan for the cells of every scan, in order."""
     layers = [scan.layer for scan in scans if scan.layer is not None]
     merged_layer = None
     if layers:
@@ -978,6 +978,23 @@ def _merged_scans(scans: Sequence[_CellScan]) -> _CellScan:
         cause=np.concatenate([scan.cause for scan in scans]),
         layer=merged_layer,
     )
+
+
+# Rows converted to CSR at a time when a chunk holds a dense matrix. Converting
+# a dense chunk whole took 4.4 GB beyond its 1.2 GB of input, for three fully
+# populated matrices of 5,000 cells by 20,000 genes; in batches it took 0.2 GB.
+_DENSE_ROWS_PER_BATCH = 250
+
+
+def _scan_cell_chunk(x_chunk, raw_chunk, layer_chunk=None) -> _CellScan:
+    """Scan the cells of one chunk of X, raw.X and, when the file has it, the layer."""
+    chunks = [chunk for chunk in (x_chunk, raw_chunk, layer_chunk) if chunk is not None]
+    if all(sparse.issparse(chunk) for chunk in chunks):
+        return _scan_rows(*chunks)
+
+    starts = range(0, x_chunk.shape[0], _DENSE_ROWS_PER_BATCH)
+    batches = (slice(start, start + _DENSE_ROWS_PER_BATCH) for start in starts)
+    return _merged_scans([_scan_rows(*(chunk[rows] for chunk in chunks)) for rows in batches])
 
 
 def _scan_cells(x, raw_x, layer=None) -> _CellScan | None:

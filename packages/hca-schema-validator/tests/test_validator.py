@@ -2257,6 +2257,44 @@ def test_a_defect_in_the_last_chunk_names_its_cell_and_no_chunk_is_the_whole_mat
 
 
 @pytest.mark.parametrize(
+    "dense_x, dense_raw, rows_scanned",
+    [
+        (True, True, [4, 4, 2]),
+        (True, False, [4, 4, 2]),
+        (False, False, [10]),
+    ],
+)
+def test_a_chunk_with_a_dense_matrix_is_scanned_in_batches_of_rows(monkeypatch, dense_x, dense_raw, rows_scanned):
+    """Ten cells with batches capped at four rows. The defect is in the last batch."""
+    from scipy import sparse
+
+    from hca_schema_validator import validator as V
+
+    counts = _many_counts(10)
+    other = counts.copy()
+    other[9, 5] += 2
+    x = _normalized(other) if dense_x else sparse.csr_matrix(_normalized(other))
+    raw = counts if dense_raw else sparse.csr_matrix(counts)
+
+    rows_seen = []
+    scan_rows = V._scan_rows
+
+    def recording(x_rows, *others):
+        rows_seen.append(x_rows.shape[0])
+        return scan_rows(x_rows, *others)
+
+    monkeypatch.setattr(V, "_scan_rows", recording)
+    monkeypatch.setattr(V, "_DENSE_ROWS_PER_BATCH", 4)
+
+    warnings, errors = V.check_x_normalization(_matrix_adata(x, raw))
+
+    assert warnings == []
+    assert len(errors) == 1
+    assert errors[0].startswith("X was normalized from a different matrix than raw.X in 1 of 10 cells (cell: cell_9): ")
+    assert rows_seen == rows_scanned
+
+
+@pytest.mark.parametrize(
     "layer_value, expected",
     [
         (np.nan, f"layers['{DESOUPED_COUNTS_LAYER}'] contains NaN or infinite values"),
