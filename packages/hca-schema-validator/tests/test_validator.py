@@ -2024,6 +2024,10 @@ def _chunked(matrix, chunks):
     return da.from_array(sparse.csr_matrix(matrix), chunks=chunks)
 
 
+def _in_chunks_of_four(matrix):
+    return _chunked(matrix, (4, _WIDE_GENES))
+
+
 def _normalized(counts):
     return _normalize_counts(counts).toarray()
 
@@ -2219,8 +2223,14 @@ def test_a_cell_with_values_in_x_and_no_counts_in_its_source_is_a_mismatch(with_
     assert errors[0].startswith(expected)
 
 
-@pytest.mark.parametrize("with_layer", [False, True])
-def test_a_defect_in_the_last_chunk_names_its_cell_and_no_chunk_is_the_whole_matrix(monkeypatch, with_layer):
+@pytest.mark.parametrize(
+    "with_layer, expected",
+    [
+        (False, "X was normalized from a different matrix than raw.X in 1 of 10 cells (cell: cell_9): "),
+        (True, f"X is not a normalization of layers['{DESOUPED_COUNTS_LAYER}'] in 1 of 10 cells (cell: cell_9). "),
+    ],
+)
+def test_a_defect_in_the_last_chunk_names_its_cell_and_no_chunk_is_the_whole_matrix(monkeypatch, with_layer, expected):
     """Ten cells in chunks of four rows: the pass keeps every chunk's results, in row order."""
 
     from hca_schema_validator import validator as V
@@ -2228,9 +2238,7 @@ def test_a_defect_in_the_last_chunk_names_its_cell_and_no_chunk_is_the_whole_mat
     counts = _many_counts(10)
     other = counts.copy()
     other[9, 5] += 2  # only in the last chunk
-
-    def chunked(matrix):
-        return _chunked(matrix, (4, _WIDE_GENES))
+    chunked = _in_chunks_of_four
 
     rows_seen = []
     scan_chunk = V._scan_cell_chunk
@@ -2244,8 +2252,50 @@ def test_a_defect_in_the_last_chunk_names_its_cell_and_no_chunk_is_the_whole_mat
     errors = _matrix_errors(chunked(_normalized(other)), chunked(counts), chunked(counts) if with_layer else None)
 
     assert len(errors) == 1
-    assert " in 1 of 10 cells (cell: cell_9)" in errors[0]
+    assert errors[0].startswith(expected)
     assert sorted(rows_seen) == [2, 4, 4]
+
+
+@pytest.mark.parametrize(
+    "layer_value, expected",
+    [
+        (np.nan, f"layers['{DESOUPED_COUNTS_LAYER}'] contains NaN or infinite values"),
+        (-1, f"layers['{DESOUPED_COUNTS_LAYER}'] contains negative values"),
+        (6, f"layers['{DESOUPED_COUNTS_LAYER}'] holds more counts than raw.X in 1 of 10 cells (cell: cell_9)."),
+    ],
+)
+def test_a_layer_defect_in_the_last_chunk_is_reported(layer_value, expected):
+    """Ten cells in chunks of four rows. Gene 3 holds four counts in raw.X."""
+    counts = _many_counts(10)
+    layer = counts.copy()
+    layer[9, 3] = layer_value
+
+    errors = _matrix_errors(*(_in_chunks_of_four(matrix) for matrix in (_normalized(counts), counts, layer)))
+
+    assert len(errors) == 1
+    assert errors[0].startswith(expected)
+
+
+def test_a_layer_with_counts_only_in_later_chunks_holds_counts():
+    """The first chunk of four rows is empty in the layer and in X."""
+    counts = _many_counts(10)
+    layer = counts.copy()
+    layer[:4] = 0
+    x = _normalized(counts)
+    x[:4] = 0
+
+    assert _matrix_errors(*(_in_chunks_of_four(matrix) for matrix in (x, counts, layer))) == []
+
+
+def test_cells_never_normalized_in_the_last_chunk_are_counted():
+    counts = _many_counts(10)
+    x = _normalized(counts)
+    x[8:] = np.log1p(counts[8:])
+
+    errors = _matrix_errors(_in_chunks_of_four(x), _in_chunks_of_four(counts))
+
+    assert len(errors) == 1
+    assert errors[0].startswith("X was log-transformed but never total-normalized: for 2 of 10 cells ")
 
 
 def test_a_count_stored_as_two_entries_is_read_as_their_sum_and_left_as_it_was():

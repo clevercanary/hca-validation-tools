@@ -1243,8 +1243,10 @@ def check_x_normalization(adata):
     9. X was log-transformed but never total-normalized.
 
     Returns no finding when raw.X is absent or its shape differs from X, which
-    the vendored validator reports, and when the matrices cannot be read one
-    chunk of rows at a time (see ``_scan_cells``).
+    the vendored validator reports, or when X and raw.X cannot be compared chunk
+    by chunk (see ``_scan_x_against_raw``). Returns no finding from checks 5 to
+    9 when the matrices cannot be read one chunk of rows at a time (see
+    ``_scan_cells``).
     """
     if adata.raw is None:
         return [], []
