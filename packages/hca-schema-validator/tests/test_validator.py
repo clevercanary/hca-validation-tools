@@ -1,6 +1,7 @@
 """Tests for HCA Validator."""
 
 import tempfile
+from collections import Counter
 from pathlib import Path
 
 import anndata
@@ -1828,14 +1829,14 @@ def test_unusable_desouped_counts_layer_cannot_switch_the_contract_off(poison, f
     """A degenerate layer must fail the checks, not disable them.
 
     The layer is trusted as the reference on presence, and every downstream row
-    comparison drops out on it: `_comparable_row` refuses a row with a non-finite
+    comparison drops out on it: `_comparable_cell` refuses a row with a non-finite
     source value, and a row whose total is not positive — nothing in it, or
     negatives cancelling its positives — divides out as unusable. So without this
-    guard a layer that is entirely NaN, infinite, zero, or negative makes
-    `_profile_mismatch` return no verdict and no rescale factors, both remaining
-    checks are skipped, and an X that is a normalization of *nothing* validates
-    clean. Nothing else in the stack would catch it: the vendored sparsity check
-    reads layer encodings, never layer values.
+    guard a layer that is entirely NaN, infinite, zero, or negative leaves no
+    cell with a deviation or a rescale factor, both remaining checks are
+    skipped, and an X that is a normalization of *nothing* validates clean.
+    Nothing else in the stack would catch it: the vendored sparsity check reads
+    layer encodings, never layer values.
 
     X here is deliberately unrelated to raw.X, so a passing result would mean the
     contract was switched off rather than satisfied.
@@ -1849,30 +1850,46 @@ def test_unusable_desouped_counts_layer_cannot_switch_the_contract_off(poison, f
     _assert_only_x_error(is_valid, validator, fragment)
 
 
-def test_a_sample_with_nothing_to_compare_is_an_error_not_a_pass():
+def test_a_file_with_no_cell_to_compare_is_an_error_not_a_pass():
     """ "The check never ran" must not look like "the check found nothing wrong".
 
-    The whole-matrix checks ask about X and raw.X as a whole, so they clear an X
-    whose *sampled* cells are all unusable while later cells are fine. Here the
-    layer clears its own guard — finite, non-negative, and carrying counts in row
-    0 — but row 0 of X has no support and row 1 of the layer has no counts, so
-    every sampled row drops out and the comparison has nothing left to judge.
-    Without this check the file validates clean on a sample that proved nothing.
+    The whole-matrix checks clear this X: it is finite and holds a positive
+    value. But row 0 holds no value in X or in the layer, and the values of
+    row 1 undo to a negative total, so neither cell has a profile to compare
+    with the layer.
     """
     counts = _raw_counts()
-    dense = counts.toarray()
 
-    layer = dense.copy()
-    layer[1, :] = 0  # row 1 contributes no counts to compare against
-
-    x = _normalize_counts(dense).toarray()
-    x[0, :] = 0  # row 0 of X carries nothing to compare
+    x = _normalize_counts(counts.toarray()).toarray()
+    x[0, :] = 0
+    x[1, :] = -1.0
+    x[1, 0] = 0.1
+    layer = counts.toarray()
+    layer[0, :] = 0
 
     is_valid, validator = _validate_from_fixture(
-        _make_adata(x.astype(np.float32), counts, layers={DESOUPED_COUNTS_LAYER: layer.astype(np.float32)})
+        _make_adata(x.astype(np.float32), counts, layers={DESOUPED_COUNTS_LAYER: layer})
     )
 
     _assert_only_x_error(is_valid, validator, "could not be checked against")
+
+
+def _causes(x, raw):
+    """The cause ``_cell_cause`` gives each cell of ``x`` against ``raw``, counted.
+
+    Every cell is asked, whether or not its profile matches, so a test can also
+    show that a correct normalization gets no cause.
+    """
+    from scipy import sparse
+
+    from hca_schema_validator.validator import _cell_cause, _comparable_cell, _csr_row
+
+    x, raw = sparse.csr_matrix(x), sparse.csr_matrix(raw)
+    scratch = np.zeros(x.shape[1])
+    causes = Counter()
+    for cell in range(x.shape[0]):
+        causes[_cell_cause(*_comparable_cell(*_csr_row(x, cell), *_csr_row(raw, cell), scratch))] += 1
+    return causes
 
 
 def test_integrality_is_decidable_up_to_the_documented_ceiling():
@@ -1881,11 +1898,11 @@ def test_integrality_is_decidable_up_to_the_documented_ceiling():
     Scoring integrality with `_counts_equal` would carry its 1e-3 relative term,
     and the furthest a value can sit from a whole number is 0.5, so every count
     above 450 would score integral unconditionally while still counting toward
-    the sample. Deep data would dilute the non-integral fraction below the
-    threshold and NOT_COUNTS could not fire at all — well under the 1e4 ceiling
-    that is supposed to govern.
+    the cell's tested values. Deep data would dilute the non-integral fraction
+    below the threshold and NOT_COUNTS could not fire at all — well under the
+    1e4 ceiling that is supposed to govern.
     """
-    from hca_schema_validator.validator import _VERDICT_NOT_COUNTS, _implied_counts_verdict
+    from hca_schema_validator.validator import _Cause
 
     rng = np.random.default_rng(1)
     raw = rng.integers(600, 5000, size=(40, 60)).astype(np.float64)
@@ -1894,59 +1911,49 @@ def test_integrality_is_decidable_up_to_the_documented_ceiling():
     # Whole-number counts offset by a constant fraction: integral nowhere, and
     # every other entry sits between 450 and _INTEGRAL_TEST_MAX_COUNT.
     fractional = raw + 0.37
-    assert _implied_counts_verdict(_normalize_counts(fractional).toarray(), raw) == _VERDICT_NOT_COUNTS
+    assert _causes(_normalize_counts(fractional), raw) == {_Cause.NOT_COUNTS: 40}
 
     # The control at the same depth: genuine counts still recover as integral.
-    assert _implied_counts_verdict(_normalize_counts(raw).toarray(), raw) is None
+    assert _causes(_normalize_counts(raw), raw) == {_Cause.NONE: 40}
 
 
-def test_implied_counts_verdict_separates_the_failure_modes():
-    """Unit-level, on a matrix large enough to be classified.
+def test_cell_cause_separates_the_failure_modes():
+    """Unit-level, on cells wide enough to be classified.
 
     The fixture h5ad is 2x7, which sits under the _SCALE_MIN_GENES floor; the
     validator-level tests use a 2x40 matrix, enough to reach every branch but
     not to show that the classification holds up at a realistic width. These
-    are the same shapes at 40x60.
+    are the same shapes at 40x60, and every one of the 40 cells gets the cause.
     """
-    from hca_schema_validator.validator import (
-        _VERDICT_DESOUPED,
-        _VERDICT_EXCESS,
-        _VERDICT_MIXED,
-        _VERDICT_NOT_COUNTS,
-        _implied_counts_verdict,
-    )
+    from hca_schema_validator.validator import _Cause
 
     rng = np.random.default_rng(0)
     raw = rng.integers(1, 200, size=(40, 60)).astype(np.float64)
     raw[:, 0] = 1  # one single-count gene per cell pins the scale (``_row_scale``)
 
-    def normalized(source):
-        """Dense, because _implied_counts_verdict densifies its input anyway."""
-        return _normalize_counts(source).toarray()
-
     desouped = raw.copy()
     desouped[:, 7] -= 1  # one gene loses a count in every cell
-    assert _implied_counts_verdict(normalized(desouped), raw) == _VERDICT_DESOUPED
+    assert _causes(_normalize_counts(desouped), raw) == {_Cause.DESOUPED: 40}
 
     inflated = raw.copy()
     inflated[:, 7] += 5
-    assert _implied_counts_verdict(normalized(inflated), raw) == _VERDICT_EXCESS
+    assert _causes(_normalize_counts(inflated), raw) == {_Cause.EXCESS: 40}
 
     # Counts removed from most genes that differ, and a few appearing from
-    # nowhere — the Ocular Outflow shape `_implied_counts_verdict` documents.
-    # raw.X cannot be the source; the removal says where the source belongs.
+    # nowhere — the Ocular Outflow shape. raw.X cannot be the source; the
+    # removal says where the source belongs.
     both = raw.copy()
     both[:, 7:20] -= 1
     both[:, 3] += 2
-    assert _implied_counts_verdict(normalized(both), raw) == _VERDICT_MIXED
+    assert _causes(_normalize_counts(both), raw) == {_Cause.MIXED: 40}
 
-    assert _implied_counts_verdict(_log2_cpm(raw), raw) == _VERDICT_NOT_COUNTS
+    assert _causes(_log2_cpm(raw), raw) == {_Cause.NOT_COUNTS: 40}
 
     # The control: a correct normalization recovers raw exactly, so nothing is
-    # claimed. `check_x_normalization` never asks in this case — the profile
-    # check has already passed — but a classifier that condemned it would make
-    # every verdict above suspect.
-    assert _implied_counts_verdict(normalized(raw), raw) is None
+    # claimed. The pass never asks in this case — the profile has already
+    # matched — but a classifier that condemned it would make every cause above
+    # suspect.
+    assert _causes(_normalize_counts(raw), raw) == {_Cause.NONE: 40}
 
 
 def test_x_disagreeing_with_raw_x_in_both_directions_errors():
@@ -1964,6 +1971,333 @@ def test_x_disagreeing_with_raw_x_in_both_directions_errors():
     is_valid, validator = _validate_from_fixture(_make_wide_adata(_normalize_counts(source), counts))
 
     _assert_only_x_error(is_valid, validator, "higher for some genes, lower for others")
+
+
+# --- #764: checks 5 to 9 read every cell, and name the cause per cell ---------
+
+# Past the first 200 cells, where these checks once stopped reading.
+_LATE_CELL = 250
+
+
+def _many_counts(n_cells=300):
+    """Whole-number counts for ``n_cells`` cells over 40 genes, as a dense array.
+
+    Gene 0 holds one count in every cell, which pins the scale (``_row_scale``),
+    and gene 3 holds four, so a test can lower it.
+    """
+    counts = np.random.default_rng(764).integers(1, 6, size=(n_cells, _WIDE_GENES)).astype(np.float32)
+    counts[:, 0] = 1
+    counts[:, 3] = 4
+    return counts
+
+
+def _matrix_adata(x, raw, layer=None):
+    """An AnnData holding what ``check_x_normalization`` reads, with cells named cell_0, cell_1, ..."""
+    from .fixtures.hca_fixtures import make_adata
+
+    obs = pd.DataFrame(index=[f"cell_{cell}" for cell in range(raw.shape[0])])
+    layers = None if layer is None else {DESOUPED_COUNTS_LAYER: layer}
+    return make_adata(x, raw, obs=obs, obsm={}, var=_wide_var(), layers=layers)
+
+
+def _matrix_errors(x, raw, layer=None):
+    """The errors ``check_x_normalization`` gives for these matrices, each a dense array or a dask array."""
+    from scipy import sparse
+
+    from hca_schema_validator.validator import check_x_normalization
+
+    def stored(matrix):
+        return sparse.csr_matrix(matrix) if isinstance(matrix, np.ndarray) else matrix
+
+    warnings, errors = check_x_normalization(
+        _matrix_adata(stored(x), stored(raw), None if layer is None else stored(layer))
+    )
+    assert warnings == []
+    return errors
+
+
+def _chunked(matrix, chunks):
+    """``matrix`` as a dask array of CSR chunks, as the validator reads a file."""
+    import dask.array as da
+    from scipy import sparse
+
+    return da.from_array(sparse.csr_matrix(matrix), chunks=chunks)
+
+
+def _normalized(counts):
+    return _normalize_counts(counts).toarray()
+
+
+def test_a_negative_layer_value_in_a_late_cell_is_an_error():
+    """Check 5 on every cell: the first 200 cells of the layer are clean."""
+    counts = _many_counts()
+    layer = counts.copy()
+    layer[_LATE_CELL, 3] = -1
+
+    errors = _matrix_errors(_normalized(counts), counts, layer)
+
+    assert len(errors) == 1
+    assert errors[0].startswith(f"layers['{DESOUPED_COUNTS_LAYER}'] contains negative values")
+
+
+def test_a_layer_value_above_raw_x_in_a_late_cell_names_the_cell():
+    """Check 6 on every cell."""
+    counts = _many_counts()
+    layer = counts.copy()
+    layer[_LATE_CELL, 3] += 2
+
+    errors = _matrix_errors(_normalized(layer), counts, layer)
+
+    assert len(errors) == 1
+    assert errors[0].startswith(
+        f"layers['{DESOUPED_COUNTS_LAYER}'] holds more counts than raw.X in 1 of 300 cells (cell: cell_250)."
+    )
+
+
+@pytest.mark.parametrize(
+    "with_layer, expected",
+    [
+        (False, "X was normalized from a different matrix than raw.X in 1 of 300 cells (cell: cell_250): "),
+        (True, f"X is not a normalization of layers['{DESOUPED_COUNTS_LAYER}'] in 1 of 300 cells (cell: cell_250). "),
+    ],
+)
+def test_x_from_other_counts_in_a_late_cell_names_the_cell(with_layer, expected):
+    """Check 7 on every cell, against raw.X and against the layer."""
+    counts = _many_counts()
+    other = counts.copy()
+    other[_LATE_CELL, 5] += 2
+
+    errors = _matrix_errors(_normalized(other), counts, counts.copy() if with_layer else None)
+
+    assert len(errors) == 1
+    assert errors[0].startswith(expected)
+
+
+def test_late_cells_that_were_never_normalized_are_counted():
+    """Check 9 on every cell: the last 26 of 500 cells, just over 5%, are log1p only."""
+    counts = _many_counts(500)
+    x = _normalized(counts)
+    x[-26:] = np.log1p(counts[-26:])
+
+    errors = _matrix_errors(x, counts)
+
+    assert len(errors) == 1
+    assert errors[0].startswith("X was log-transformed but never total-normalized: for 26 of 500 cells ")
+
+
+def test_five_percent_of_cells_at_their_own_depth_is_not_an_error():
+    counts = _many_counts(500)
+    x = _normalized(counts)
+    x[-25:] = np.log1p(counts[-25:])
+
+    assert _matrix_errors(x, counts) == []
+
+
+def test_late_cells_are_enough_to_compare():
+    """Check 8 on every cell: the first 200 cells hold nothing in X or in raw.X, and the later cells are valid."""
+    counts = _many_counts()
+    x = _normalized(counts)
+    x[:200] = 0
+    counts[:200] = 0
+
+    assert _matrix_errors(x, counts) == []
+
+
+@pytest.mark.parametrize(
+    "with_layer, expected",
+    [
+        (False, "X is not a normalization of raw.X in 2 of 300 cells (cells: cell_3, cell_250): X holds no value in "),
+        (True, f"X is not a normalization of layers['{DESOUPED_COUNTS_LAYER}'] in 2 of 300 cells (cells: cell_3, "),
+    ],
+)
+def test_a_cell_with_counts_in_its_source_and_no_value_in_x_is_a_mismatch(with_layer, expected):
+    counts = _many_counts()
+    x = _normalized(counts)
+    x[[3, _LATE_CELL]] = 0
+
+    errors = _matrix_errors(x, counts, counts.copy() if with_layer else None)
+
+    assert len(errors) == 1
+    assert errors[0].startswith(expected)
+
+
+def test_each_cause_gets_one_error_with_its_cells():
+    """Removal in three cells, counts above raw.X in two, and two mismatching cells that give no cause.
+
+    Cell 7 is too narrow to judge, and cell 8 holds no value in X.
+    """
+    counts = _many_counts(10)
+    counts[7, 10:] = 0  # 10 genes, under _SCALE_MIN_GENES
+    source = counts.copy()
+    source[[0, 1, 2, 7], 3] -= 1
+    source[[4, 5], 5] += 2
+    x = _normalized(source)
+    x[8] = 0
+
+    errors = _matrix_errors(x, counts)
+
+    unexplained = " X does not match raw.X in 2 more cells, for which no cause can be named."
+    assert len(errors) == 2
+    assert errors[0].startswith(
+        "X was normalized from a different matrix than raw.X in 2 of 10 cells (cells: cell_4, cell_5): "
+        "undoing the normalization recovers more counts than raw.X holds."
+    )
+    assert errors[0].endswith(unexplained)
+    assert errors[1].startswith(
+        "X appears to be normalized from desouped counts in 3 of 10 cells (cells: cell_0, cell_1, cell_2), "
+    )
+    assert errors[1].endswith(unexplained)
+
+
+def test_cells_with_no_cause_get_their_own_error_when_no_cell_has_one():
+    counts = _many_counts(10)
+    counts[7, 10:] = 0  # 10 genes, under _SCALE_MIN_GENES
+    source = counts.copy()
+    source[7, 3] -= 1
+
+    errors = _matrix_errors(_normalized(source), counts)
+
+    assert len(errors) == 1
+    assert errors[0].startswith("X is not a normalization of raw.X in 1 of 10 cells (cell: cell_7): ")
+
+
+@pytest.mark.parametrize(
+    "other_cell_also_differs, detail",
+    [
+        (False, ": X holds no value in any gene where raw.X has counts. "),
+        (True, " disagrees with raw.X by a relative error of up to 0."),
+    ],
+)
+def test_a_narrow_cell_with_no_counts_in_raw_x_is_described_without_a_number(other_cell_also_differs, detail):
+    """Both cells carry 10 genes, too few for a cause. Cell 5 has no counts in raw.X at all."""
+    counts = _many_counts(10)
+    counts[[5, 7], 10:] = 0
+    source = counts.copy()
+    if other_cell_also_differs:
+        source[7, 3] -= 1
+    raw = counts.copy()
+    raw[5] = 0
+
+    errors = _matrix_errors(_normalized(source), raw)
+
+    assert len(errors) == 1
+    assert errors[0].startswith("X is not a normalization of raw.X in ")
+    assert detail in errors[0]
+    assert "inf" not in errors[0]
+
+
+def test_an_error_lists_twenty_cell_ids_and_counts_the_rest():
+    counts = _many_counts()
+    layer = counts.copy()
+    layer[:25, 3] += 2
+
+    errors = _matrix_errors(_normalized(layer), counts, layer)
+
+    first_twenty = ", ".join(f"cell_{cell}" for cell in range(20))
+    assert len(errors) == 1
+    assert f" in 25 of 300 cells (first 20: {first_twenty}). " in errors[0]
+
+
+@pytest.mark.parametrize(
+    "with_layer, expected",
+    [
+        (False, "X was normalized from a different matrix than raw.X in 1 of 10 cells (cell: cell_5): "),
+        (True, f"X is not a normalization of layers['{DESOUPED_COUNTS_LAYER}'] in 1 of 10 cells (cell: cell_5). "),
+    ],
+)
+def test_a_cell_with_values_in_x_and_no_counts_in_its_source_is_a_mismatch(with_layer, expected):
+    counts = _many_counts(10)
+    emptied = counts.copy()
+    emptied[5] = 0
+
+    if with_layer:
+        errors = _matrix_errors(_normalized(counts), counts, emptied)
+    else:
+        errors = _matrix_errors(_normalized(counts), emptied)
+
+    assert len(errors) == 1
+    assert errors[0].startswith(expected)
+
+
+@pytest.mark.parametrize("with_layer", [False, True])
+def test_a_defect_in_the_last_chunk_names_its_cell_and_no_chunk_is_the_whole_matrix(monkeypatch, with_layer):
+    """Ten cells in chunks of four rows: the pass keeps every chunk's results, in row order."""
+
+    from hca_schema_validator import validator as V
+
+    counts = _many_counts(10)
+    other = counts.copy()
+    other[9, 5] += 2  # only in the last chunk
+
+    def chunked(matrix):
+        return _chunked(matrix, (4, _WIDE_GENES))
+
+    rows_seen = []
+    scan_chunk = V._scan_cell_chunk
+
+    def recording(x_chunk, *others):
+        rows_seen.append(x_chunk.shape[0])
+        return scan_chunk(x_chunk, *others)
+
+    monkeypatch.setattr(V, "_scan_cell_chunk", recording)
+
+    errors = _matrix_errors(chunked(_normalized(other)), chunked(counts), chunked(counts) if with_layer else None)
+
+    assert len(errors) == 1
+    assert " in 1 of 10 cells (cell: cell_9)" in errors[0]
+    assert sorted(rows_seen) == [2, 4, 4]
+
+
+def test_a_count_stored_as_two_entries_is_read_as_their_sum_and_left_as_it_was():
+    from scipy import sparse
+
+    counts = _many_counts(10)
+    # Gene 3 holds four counts in every cell. Here each is stored as 1 + 3, with the 1 placed last in its row.
+    rest = counts.copy()
+    rest[:, 3] = 3
+    split = sparse.csr_matrix(
+        (
+            np.hstack([rest, np.ones((10, 1), dtype=np.float32)]).ravel(),
+            np.tile(np.append(np.arange(_WIDE_GENES), 3), 10),
+            np.arange(11) * (_WIDE_GENES + 1),
+        ),
+        shape=counts.shape,
+    )
+    assert (split != sparse.csr_matrix(counts)).nnz == 0
+
+    from hca_schema_validator.validator import _PROFILE_RTOL, _scan_cells
+
+    scan = _scan_cells(_normalize_counts(counts), split)
+
+    assert (scan.deviation <= _PROFILE_RTOL).all()
+    assert split.nnz == 10 * (_WIDE_GENES + 1)
+    assert not split.has_canonical_format
+
+
+def test_matrices_chunked_by_columns_get_no_finding_from_checks_5_to_9():
+    """The whole-matrix checks read either grid; the per-cell pass reads rows only."""
+
+    counts = _many_counts(10)
+    other = counts.copy()
+    other[9, 5] += 2
+
+    by_columns = (10, 20)
+    assert _matrix_errors(_chunked(_normalized(other), by_columns), _chunked(counts, by_columns)) == []
+
+
+def test_scan_cells_refuses_matrices_it_cannot_read_by_rows():
+    from scipy import sparse
+
+    from hca_schema_validator.validator import _scan_cells
+
+    counts = sparse.csr_matrix(_many_counts(10))
+    by_rows = _chunked(counts, (4, _WIDE_GENES))
+    by_columns = _chunked(counts, (10, 20))
+
+    assert _scan_cells(by_columns, by_columns) is None
+    assert _scan_cells(by_rows, by_columns) is None
+    assert _scan_cells(by_rows, counts) is None
+    assert _scan_cells(by_rows, by_rows) is not None
 
 
 # ---------------------------------------------------------------------------
@@ -2094,12 +2428,12 @@ def test_row_scale_errs_high_by_a_whole_multiple_when_no_gene_kept_one_count():
     assert (implied <= desouped).all()
 
 
-def test_near_empty_rows_do_not_vote(monkeypatch):
+def test_near_empty_cells_get_no_cause(monkeypatch):
     """The control failure (#570): three-gene barcodes in a correctly normalized file read as desouped.
 
     With counts 3, 18 and 198 the smallest entry is three times the scale, the
     recovered counts are 1, 6 and 66 — whole, and below raw.X — and each such
-    row votes DESOUPED on a file where nothing was removed. 998 of the 1,080
+    cell reads DESOUPED on a file where nothing was removed. 998 of the 1,080
     false blocks in the control sweep came from rows like these.
     """
     from hca_schema_validator import validator as V
@@ -2107,12 +2441,12 @@ def test_near_empty_rows_do_not_vote(monkeypatch):
     raw = _sparse_counts(np.random.default_rng(0), 200, 1000)
     raw[:150] = 0
     raw[:150, :3] = [3.0, 18.0, 198.0]
-    normalized = _normalize_counts(raw).toarray()
+    normalized = _normalize_counts(raw)
 
-    assert V._implied_counts_verdict(normalized, raw) is None
+    assert _causes(normalized, raw) == {V._Cause.NONE: 200}
 
     monkeypatch.setattr(V, "_SCALE_MIN_GENES", 1)
-    assert V._implied_counts_verdict(normalized, raw) == V._VERDICT_DESOUPED
+    assert _causes(normalized, raw) == {V._Cause.DESOUPED: 150, V._Cause.NONE: 50}
 
 
 def test_row_scale_recovers_the_scale_when_most_genes_lost_counts():
@@ -2129,19 +2463,19 @@ def test_row_scale_recovers_the_scale_when_most_genes_lost_counts():
 
 @pytest.mark.parametrize("share", [0.6, 0.8, 0.9])
 def test_heavy_desouping_is_named_as_desouping(share):
-    """At 60%+ of genes the median absorbed the removal and the verdict read NOT_COUNTS or MIXED."""
-    from hca_schema_validator.validator import _VERDICT_DESOUPED, _implied_counts_verdict
+    """At 60%+ of genes the median absorbed the removal and the cause read NOT_COUNTS or MIXED."""
+    from hca_schema_validator.validator import _Cause
 
     rng = np.random.default_rng(0)
     raw = _sparse_counts(rng, 200, 1000)
     desouped = np.stack([_desouped_at_random(rng, row, share, drop_ones=share) for row in raw])
 
-    assert _implied_counts_verdict(_normalize_counts(desouped).toarray(), raw) == _VERDICT_DESOUPED
+    assert _causes(_normalize_counts(desouped), raw) == {_Cause.DESOUPED: 200}
 
 
-def test_one_heavily_desouped_cell_does_not_turn_the_sample_into_both_directions():
+def test_a_heavily_desouped_cell_reads_as_removal_not_both_directions():
     """The RPE/Choroid failure (#570): one cell's wrong scale read as excess."""
-    from hca_schema_validator.validator import _VERDICT_DESOUPED, _implied_counts_verdict
+    from hca_schema_validator.validator import _Cause
 
     rng = np.random.default_rng(0)
     halved_raw, halved_desouped = _halved_cell()
@@ -2151,12 +2485,13 @@ def test_one_heavily_desouped_cell_does_not_turn_the_sample_into_both_directions
     desouped[1:, 0] -= 1  # light desouping everywhere else
     desouped[0] = halved_desouped
 
-    assert _implied_counts_verdict(_normalize_counts(desouped).toarray(), raw) == _VERDICT_DESOUPED
+    assert _causes(_normalize_counts(desouped)[:1], raw[:1]) == {_Cause.DESOUPED: 1}
+    assert _causes(_normalize_counts(desouped), raw) == {_Cause.DESOUPED: 200}
 
 
-def test_removal_beside_counts_raw_x_lacks_stays_mixed():
-    """The Ocular Outflow shape (#566): the excess is in the data, and must survive the new scale."""
-    from hca_schema_validator.validator import _VERDICT_MIXED, _implied_counts_verdict
+def test_removal_beside_counts_raw_x_lacks_is_both_directions_in_those_cells():
+    """The Ocular Outflow shape (#566): the excess is in the data, and is named for the cells that hold it."""
+    from hca_schema_validator.validator import _Cause
 
     rng = np.random.default_rng(0)
     raw = _sparse_counts(rng, 200, 1000)
@@ -2165,17 +2500,17 @@ def test_removal_beside_counts_raw_x_lacks_stays_mixed():
     for cell in range(70):
         source[cell, np.flatnonzero(raw[cell] == 0)[:2]] += 1  # a count where raw.X has none
 
-    assert _implied_counts_verdict(_normalize_counts(source).toarray(), raw) == _VERDICT_MIXED
+    assert _causes(_normalize_counts(source), raw) == {_Cause.MIXED: 70, _Cause.DESOUPED: 130}
 
 
-def test_a_cell_raw_x_lacks_entirely_votes_excess():
+def test_a_cell_raw_x_lacks_entirely_is_above_raw_x():
     """A cell with counts in X and none in raw.X came from a different matrix.
 
     The median scale needed raw.X > 0 to exist at all, so such a cell silently
-    dropped out of the sample. The scale now comes from X alone, and the cell
-    votes what it shows: every gene is a count raw.X does not hold.
+    dropped out. The scale now comes from X alone, and the cell reads what it
+    shows: every gene is a count raw.X does not hold.
     """
-    from hca_schema_validator.validator import _VERDICT_MIXED, _implied_counts_verdict
+    from hca_schema_validator.validator import _Cause
 
     rng = np.random.default_rng(0)
     source = _sparse_counts(rng, 200, 1000)
@@ -2183,16 +2518,17 @@ def test_a_cell_raw_x_lacks_entirely_votes_excess():
     raw[:, 0] += 1  # light desouping everywhere
     raw[5] = 0  # one cell raw.X never had
 
-    assert _implied_counts_verdict(_normalize_counts(source).toarray(), raw) == _VERDICT_MIXED
+    assert _causes(_normalize_counts(source)[5:6], raw[5:6]) == {_Cause.EXCESS: 1}
+    assert _causes(_normalize_counts(source), raw) == {_Cause.EXCESS: 1, _Cause.DESOUPED: 199}
 
 
 def test_a_transform_on_droplet_shaped_counts_is_still_not_counts():
     """The count-1 genes share a ratio under log2(CPM+1); that must not pass as the scale."""
-    from hca_schema_validator.validator import _VERDICT_NOT_COUNTS, _implied_counts_verdict
+    from hca_schema_validator.validator import _Cause
 
     raw = _sparse_counts(np.random.default_rng(0), 200, 1000)
 
-    assert _implied_counts_verdict(_log2_cpm(raw), raw) == _VERDICT_NOT_COUNTS
+    assert _causes(_log2_cpm(raw), raw) == {_Cause.NOT_COUNTS: 200}
 
 
 # ---------------------------------------------------------------------------

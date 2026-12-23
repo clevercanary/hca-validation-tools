@@ -61,7 +61,7 @@ patch = ["subprocess"]
 branch = true
 
 [tool.coverage.report]
-fail_under = 93
+fail_under = 94
 # The vendored cellxgene-schema copy is upstream's code, not ours: kept out of the floor, and reported
 # separately in CI's job summary (#548).
 omit = ["*/_vendored/*"]
