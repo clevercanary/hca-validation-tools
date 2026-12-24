@@ -218,13 +218,14 @@ About these matrices:
   looks for this exact name, whichever tool removed the ambient RNA (SoupX,
   CellBender, DecontX or another).
 - `obs['ambient_count_correction']` says which cells were corrected: those whose
-  value is `soupx`, `cellbender`, `decontx` or `other`. The layer is present
-  when at least one cell was corrected, and must not be present when none was.
-  The validator compares the counts with the column, cell by cell (check 10).
+  value is `soupx`, `cellbender`, `decontx` or `other`. A file must have the
+  layer when at least one cell was corrected, and must not have the layer when
+  no cell was corrected. The validator compares each cell's counts with the
+  cell's value in the column (check 10).
 - The rules are the same for source datasets and integrated objects. In an
   integrated object where only some source datasets were corrected, the layer
-  holds the corrected counts for their cells and the `raw.X` counts for the
-  rest.
+  holds the corrected counts for the cells of those source datasets and the
+  `raw.X` counts for every other cell.
 - The total each cell is normalized to is not fixed. The checks compare each
   cell's profile, where the total cancels out, so any target works.
 
@@ -279,15 +280,17 @@ cells and up to 20 cell IDs. The validator validates that:
 
 10. **Each cell's counts agree with its `ambient_count_correction` value.** A
     corrected cell has fewer counts in `layers['desouped_counts']` than in
-    `raw.X`. A cell whose value is `none` or `unknown` has the same counts. The
-    layer is present only when at least one cell was corrected
+    `raw.X`. A cell whose value is `none` or `unknown` has the same counts in
+    both. The layer is present only when at least one cell was corrected
     ([How the counts compare with `ambient_count_correction`](#how-the-counts-compare-with-ambient_count_correction)).
 
-Failure of any of these checks is reported as an error, except one case of
-check 10, which is a warning. When there is no `raw.X`, checks 1 to 9 do not
-run, and check 10 reports only a missing `layers['desouped_counts']`. Checks 5
-to 10 do not run when a matrix is not stored by rows, as a CSC matrix is not;
-the core checks already reject that encoding.
+Failure of any of these checks is reported as an error, with one exception in
+check 10: when some, but not all, cells of a corrected value have the same
+counts in the layer as in `raw.X`, the file gets a warning. When there is no
+`raw.X`, checks 1 to 9 do not run, and check 10 reports only a missing
+`layers['desouped_counts']`. Checks 5 to 10 do not run when a matrix is not
+stored by rows, as a CSC matrix is not; the core checks already reject that
+encoding.
 
 #### Why `X` does not match `raw.X`
 
@@ -317,28 +320,28 @@ cell shows, and each error names its cells:
 
 #### How the counts compare with `ambient_count_correction`
 
-Check 10 compares what each cell's counts show with the cell's value in
-`obs['ambient_count_correction']`. In this section, a corrected cell is a cell
-whose value is `soupx`, `cellbender`, `decontx` or `other`. The check is the
-same for source datasets and integrated objects.
+Check 10 compares each cell's value in `obs['ambient_count_correction']` with
+the cell's counts in `layers['desouped_counts']` and `raw.X`. In this section,
+a corrected cell is a cell whose value is `soupx`, `cellbender`, `decontx` or
+`other`. The check is the same for source datasets and integrated objects.
 
 When the check runs:
 
 - It runs only when every cell holds one of the six allowed values. A file with
-  a missing column, or with any other value, gets the column error
-  ([HCA overrides](#hca-overrides)) and the errors of checks 1 to 9, and no
-  finding from this check.
+  a missing column, or with a value outside the six, gets the column error
+  ([HCA overrides](#hca-overrides)) and no finding from this check. Checks 1 to
+  9 still run on that file.
 - It does not run when check 1, 2, 3, 4, 5 or 8 fails.
 - When check 6, 7 or 9 fails, the file gets that error and the findings of this
   check.
-- A file with no `raw.X` gets one finding from this check: the error for a
-  missing `layers['desouped_counts']`, which reads only the column. Every
-  other finding compares counts with `raw.X`.
+- In a file with no `raw.X`, this check reports only a missing
+  `layers['desouped_counts']`, because that finding reads only the column.
+  Every other finding compares counts with `raw.X`.
 
 **When `layers` has `desouped_counts`**, each cell's row in the layer is
 compared with its row in `raw.X`, value by value. The storage type is ignored,
-so a 64-bit integer in the layer equals the same 32-bit float in `raw.X`. The
-cell's counts are:
+so a 64-bit integer in the layer equals the same 32-bit float in `raw.X`.
+Compared with `raw.X`, the cell's counts in the layer are:
 
 - **the same**, when every gene holds the same value
 - **lower**, when at least one gene is lower and none is higher
@@ -350,7 +353,7 @@ cell's counts are:
 | Some cells of a corrected value have the same counts | Warning, one for each such value: `layers['desouped_counts'] has the same counts as raw.X in …. If correction changed the counts of these cells, put the corrected counts in layers['desouped_counts'].` | Nothing, if correction changed no count in these cells. Otherwise put their corrected counts in `layers['desouped_counts']` |
 | Every cell of a corrected value has the same counts | Error, one for each such value: `layers['desouped_counts'] has the same counts as raw.X in all … cells. Put the corrected counts of these cells in layers['desouped_counts'].` | Put the corrected counts of these cells in `layers['desouped_counts']`. If the cells were not corrected, set their `ambient_count_correction` value to `none` |
 | No cell is corrected, and every cell has the same counts | Error: `layers['desouped_counts'] has the same counts as raw.X in every cell, and no cell names a tool in obs['ambient_count_correction']. Remove layers['desouped_counts'].` | Remove `layers['desouped_counts']` |
-| No cell is corrected, and some cells' counts are lower | Only the `none` and `unknown` errors above. The file gets no error that says to remove the layer, because removing it would be the wrong fix | As for those errors |
+| No cell is corrected, and some cells' counts are lower | Only the `none` and `unknown` errors above. The file gets no error that says to remove the layer, because removing it would be the wrong fix | The same as for the `none` and `unknown` errors in the first row |
 
 **When `layers` has no `desouped_counts`**, the check reads only the column:
 
@@ -358,34 +361,35 @@ cell's counts are:
 |---|---|---|
 | Any corrected cell | One error: `layers['desouped_counts'] is missing, and obs['ambient_count_correction'] says … were corrected. Add the corrected counts of these cells as layers['desouped_counts'].` It gives the number of cells for each corrected value | Add the corrected counts as `layers['desouped_counts']`, and keep the uncorrected counts in `raw.X`. If the cells were not corrected, set their `ambient_count_correction` value to `none` |
 
-This error does not say what `X` shows. When the counts recovered from a cell's
+This error does not depend on `X`. When the counts recovered from a cell's
 `X` are lower than `raw.X`, check 7 reports the cell in its `X appears to be
 normalized from desouped counts in …, but layers['desouped_counts'] is missing`
 error, whatever the cell's value in `obs['ambient_count_correction']`
 ([Why `X` does not match `raw.X`](#why-x-does-not-match-rawx)).
 
-A finding lists up to 20 cell IDs when it covers some of the cells with a
-value, such as 2 of 5 `soupx` cells. It lists none when it covers every cell
-with that value, because those cells can be selected by the value.
+A finding lists up to 20 cell IDs when it covers some, but not all, of the
+cells with a value, such as 2 of 5 `soupx` cells. It lists no cell ID when it
+covers every cell with that value, because a curator can select those cells by
+the value.
 
 Limits of this check:
 
 - **Without `raw.X`, a file that has the layer gets no finding from this
-  check.** The check cannot tell whether the layer's counts are lower than, or
-  the same as, counts the file does not hold.
-- **Without the layer, the check does not compare a cell's value with what its
-  `X` shows.** A `none` or `unknown` cell whose `X` was made from corrected
-  counts gets check 7's error, which does not name the cell's value.
-- **With the layer, a gene marked filtered is compared like any other gene.**
-  The layer holds counts in a gene marked `feature_is_filtered`; only `X` is
-  all zeros there. A layer that is all zeros in such a gene, where `raw.X`
-  holds counts, is read as lower than `raw.X` in every cell with those counts.
+  check.** The check has no `raw.X` counts to compare the layer with.
+- **Without the layer, the check does not use `X`.** A `none` or `unknown` cell
+  whose `X` was made from corrected counts gets check 7's error, which does not
+  name the cell's value.
+- **With the layer, a gene marked `feature_is_filtered` is compared like any
+  other gene.** The layer holds counts in such a gene; only `X` is all zeros
+  there. A layer that is all zeros in such a gene, where `raw.X` holds counts,
+  is read as lower than `raw.X` in every cell that has counts in that gene.
 - **"Every cell of a corrected value" groups cells by value, not by source
   dataset.** If an integrated object has two `cellbender` source datasets and
   the layer rows of only one were copied from `raw.X`, the file gets the
   warning, not the error.
-- **That error has no minimum number of cells.** A file with three `soupx`
-  cells, all holding the same counts in the layer as in `raw.X`, gets the error.
+- **The "every cell of a corrected value" error has no minimum number of
+  cells.** A file with three `soupx` cells, all holding the same counts in the
+  layer as in `raw.X`, gets the error.
 - **A layer value that is not a whole number is compared as it is.** A value of
   8.4 where `raw.X` holds 12 is lower. This check does not require whole
   numbers in the layer.
