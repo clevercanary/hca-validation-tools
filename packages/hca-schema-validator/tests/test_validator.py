@@ -3142,6 +3142,45 @@ def test_corrected_cells_with_no_layer_need_the_layer(declared, corrected, these
     ]
 
 
+def _findings_without_raw_x(layer=None, declared=None):
+    from scipy import sparse
+
+    from hca_schema_validator.validator import check_x_normalization
+
+    counts = sparse.csr_matrix(_many_counts(6))
+    adata = _matrix_adata(counts, counts, None if layer is None else sparse.csr_matrix(layer), declared)
+    adata.raw = None
+    return check_x_normalization(adata)
+
+
+def test_corrected_cells_with_no_layer_and_no_raw_x_need_the_layer():
+    findings = _findings_without_raw_x(declared=["soupx"] * 2 + ["none"] * 4)
+
+    assert findings == (
+        [],
+        [
+            f"{_LAYER} is missing, and {_COLUMN} says 2 `soupx` cells were corrected. "
+            f"Add the corrected counts of these cells as {_LAYER}."
+        ],
+    )
+
+
+@pytest.mark.parametrize(
+    "has_layer, declared",
+    [
+        (True, ["soupx"] * 2 + ["none"] * 4),
+        (True, ["none"] * 6),
+        (False, ["none"] * 5 + ["unknown"]),
+        (False, ["soupX"] + ["soupx"] * 5),
+        (False, None),
+    ],
+)
+def test_a_file_with_no_raw_x_gets_no_finding_that_needs_raw_x(has_layer, declared):
+    layer = _many_counts(6) if has_layer else None
+
+    assert _findings_without_raw_x(layer, declared) == ([], [])
+
+
 def test_x_showing_removal_with_no_layer_is_reported_before_the_missing_layer():
     counts = _many_counts(6)
 

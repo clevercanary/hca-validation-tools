@@ -1368,6 +1368,14 @@ def _declared_correction(obs):
     return column.to_numpy(dtype=object)
 
 
+def _no_raw_x_errors(adata) -> list[str]:
+    """Check 10 for a file with no raw.X: the missing-layer error, which reads no matrix."""
+    declared = _declared_correction(adata.obs)
+    if declared is None or DESOUPED_COUNTS_LAYER in adata.layers:
+        return []
+    return _missing_layer_errors(declared)
+
+
 def check_x_normalization(adata):
     """Check that X holds a normalization of its source counts, and return (warnings, errors).
 
@@ -1392,14 +1400,15 @@ def check_x_normalization(adata):
         cell holds an allowed value and none of checks 1 to 5 and 8 fired. Its
         findings follow the error from check 6, 7 or 9.
 
-    Returns no finding when raw.X is absent or its shape differs from X, which
-    the vendored validator reports, or when X and raw.X cannot be compared chunk
-    by chunk (see ``_scan_x_against_raw``). Returns no finding from checks 5 to
-    10 when the matrices cannot be read one chunk of rows at a time (see
+    When raw.X is absent, check 10's missing-layer error is the one finding
+    returned. Returns no finding when raw.X's shape differs from X, which the
+    vendored validator reports, or when X and raw.X cannot be compared chunk by
+    chunk (see ``_scan_x_against_raw``). Returns no finding from checks 5 to 10
+    when the matrices cannot be read one chunk of rows at a time (see
     ``_scan_cells``).
     """
     if adata.raw is None:
-        return [], []
+        return [], _no_raw_x_errors(adata)
 
     x = adata.X
     raw_x = adata.raw.X

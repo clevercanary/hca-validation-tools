@@ -330,6 +330,9 @@ When the check runs:
 - It does not run when check 1, 2, 3, 4, 5 or 8 fails.
 - When check 6, 7 or 9 fails, the file gets that error and the findings of this
   check.
+- A file with no `raw.X` gets one finding from this check: the error for a
+  missing `layers['desouped_counts']`, which reads only the column. Every
+  other finding compares counts with `raw.X`.
 
 **When `layers` has `desouped_counts`**, each cell's row in the layer is
 compared with its row in `raw.X`, value by value. The storage type is ignored,
@@ -366,6 +369,9 @@ with that value, because those cells can be selected by the value.
 
 Limits of this check:
 
+- **Without `raw.X`, a file that has the layer gets no finding from this
+  check.** The check cannot tell whether the layer's counts are lower than, or
+  the same as, counts the file does not hold.
 - **Without the layer, the check does not compare a cell's value with what its
   `X` shows.** A `none` or `unknown` cell whose `X` was made from corrected
   counts gets check 7's error, which does not name the cell's value.
