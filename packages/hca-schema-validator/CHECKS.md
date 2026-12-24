@@ -284,9 +284,10 @@ cells and up to 20 cell IDs. The validator validates that:
     ([How the counts compare with `ambient_count_correction`](#how-the-counts-compare-with-ambient_count_correction)).
 
 Failure of any of these checks is reported as an error, except one case of
-check 10, which is a warning. None of these checks run when there is no
-`raw.X`. Checks 5 to 10 do not run when a matrix is not stored by rows, as a
-CSC matrix is not; the core checks already reject that encoding.
+check 10, which is a warning. When there is no `raw.X`, checks 1 to 9 do not
+run, and check 10 reports only a missing `layers['desouped_counts']`. Checks 5
+to 10 do not run when a matrix is not stored by rows, as a CSC matrix is not;
+the core checks already reject that encoding.
 
 #### Why `X` does not match `raw.X`
 
