@@ -3110,6 +3110,35 @@ def test_a_layer_value_just_under_the_raw_count_is_removal():
     assert errors == [f"{_LAYER} has fewer counts than raw.X in 1 of 3 'none' cells (cell: cell_2). {_SET_THE_TOOL}"]
 
 
+def _layer_one_count_above(counts, cell):
+    """``counts`` with gene 5 of ``cell`` raised by 1, which check 6 allows on a count of 2,000."""
+    layer = counts.copy()
+    layer[cell, 5] += 1
+    return layer
+
+
+def test_a_layer_value_just_above_the_raw_count_is_not_the_same_counts():
+    counts = _many_counts(6)
+    counts[:, 5] = 2000
+    layer = _layer_one_count_above(counts, 2)
+
+    assert _matrix_findings(_normalized(layer), counts, layer, ["none"] * 6) == ([], [])
+
+
+def test_a_corrected_cell_just_above_the_raw_count_is_left_out_of_the_same_counts_finding():
+    counts = _many_counts(6)
+    counts[:, 5] = 2000
+    layer = _layer_one_count_above(counts, 2)
+
+    warnings, errors = _matrix_findings(_normalized(layer), counts, layer, ["cellbender"] * 3 + ["none"] * 3)
+
+    assert errors == []
+    assert warnings == [
+        f"{_LAYER} has the same counts as raw.X in 2 of 3 'cellbender' cells (cells: cell_0, cell_1). "
+        f"If correction changed the counts of these cells, put the corrected counts in {_LAYER}."
+    ]
+
+
 def test_an_int64_layer_row_equals_the_same_float32_raw_x_row():
     counts = _many_counts(6)
     layer = _lowered(counts, [3, 4, 5])

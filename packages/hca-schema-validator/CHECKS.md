@@ -344,8 +344,10 @@ so a 64-bit integer in the layer equals the same 32-bit float in `raw.X`.
 Compared with `raw.X`, the cell's counts in the layer are:
 
 - **the same**, when every gene holds the same value
-- **lower**, when at least one gene is lower and none is higher
-- **higher**, when at least one gene is higher, which check 6 reports
+- **lower**, when at least one gene is lower and no gene is higher by more
+  than check 6 allows
+- **higher**, when at least one gene is higher by more than check 6 allows.
+  Check 6 reports the cell
 
 | What the file holds | Finding | What to do |
 |---|---|---|
@@ -390,6 +392,11 @@ Limits of this check:
 - **The "every cell of a corrected value" error has no minimum number of
   cells.** A file with three `soupx` cells, all holding the same counts in the
   layer as in `raw.X`, gets the error.
+- **A cell whose layer is above `raw.X` by no more than check 6 allows gets no
+  finding.** Check 6 allows a layer value to exceed the `raw.X` value by 0.05
+  plus 0.1% of the `raw.X` value. A cell that is above `raw.X` within that
+  amount in some gene, and lower in no gene, does not have the same counts and
+  does not have lower counts.
 - **A layer value that is not a whole number is compared as it is.** A value of
   8.4 where `raw.X` holds 12 is lower. This check does not require whole
   numbers in the layer.

@@ -879,6 +879,8 @@ class _LayerScan:
             raw.X row in some gene.
         below_raw: Per cell, True when the layer row holds a lower value than
             the raw.X row in some gene.
+        same_as_raw: Per cell, True when the layer row holds the same value as
+            the raw.X row in every gene.
         non_finite: The layer holds a NaN or an infinity.
         negative: The layer holds a negative value.
         positive: The layer holds a positive value.
@@ -886,6 +888,7 @@ class _LayerScan:
 
     above_raw: np.ndarray
     below_raw: np.ndarray
+    same_as_raw: np.ndarray
     non_finite: bool
     negative: bool
     positive: bool
@@ -925,24 +928,26 @@ def _canonical_csr(block):
     return matrix
 
 
-def _rows_off_raw(layer, raw):
-    """``(above, below)``: masks of the rows where ``layer`` is above ``raw`` in some gene, and below it.
+def _rows_against_raw(layer, raw):
+    """``(above, below, same)``: masks of the rows where ``layer`` is above ``raw`` in some gene, below it, and equal.
 
     Above is judged with the tolerance of ``_counts_equal``. Below is any lower
-    value: a layer row copied from raw.X holds the same numbers, so no
-    tolerance is needed, and a fractional value just under the raw count is
-    removal.
+    value, and same is no difference in any gene: a layer row copied from raw.X
+    holds the same numbers, so no tolerance is needed, and a fractional value
+    just under the raw count is removal.
     """
     above = np.zeros(layer.shape[0], dtype=bool)
     below = np.zeros(layer.shape[0], dtype=bool)
     difference = (layer - raw).tocsr()
-    stored = np.flatnonzero(np.diff(difference.indptr))
+    differences = np.diff(difference.indptr)
+    same = differences == 0
+    stored = np.flatnonzero(differences)
     below[stored] = np.fmin.reduceat(difference.data, difference.indptr[stored]) < 0
     # ``_counts_equal`` accepts any difference within the absolute tolerance, so
     # only larger ones need the full test. A valid file has none.
     over = difference.data > _IMPLIED_COUNT_ATOL
     if not over.any():
-        return above, below
+        return above, below, same
 
     entries = difference.tocoo()
     rows, genes = entries.row[over], entries.col[over]
@@ -950,7 +955,7 @@ def _rows_off_raw(layer, raw):
     limit = np.asarray(raw[rows, genes], dtype=np.float64).ravel()
     exceeds = np.isfinite(higher) & np.isfinite(limit) & ~_counts_equal(higher, limit)
     above[rows[exceeds]] = True
-    return above, below
+    return above, below, same
 
 
 def _scan_rows(x_rows, raw_rows, layer_rows=None) -> _CellScan:
@@ -978,10 +983,11 @@ def _scan_rows(x_rows, raw_rows, layer_rows=None) -> _CellScan:
 
     if layer is None:
         return _CellScan(deviation, rescale, cause, layer=None)
-    above_raw, below_raw = _rows_off_raw(layer, raw)
+    above_raw, below_raw, same_as_raw = _rows_against_raw(layer, raw)
     layer_scan = _LayerScan(
         above_raw=above_raw,
         below_raw=below_raw,
+        same_as_raw=same_as_raw,
         non_finite=not bool(np.all(np.isfinite(layer.data))),
         negative=bool((layer.data < 0).any()),
         positive=bool((layer.data > 0).any()),
@@ -997,6 +1003,7 @@ def _merged_scans(scans: Sequence[_CellScan]) -> _CellScan:
         merged_layer = _LayerScan(
             above_raw=np.concatenate([layer.above_raw for layer in layers]),
             below_raw=np.concatenate([layer.below_raw for layer in layers]),
+            same_as_raw=np.concatenate([layer.same_as_raw for layer in layers]),
             non_finite=any(layer.non_finite for layer in layers),
             negative=any(layer.negative for layer in layers),
             positive=any(layer.positive for layer in layers),
@@ -1274,7 +1281,7 @@ def _layer_declaration_findings(layer: _LayerScan, declared, cell_ids) -> tuple[
     removal nor equal counts.
     """
     removal = layer.below_raw & ~layer.above_raw
-    equal = ~layer.below_raw & ~layer.above_raw
+    equal = layer.same_as_raw
 
     warnings, errors = [], []
     for value in _UNCORRECTED_VALUES:
