@@ -2997,7 +2997,7 @@ def test_ambient_count_correction_values_match_linkml_enum():
 _LAYER = f"layers['{DESOUPED_COUNTS_LAYER}']"
 _COLUMN = f"obs['{AMBIENT_COUNT_CORRECTION}']"
 _SET_THE_TOOL = f"Set {_COLUMN} to the tool that corrected this cell."
-_NONE_LAYER_REMOVAL = f"{_LAYER} has fewer counts than raw.X in 1 of 3 `none` cells (cell: cell_1). {_SET_THE_TOOL}"
+_NONE_LAYER_REMOVAL = f"{_LAYER} has fewer counts than raw.X in 1 of 3 'none' cells (cell: cell_1). {_SET_THE_TOOL}"
 _X_SHOWS_REMOVAL = "X appears to be normalized from desouped counts in "
 
 
@@ -3022,7 +3022,7 @@ def test_an_uncorrected_cell_whose_layer_row_shows_removal_is_an_error(value):
 
     errors = _matrix_errors(_normalized(layer), counts, layer, declared)
 
-    assert errors == [f"{_LAYER} has fewer counts than raw.X in 1 of 2 `{value}` cells (cell: cell_5). {_SET_THE_TOOL}"]
+    assert errors == [f"{_LAYER} has fewer counts than raw.X in 1 of 2 '{value}' cells (cell: cell_5). {_SET_THE_TOOL}"]
 
 
 def test_removal_in_every_cell_of_an_uncorrected_value_lists_no_cell_ids():
@@ -3032,7 +3032,7 @@ def test_removal_in_every_cell_of_an_uncorrected_value_lists_no_cell_ids():
     errors = _matrix_errors(_normalized(layer), counts, layer, ["soupx"] * 3 + ["none"] * 2 + ["unknown"])
 
     assert errors == [
-        f"{_LAYER} has fewer counts than raw.X in all 2 `none` cells. "
+        f"{_LAYER} has fewer counts than raw.X in all 2 'none' cells. "
         f"Set {_COLUMN} to the tool that corrected these cells."
     ]
 
@@ -3045,7 +3045,7 @@ def test_some_corrected_cells_unchanged_in_the_layer_is_a_warning():
 
     assert errors == []
     assert warnings == [
-        f"{_LAYER} has the same counts as raw.X in 2 of 5 `soupx` cells (cells: cell_1, cell_3). "
+        f"{_LAYER} has the same counts as raw.X in 2 of 5 'soupx' cells (cells: cell_1, cell_3). "
         f"If correction changed the counts of these cells, put the corrected counts in {_LAYER}."
     ]
 
@@ -3057,11 +3057,11 @@ def test_every_cell_of_a_corrected_value_unchanged_in_the_layer_is_an_error():
     warnings, errors = _matrix_findings(_normalized(layer), counts, layer, ["cellbender"] * 3 + ["soupx"] * 3)
 
     assert errors == [
-        f"{_LAYER} has the same counts as raw.X in all 3 `cellbender` cells. "
+        f"{_LAYER} has the same counts as raw.X in all 3 'cellbender' cells. "
         f"Put the corrected counts of these cells in {_LAYER}."
     ]
     assert warnings == [
-        f"{_LAYER} has the same counts as raw.X in 1 of 3 `soupx` cells (cell: cell_5). "
+        f"{_LAYER} has the same counts as raw.X in 1 of 3 'soupx' cells (cell: cell_5). "
         f"If correction changed the counts of this cell, put the corrected counts in {_LAYER}."
     ]
 
@@ -3082,7 +3082,7 @@ def test_a_layer_equal_to_raw_x_with_a_corrected_cell_gets_no_error_to_remove_th
     errors = _matrix_errors(_normalized(counts), counts, counts.copy(), ["none"] * 5 + ["soupx"])
 
     assert errors == [
-        f"{_LAYER} has the same counts as raw.X in the one `soupx` cell. "
+        f"{_LAYER} has the same counts as raw.X in the one 'soupx' cell. "
         f"Put the corrected counts of this cell in {_LAYER}."
     ]
 
@@ -3095,7 +3095,7 @@ def test_removal_with_no_corrected_cell_gets_no_error_to_remove_the_layer():
 
     assert errors == [
         _NONE_LAYER_REMOVAL,
-        f"{_LAYER} has fewer counts than raw.X in 1 of 3 `unknown` cells (cell: cell_4). {_SET_THE_TOOL}",
+        f"{_LAYER} has fewer counts than raw.X in 1 of 3 'unknown' cells (cell: cell_4). {_SET_THE_TOOL}",
     ]
 
 
@@ -3107,7 +3107,7 @@ def test_a_layer_value_just_under_the_raw_count_is_removal():
 
     errors = _matrix_errors(_normalized(layer), counts, layer, ["none"] * 3 + ["soupx"] * 3)
 
-    assert errors == [f"{_LAYER} has fewer counts than raw.X in 1 of 3 `none` cells (cell: cell_2). {_SET_THE_TOOL}"]
+    assert errors == [f"{_LAYER} has fewer counts than raw.X in 1 of 3 'none' cells (cell: cell_2). {_SET_THE_TOOL}"]
 
 
 def test_an_int64_layer_row_equals_the_same_float32_raw_x_row():
@@ -3122,11 +3122,11 @@ def test_an_int64_layer_row_equals_the_same_float32_raw_x_row():
 @pytest.mark.parametrize(
     "declared, corrected, these",
     [
-        (["soupx"] * 2 + ["none"] * 4, "2 `soupx` cells were", "these cells"),
-        (["unknown"] * 5 + ["other"], "1 `other` cell was", "this cell"),
+        (["soupx"] * 2 + ["none"] * 4, "2 'soupx' cells were", "these cells"),
+        (["unknown"] * 5 + ["other"], "1 'other' cell was", "this cell"),
         (
             ["cellbender"] * 2 + ["decontx", "other", "none", "none"],
-            "2 `cellbender` cells, 1 `decontx` cell and 1 `other` cell were",
+            "2 'cellbender' cells, 1 'decontx' cell and 1 'other' cell were",
             "these cells",
         ),
     ],
@@ -3159,7 +3159,7 @@ def test_corrected_cells_with_no_layer_and_no_raw_x_need_the_layer():
     assert findings == (
         [],
         [
-            f"{_LAYER} is missing, and {_COLUMN} says 2 `soupx` cells were corrected. "
+            f"{_LAYER} is missing, and {_COLUMN} says 2 'soupx' cells were corrected. "
             f"Add the corrected counts of these cells as {_LAYER}."
         ],
     )
@@ -3188,7 +3188,7 @@ def test_x_showing_removal_with_no_layer_is_reported_before_the_missing_layer():
 
     assert len(errors) == 2
     assert errors[0].startswith(f"{_X_SHOWS_REMOVAL}2 of 6 cells (cells: cell_0, cell_1), but ")
-    assert errors[1].startswith(f"{_LAYER} is missing, and {_COLUMN} says 2 `cellbender` cells were corrected. ")
+    assert errors[1].startswith(f"{_LAYER} is missing, and {_COLUMN} says 2 'cellbender' cells were corrected. ")
 
 
 @pytest.mark.parametrize(
@@ -3307,7 +3307,7 @@ def test_x_never_total_normalized_is_reported_with_the_comparison():
 
     assert len(errors) == 2
     assert errors[0].startswith("X was log-transformed but never total-normalized: for 6 of 6 cells ")
-    assert errors[1].startswith(f"{_LAYER} is missing, and {_COLUMN} says 6 `soupx` cells were corrected. ")
+    assert errors[1].startswith(f"{_LAYER} is missing, and {_COLUMN} says 6 'soupx' cells were corrected. ")
 
 
 def test_removal_in_a_late_chunk_of_the_layer_names_its_cell():
@@ -3318,7 +3318,7 @@ def test_removal_in_a_late_chunk_of_the_layer_names_its_cell():
     errors = _matrix_errors(*matrices, declared=["none"] * 300)
 
     assert errors == [
-        f"{_LAYER} has fewer counts than raw.X in 1 of 300 `none` cells (cell: cell_250). {_SET_THE_TOOL}"
+        f"{_LAYER} has fewer counts than raw.X in 1 of 300 'none' cells (cell: cell_250). {_SET_THE_TOOL}"
     ]
 
 

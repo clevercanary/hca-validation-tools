@@ -1098,8 +1098,9 @@ def _value_cells_phrase(cells, among, value, cell_ids):
     """``cells`` out of ``among``, the cells declared ``value``, with cell IDs unless ``cells`` is all of them."""
     total = int(among.sum())
     if cells.sum() < total:
-        return f"{int(cells.sum()):,} of {_plural(total, f'`{value}` cell')} ({_listed_ids(cells, cell_ids)})"
-    return f"the one `{value}` cell" if total == 1 else f"all {total:,} `{value}` cells"
+        declared = _plural(total, f"'{value}' cell")
+        return f"{int(cells.sum()):,} of {declared} ({_listed_ids(cells, cell_ids)})"
+    return f"the one '{value}' cell" if total == 1 else f"all {total:,} '{value}' cells"
 
 
 def _raw_mismatch_message(cause, where):
@@ -1311,7 +1312,7 @@ def _layer_declaration_findings(layer: _LayerScan, declared, cell_ids) -> tuple[
 def _missing_layer_errors(declared) -> list[str]:
     """Check 10 for a file with no layer: one error when a cell is declared corrected."""
     counts = {value: int((declared == value).sum()) for value in _CORRECTED_VALUES}
-    corrected = [_plural(n, f"`{value}` cell") for value, n in counts.items() if n]
+    corrected = [_plural(n, f"'{value}' cell") for value, n in counts.items() if n]
     if not corrected:
         return []
     listed = corrected[0] if len(corrected) == 1 else f"{', '.join(corrected[:-1])} and {corrected[-1]}"
