@@ -18,6 +18,9 @@ from hca_schema_validator import (
     check_retired_feature_ids,
 )
 from hca_schema_validator.validator import (
+    _CORRECTED_VALUES,
+    _UNCORRECTED_VALUES,
+    AMBIENT_COUNT_CORRECTION,
     DESOUPED_COUNTS_LAYER,
     DONOR_GRAIN_COLUMNS,
     _counted_enum_errors,
@@ -1408,10 +1411,21 @@ def _normalize_counts(counts, target_sum=1e4):
     return normalize_counts(counts, target_sum)
 
 
-def _make_adata(x, raw_x, layers=None):
+def _declaring(values):
+    """The fixture's two-cell obs, holding ``values`` in ambient_count_correction. None for no ``values``."""
+    from .fixtures.hca_fixtures import good_obs
+
+    if values is None:
+        return None
+    obs = good_obs.copy()
+    obs[AMBIENT_COUNT_CORRECTION] = pd.Categorical(values)
+    return obs
+
+
+def _make_adata(x, raw_x, layers=None, declared=None):
     from .fixtures.hca_fixtures import make_adata
 
-    return make_adata(x, raw_x, layers=layers)
+    return make_adata(x, raw_x, obs=_declaring(declared), layers=layers)
 
 
 # The fixture h5ad is 2x7. That reaches every branch of the verdict, but a row of
@@ -1440,10 +1454,10 @@ def _wide_counts():
     return sparse.csr_matrix(counts)
 
 
-def _make_wide_adata(x, raw_x, layers=None):
+def _make_wide_adata(x, raw_x, layers=None, declared=None):
     from .fixtures.hca_fixtures import make_adata
 
-    return make_adata(x, raw_x, var=_wide_var(), layers=layers)
+    return make_adata(x, raw_x, obs=_declaring(declared), var=_wide_var(), layers=layers)
 
 
 def _x_normalization_errors(validator):
@@ -1765,6 +1779,7 @@ def test_x_normalized_from_the_desouped_counts_layer_passes():
             _normalize_counts(desouped.toarray()),
             counts,
             layers={DESOUPED_COUNTS_LAYER: desouped},
+            declared=["none", "soupx"],
         )
     )
 
@@ -1788,6 +1803,7 @@ def test_x_not_normalized_from_the_desouped_counts_layer_errors():
             _normalize_counts(counts.toarray()),
             counts,
             layers={DESOUPED_COUNTS_LAYER: desouped},
+            declared=["none", "soupx"],
         )
     )
 
@@ -1991,17 +2007,22 @@ def _many_counts(n_cells=300):
     return counts
 
 
-def _matrix_adata(x, raw, layer=None):
-    """An AnnData holding what ``check_x_normalization`` reads, with cells named cell_0, cell_1, ..."""
+def _matrix_adata(x, raw, layer=None, declared=None):
+    """An AnnData holding what ``check_x_normalization`` reads, with cells named cell_0, cell_1, ...
+
+    ``declared`` is each cell's ambient_count_correction value. Without it, obs has no such column.
+    """
     from .fixtures.hca_fixtures import make_adata
 
     obs = pd.DataFrame(index=[f"cell_{cell}" for cell in range(raw.shape[0])])
+    if declared is not None:
+        obs[AMBIENT_COUNT_CORRECTION] = pd.Categorical(declared)
     layers = None if layer is None else {DESOUPED_COUNTS_LAYER: layer}
     return make_adata(x, raw, obs=obs, obsm={}, var=_wide_var(), layers=layers)
 
 
-def _matrix_errors(x, raw, layer=None):
-    """The errors ``check_x_normalization`` gives for these matrices, each a dense array or a dask array."""
+def _matrix_findings(x, raw, layer=None, declared=None):
+    """``(warnings, errors)`` from ``check_x_normalization`` for these matrices, each a dense or a dask array."""
     from scipy import sparse
 
     from hca_schema_validator.validator import check_x_normalization
@@ -2009,9 +2030,14 @@ def _matrix_errors(x, raw, layer=None):
     def stored(matrix):
         return sparse.csr_matrix(matrix) if isinstance(matrix, np.ndarray) else matrix
 
-    warnings, errors = check_x_normalization(
-        _matrix_adata(stored(x), stored(raw), None if layer is None else stored(layer))
+    return check_x_normalization(
+        _matrix_adata(stored(x), stored(raw), None if layer is None else stored(layer), declared)
     )
+
+
+def _matrix_errors(x, raw, layer=None, declared=None):
+    """The errors from ``_matrix_findings``, for a file that gets no warning."""
+    warnings, errors = _matrix_findings(x, raw, layer, declared)
     assert warnings == []
     return errors
 
@@ -2903,7 +2929,15 @@ def test_ambient_count_correction_error_counts_the_cells_of_each_bad_value():
 
 
 def test_each_ambient_count_correction_value_is_accepted():
-    is_valid, validator = _validate_from_fixture(_adata_with_ambient(_AMBIENT_VALUES))
+    from scipy import sparse
+
+    test_adata = _adata_with_ambient(_AMBIENT_VALUES)
+    # The four corrected cells need a layer that holds fewer counts than raw.X.
+    layer = test_adata.raw.X.toarray()
+    layer[np.isin(_AMBIENT_VALUES, _CORRECTED_VALUES), -1] -= 1
+    test_adata.layers[DESOUPED_COUNTS_LAYER] = sparse.csr_matrix(layer)
+    test_adata.X = _normalize_counts(layer)
+    is_valid, validator = _validate_from_fixture(test_adata)
 
     assert _ambient_errors(validator) == []
     assert is_valid is True, validator.errors
@@ -2957,6 +2991,312 @@ def test_ambient_count_correction_values_match_linkml_enum():
 
     assert column_def["enum"] == list(enums["AmbientCountCorrection"]["permissible_values"])
     assert column_def["enum"] == _AMBIENT_VALUES
+
+
+# --- #767: the layer is compared with ambient_count_correction, cell by cell ---
+_LAYER = f"layers['{DESOUPED_COUNTS_LAYER}']"
+_COLUMN = f"obs['{AMBIENT_COUNT_CORRECTION}']"
+_SET_THE_TOOL = f"Set {_COLUMN} to the tool that corrected this cell."
+_NONE_LAYER_REMOVAL = f"{_LAYER} has fewer counts than raw.X in 1 of 3 `none` cells (cell: cell_1). {_SET_THE_TOOL}"
+_X_SHOWS_REMOVAL = "X appears to be normalized from desouped counts in "
+
+
+def _lowered(counts, cells):
+    """``counts`` with one count taken from gene 3 in each of ``cells``."""
+    lowered = counts.copy()
+    lowered[cells, 3] -= 1
+    return lowered
+
+
+def test_the_values_compared_with_the_counts_are_the_schema_enum():
+    column_def = _load_default_schema_def()["components"]["obs"]["columns"][AMBIENT_COUNT_CORRECTION]
+
+    assert sorted(_CORRECTED_VALUES + _UNCORRECTED_VALUES) == sorted(column_def["enum"])
+
+
+@pytest.mark.parametrize("value", ["none", "unknown"])
+def test_an_uncorrected_cell_whose_layer_row_shows_removal_is_an_error(value):
+    counts = _many_counts(6)
+    layer = _lowered(counts, [0, 1, 2, 3, 5])
+    declared = ["soupx"] * 4 + [value] * 2
+
+    errors = _matrix_errors(_normalized(layer), counts, layer, declared)
+
+    assert errors == [f"{_LAYER} has fewer counts than raw.X in 1 of 2 `{value}` cells (cell: cell_5). {_SET_THE_TOOL}"]
+
+
+def test_removal_in_every_cell_of_an_uncorrected_value_lists_no_cell_ids():
+    counts = _many_counts(6)
+    layer = _lowered(counts, [0, 1, 2, 3, 4])
+
+    errors = _matrix_errors(_normalized(layer), counts, layer, ["soupx"] * 3 + ["none"] * 2 + ["unknown"])
+
+    assert errors == [
+        f"{_LAYER} has fewer counts than raw.X in all 2 `none` cells. "
+        f"Set {_COLUMN} to the tool that corrected these cells."
+    ]
+
+
+def test_some_corrected_cells_unchanged_in_the_layer_is_a_warning():
+    counts = _many_counts(6)
+    layer = _lowered(counts, [0, 2, 4])
+
+    warnings, errors = _matrix_findings(_normalized(layer), counts, layer, ["soupx"] * 5 + ["none"])
+
+    assert errors == []
+    assert warnings == [
+        f"{_LAYER} has the same counts as raw.X in 2 of 5 `soupx` cells (cells: cell_1, cell_3). "
+        f"If correction changed the counts of these cells, put the corrected counts in {_LAYER}."
+    ]
+
+
+def test_every_cell_of_a_corrected_value_unchanged_in_the_layer_is_an_error():
+    counts = _many_counts(6)
+    layer = _lowered(counts, [3, 4])
+
+    warnings, errors = _matrix_findings(_normalized(layer), counts, layer, ["cellbender"] * 3 + ["soupx"] * 3)
+
+    assert errors == [
+        f"{_LAYER} has the same counts as raw.X in all 3 `cellbender` cells. "
+        f"Put the corrected counts of these cells in {_LAYER}."
+    ]
+    assert warnings == [
+        f"{_LAYER} has the same counts as raw.X in 1 of 3 `soupx` cells (cell: cell_5). "
+        f"If correction changed the counts of this cell, put the corrected counts in {_LAYER}."
+    ]
+
+
+def test_a_layer_equal_to_raw_x_with_no_corrected_cell_must_be_removed():
+    counts = _many_counts(6)
+
+    errors = _matrix_errors(_normalized(counts), counts, counts.copy(), ["none"] * 3 + ["unknown"] * 3)
+
+    assert errors == [
+        f"{_LAYER} has the same counts as raw.X in every cell, and no cell names a tool in {_COLUMN}. Remove {_LAYER}."
+    ]
+
+
+def test_a_layer_equal_to_raw_x_with_a_corrected_cell_gets_no_error_to_remove_the_layer():
+    counts = _many_counts(6)
+
+    errors = _matrix_errors(_normalized(counts), counts, counts.copy(), ["none"] * 5 + ["soupx"])
+
+    assert errors == [
+        f"{_LAYER} has the same counts as raw.X in the one `soupx` cell. "
+        f"Put the corrected counts of this cell in {_LAYER}."
+    ]
+
+
+def test_removal_with_no_corrected_cell_gets_no_error_to_remove_the_layer():
+    counts = _many_counts(6)
+    layer = _lowered(counts, [1, 4])
+
+    errors = _matrix_errors(_normalized(layer), counts, layer, ["none"] * 3 + ["unknown"] * 3)
+
+    assert errors == [
+        _NONE_LAYER_REMOVAL,
+        f"{_LAYER} has fewer counts than raw.X in 1 of 3 `unknown` cells (cell: cell_4). {_SET_THE_TOOL}",
+    ]
+
+
+def test_a_layer_value_just_under_the_raw_count_is_removal():
+    """0.97 where raw.X holds 1 is inside the tolerance that "higher" allows."""
+    counts = _many_counts(6)
+    layer = _lowered(counts, [3, 4, 5])
+    layer[2, 0] = 0.97
+
+    errors = _matrix_errors(_normalized(layer), counts, layer, ["none"] * 3 + ["soupx"] * 3)
+
+    assert errors == [f"{_LAYER} has fewer counts than raw.X in 1 of 3 `none` cells (cell: cell_2). {_SET_THE_TOOL}"]
+
+
+def test_an_int64_layer_row_equals_the_same_float32_raw_x_row():
+    counts = _many_counts(6)
+    layer = _lowered(counts, [3, 4, 5])
+    declared = ["none"] * 3 + ["cellbender"] * 3
+
+    assert counts.dtype == np.float32
+    assert _matrix_findings(_normalized(layer), counts, layer.astype(np.int64), declared) == ([], [])
+
+
+@pytest.mark.parametrize(
+    "declared, corrected, these",
+    [
+        (["soupx"] * 2 + ["none"] * 4, "2 `soupx` cells were", "these cells"),
+        (["unknown"] * 5 + ["other"], "1 `other` cell was", "this cell"),
+        (
+            ["cellbender"] * 2 + ["decontx", "other", "none", "none"],
+            "2 `cellbender` cells, 1 `decontx` cell and 1 `other` cell were",
+            "these cells",
+        ),
+    ],
+)
+def test_corrected_cells_with_no_layer_need_the_layer(declared, corrected, these):
+    counts = _many_counts(6)
+
+    errors = _matrix_errors(_normalized(counts), counts, declared=declared)
+
+    assert errors == [
+        f"{_LAYER} is missing, and {_COLUMN} says {corrected} corrected. "
+        f"Add the corrected counts of {these} as {_LAYER}."
+    ]
+
+
+def test_x_showing_removal_with_no_layer_is_reported_before_the_missing_layer():
+    counts = _many_counts(6)
+
+    errors = _matrix_errors(_normalized(_lowered(counts, [0, 1])), counts, declared=["cellbender"] * 2 + ["none"] * 4)
+
+    assert len(errors) == 2
+    assert errors[0].startswith(f"{_X_SHOWS_REMOVAL}2 of 6 cells (cells: cell_0, cell_1), but ")
+    assert errors[1].startswith(f"{_LAYER} is missing, and {_COLUMN} says 2 `cellbender` cells were corrected. ")
+
+
+@pytest.mark.parametrize(
+    "declared, n_errors",
+    [
+        (["none", "none", "none", "soupx", "soupx", "soupx"], 1),
+        (["none", "none", "soupX", "soupx", "soupx", "soupx"], 0),
+        (None, 0),
+    ],
+)
+def test_the_layer_is_compared_only_when_every_cell_holds_an_allowed_value(declared, n_errors):
+    """The layer shows removal in cell 1, which is declared `none`."""
+    counts = _many_counts(6)
+    layer = _lowered(counts, [1, 3, 4, 5])
+
+    errors = _matrix_errors(_normalized(layer), counts, layer, declared)
+
+    assert len(errors) == n_errors
+
+
+@pytest.mark.parametrize(
+    "declared", [["none"] * 6, ["unknown"] * 6, ["none", "none", "soupX", "none", "none", "none"], None]
+)
+def test_x_showing_removal_in_uncorrected_cells_with_no_layer_gets_one_error_that_names_no_value(declared):
+    counts = _many_counts(6)
+
+    errors = _matrix_errors(_normalized(_lowered(counts, [1])), counts, declared=declared)
+
+    assert len(errors) == 1
+    assert errors[0].startswith(f"{_X_SHOWS_REMOVAL}1 of 6 cells (cell: cell_1), but ")
+    assert AMBIENT_COUNT_CORRECTION not in errors[0]
+
+
+def test_an_invalid_column_gets_the_column_error_and_the_matrix_finding():
+    counts = _wide_counts()
+    desouped = _desouped(counts, gene=3, value=3)
+    test_adata = _make_wide_adata(_normalize_counts(desouped.toarray()), counts, declared=["decontX", "none"])
+
+    is_valid, validator = _validate_from_fixture(test_adata)
+
+    assert is_valid is False
+    assert _ambient_errors(validator) == [
+        f"ERROR: {_AMBIENT_COLUMN} contains invalid values: 'decontX' (1 cell). {_AMBIENT_ALLOWED}"
+    ]
+    errors = _x_normalization_errors(validator)
+    assert len(errors) == 1
+    assert errors[0].startswith("ERROR: X appears to be normalized from desouped counts in 1 of 2 cells (cell: ")
+
+
+def test_x_identical_to_raw_x_stops_the_comparison_with_the_column():
+    counts = _many_counts(6)
+
+    errors = _matrix_errors(counts.copy(), counts, declared=["cellbender"] * 6)
+
+    assert len(errors) == 1
+    assert errors[0].startswith("X is identical to raw.X")
+
+
+def test_an_unusable_layer_stops_the_comparison_with_the_column():
+    """Cell 1 is declared `none` and its layer row shows removal."""
+    counts = _many_counts(6)
+    layer = _lowered(counts, [1])
+    layer[0, 3] = -1
+
+    errors = _matrix_errors(_normalized(counts), counts, layer, ["none"] * 6)
+
+    assert len(errors) == 1
+    assert errors[0].startswith(f"{_LAYER} contains negative values")
+
+
+def test_no_cell_to_compare_stops_the_comparison_with_the_column():
+    """Cell 0 holds nothing in X or raw.X, and cell 1's X undoes to a negative total."""
+    counts = _many_counts(2)
+    raw = counts.copy()
+    raw[0] = 0
+    x = _normalized(counts)
+    x[0] = 0
+    x[1] = -1.0
+    x[1, 0] = 0.1
+
+    errors = _matrix_errors(x, raw, declared=["cellbender"] * 2)
+
+    assert len(errors) == 1
+    assert errors[0].startswith("X could not be checked against raw.X")
+
+
+def test_a_layer_above_raw_x_is_reported_with_the_comparison():
+    """Cell 0 is above raw.X in one gene and below it in another, so it does not show removal."""
+    counts = _many_counts(6)
+    layer = _lowered(counts, [1, 3, 4, 5])
+    layer[0, 3] += 2
+    layer[0, 5] -= 1
+
+    errors = _matrix_errors(_normalized(layer), counts, layer, ["none"] * 3 + ["soupx"] * 3)
+
+    assert len(errors) == 2
+    assert errors[0].startswith(f"{_LAYER} holds more counts than raw.X in 1 of 6 cells (cell: cell_0). ")
+    assert errors[1] == _NONE_LAYER_REMOVAL
+
+
+def test_x_not_made_from_the_layer_is_reported_with_the_comparison():
+    counts = _many_counts(6)
+    layer = _lowered(counts, [1, 3, 4, 5])
+
+    errors = _matrix_errors(_normalized(counts), counts, layer, ["none"] * 3 + ["soupx"] * 3)
+
+    assert len(errors) == 2
+    assert errors[0].startswith(f"X is not a normalization of {_LAYER} in 4 of 6 cells ")
+    assert errors[1] == _NONE_LAYER_REMOVAL
+
+
+def test_x_never_total_normalized_is_reported_with_the_comparison():
+    counts = _many_counts(6)
+
+    errors = _matrix_errors(np.log1p(counts), counts, declared=["soupx"] * 6)
+
+    assert len(errors) == 2
+    assert errors[0].startswith("X was log-transformed but never total-normalized: for 6 of 6 cells ")
+    assert errors[1].startswith(f"{_LAYER} is missing, and {_COLUMN} says 6 `soupx` cells were corrected. ")
+
+
+def test_removal_in_a_late_chunk_of_the_layer_names_its_cell():
+    counts = _many_counts()
+    layer = _lowered(counts, [_LATE_CELL])
+    matrices = [_in_chunks_of_four(matrix) for matrix in (_normalized(layer), counts, layer)]
+
+    errors = _matrix_errors(*matrices, declared=["none"] * 300)
+
+    assert errors == [
+        f"{_LAYER} has fewer counts than raw.X in 1 of 300 `none` cells (cell: cell_250). {_SET_THE_TOOL}"
+    ]
+
+
+def test_mixed_corrected_and_uncorrected_cells_with_a_correct_layer_validate_clean():
+    counts = _wide_counts()
+    desouped = _desouped(counts, gene=3, value=3)  # cell 1 holds 4 there in raw.X
+    test_adata = _make_wide_adata(
+        _normalize_counts(desouped.toarray()),
+        counts,
+        layers={DESOUPED_COUNTS_LAYER: desouped},
+        declared=["none", "cellbender"],
+    )
+
+    is_valid, validator = _validate_from_fixture(test_adata)
+
+    assert is_valid is True, validator.errors
+    assert [warning for warning in validator.warnings if DESOUPED_COUNTS_LAYER in warning] == []
 
 
 # --- gene_annotation_version (#710) ------------------------------------------
