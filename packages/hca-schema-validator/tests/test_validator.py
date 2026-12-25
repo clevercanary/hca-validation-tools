@@ -29,6 +29,7 @@ from hca_schema_validator.validator import (
     _highest_gencode_release,
     _load_default_schema_def,
     _retired_findings,
+    check_desouped_counts_storage,
     parse_annotation_version,
 )
 
@@ -3146,6 +3147,81 @@ def test_an_int64_layer_row_equals_the_same_float32_raw_x_row():
 
     assert counts.dtype == np.float32
     assert _matrix_findings(_normalized(layer), counts, layer.astype(np.int64), declared) == ([], [])
+
+
+# --- #567: the layer is stored as float32 ---
+def _storage_error(stored_type):
+    return f"{_LAYER} is stored as {stored_type}. Store {_LAYER} as float32."
+
+
+@pytest.mark.parametrize(
+    "stored_type, as_sparse",
+    [("int64", False), ("int64", True), ("float64", False), ("float64", True), ("float16", False)],
+)
+def test_a_layer_not_stored_as_float32_is_an_error(stored_type, as_sparse):
+    from scipy import sparse
+
+    counts = _many_counts(6)
+    layer = counts.astype(stored_type)
+    adata = _matrix_adata(counts, counts, sparse.csr_matrix(layer) if as_sparse else layer)
+
+    assert check_desouped_counts_storage(adata) == [_storage_error(stored_type)]
+
+
+def test_a_float32_layer_holding_a_fractional_value_gets_no_storage_error():
+    counts = _many_counts(6)
+    layer = counts.copy()
+    layer[2, 0] = 0.97
+
+    assert layer.dtype == np.float32
+    assert check_desouped_counts_storage(_matrix_adata(counts, counts, layer)) == []
+
+
+def test_a_file_with_no_layer_gets_no_storage_error():
+    counts = _many_counts(6)
+
+    assert check_desouped_counts_storage(_matrix_adata(counts, counts)) == []
+
+
+def test_a_storage_error_comes_before_the_check_10_finding_for_the_same_file():
+    counts = _wide_counts()
+    desouped = _desouped(counts, gene=3, value=3)  # cell 1 holds 4 there in raw.X
+    test_adata = _make_wide_adata(
+        _normalize_counts(desouped.toarray()),
+        counts,
+        layers={DESOUPED_COUNTS_LAYER: desouped.astype(np.int64)},
+        declared=["none", "none"],
+    )
+
+    _, validator = _validate_from_fixture(test_adata)
+
+    assert _x_normalization_errors(validator) == [
+        f"ERROR: {_storage_error('int64')}",
+        f"ERROR: {_LAYER} has fewer counts than raw.X in 1 of 2 'none' cells (cell: {test_adata.obs_names[1]}). "
+        f"{_SET_THE_TOOL}",
+    ]
+
+
+def test_a_storage_error_is_reported_when_x_is_identical_to_raw_x():
+    counts = _wide_counts()
+    test_adata = _make_wide_adata(counts.copy(), counts, layers={DESOUPED_COUNTS_LAYER: counts.astype(np.int64)})
+
+    _, validator = _validate_from_fixture(test_adata)
+
+    errors = _x_normalization_errors(validator)
+    assert len(errors) == 2, errors
+    assert errors[0] == f"ERROR: {_storage_error('int64')}"
+    assert errors[1].startswith("ERROR: X is identical to raw.X")
+
+
+def test_a_storage_error_is_reported_for_a_file_with_no_raw_x():
+    counts = _wide_counts()
+    test_adata = _make_wide_adata(counts.copy(), counts, layers={DESOUPED_COUNTS_LAYER: counts.astype(np.int64)})
+    test_adata.raw = None
+
+    _, validator = _validate_from_fixture(test_adata)
+
+    assert _x_normalization_errors(validator) == [f"ERROR: {_storage_error('int64')}"]
 
 
 @pytest.mark.parametrize(

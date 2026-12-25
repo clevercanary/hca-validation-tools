@@ -207,7 +207,7 @@ they agree with each other.
 | Matrix | Expected | Holds |
 |---|---|---|
 | `raw.X` | Yes | Raw counts as 32-bit floats, with only empty droplets removed |
-| `layers['desouped_counts']` | When `obs['ambient_count_correction']` says any cell was corrected | For each corrected cell, the counts left after ambient RNA removal. For every other cell, its `raw.X` counts |
+| `layers['desouped_counts']` | When `obs['ambient_count_correction']` says any cell was corrected | For each corrected cell, the counts left after ambient RNA removal. For every other cell, its `raw.X` counts. Stored as 32-bit floats, and the values need not be whole numbers |
 | `X` | Yes | Normalized per cell, then transformed with `log1p` (the natural log of 1 plus the value), made from `desouped_counts` if `layers` has it, otherwise from `raw.X` |
 
 About these matrices:
@@ -230,7 +230,8 @@ About these matrices:
   cell's profile, where the total cancels out, so any target works.
 
 Checks 1 to 4 look at the whole of `X`, and checks 5 to 10 look at every cell of
-`X`, its source and `raw.X`. An error from check 6 or 7 gives the number of
+`X`, its source and `raw.X`. Check 11 looks only at how
+`layers['desouped_counts']` is stored. An error from check 6 or 7 gives the number of
 cells and up to 20 cell IDs. The validator validates that:
 
 1. **Normalization ran.** `X` is not identical to `raw.X`.
@@ -283,6 +284,12 @@ cells and up to 20 cell IDs. The validator validates that:
     `raw.X`. A cell whose value is `none` or `unknown` has the same counts in
     both. The layer is present only when at least one cell was corrected
     ([How the counts compare with `ambient_count_correction`](#how-the-counts-compare-with-ambient_count_correction)).
+11. **`layers['desouped_counts']` is stored as 32-bit floats (float32),** the
+    same type as `raw.X`. The layer's values need not be whole numbers, because
+    a correction tool can produce fractional counts. A layer stored as any
+    other type gets an error that names the type found, for example
+    `layers['desouped_counts'] is stored as int64. Store
+    layers['desouped_counts'] as float32.`
 
 Failure of any of these checks is reported as an error, with one exception in
 check 10: when some, but not all, cells of a corrected value have the same
@@ -290,7 +297,9 @@ counts in the layer as in `raw.X`, the file gets a warning. When there is no
 `raw.X`, checks 1 to 9 do not run, and check 10 reports only a missing
 `layers['desouped_counts']`. Checks 5 to 10 do not run when a matrix is not
 stored by rows, as a CSC matrix is not; the core checks already reject that
-encoding.
+encoding. Check 11 runs whenever the file has `layers['desouped_counts']`,
+including when there is no `raw.X` and when another of these checks has
+failed, because check 11 reads no values from any matrix.
 
 #### Why `X` does not match `raw.X`
 
@@ -339,8 +348,9 @@ When the check runs:
   Every other finding compares counts with `raw.X`.
 
 **When `layers` has `desouped_counts`**, each cell's row in the layer is
-compared with its row in `raw.X`, value by value. The storage type is ignored,
-so a 64-bit integer in the layer equals the same 32-bit float in `raw.X`.
+compared with its row in `raw.X`, value by value. The comparison ignores the
+storage type, so a 64-bit integer in the layer equals the same 32-bit float in
+`raw.X`. Check 11 reports a layer that is not stored as 32-bit floats.
 Compared with `raw.X`, the cell's counts in the layer are:
 
 - **the same**, when every gene holds the same value
