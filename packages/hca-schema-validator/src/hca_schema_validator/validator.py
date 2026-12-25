@@ -166,6 +166,9 @@ class HCAValidator(Validator):
         self.warnings.extend(warnings)
         self.errors.extend(errors)
 
+    def _check_desouped_counts_storage(self):
+        self.errors.extend(check_desouped_counts_storage(self.adata))
+
     def _check_x_normalization(self):
         warnings, errors = check_x_normalization(self.adata)
         self.warnings.extend(warnings)
@@ -211,6 +214,7 @@ class HCAValidator(Validator):
             self._validate_raw()
 
         self._check_cosmetic_label_columns()
+        self._check_desouped_counts_storage()
         self._check_x_normalization()
         self._check_donor_consistency()
         self._check_gene_annotation_version()
@@ -1382,6 +1386,14 @@ def _no_raw_x_errors(adata) -> list[str]:
     if declared is None or DESOUPED_COUNTS_LAYER in adata.layers:
         return []
     return _missing_layer_errors(declared)
+
+
+def check_desouped_counts_storage(adata) -> list[str]:
+    """One error when ``layers['desouped_counts']`` is stored as a type other than float32."""
+    layer = adata.layers.get(DESOUPED_COUNTS_LAYER)
+    if layer is None or layer.dtype == np.float32:
+        return []
+    return [f"{_LAYER_NAME} is stored as {layer.dtype}. Store {_LAYER_NAME} as float32."]
 
 
 def check_x_normalization(adata):
