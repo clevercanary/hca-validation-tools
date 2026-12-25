@@ -531,6 +531,16 @@ _DEPTH_MATCH_MIN_CELLS = 2
 # desouping is what stands between the two.
 DESOUPED_COUNTS_LAYER = "desouped_counts"
 
+# The obs column that says, per cell, whether ambient RNA correction was
+# applied, and its allowed values by what they say about the cell's counts.
+AMBIENT_COUNT_CORRECTION = "ambient_count_correction"
+_CORRECTED_VALUES = ("soupx", "cellbender", "decontx", "other")
+_UNCORRECTED_VALUES = ("none", "unknown")
+
+_LAYER_NAME = f"layers['{DESOUPED_COUNTS_LAYER}']"
+_COLUMN_NAME = f"obs['{AMBIENT_COUNT_CORRECTION}']"
+
+
 # How far a recovered count may sit from a whole number, or from its raw
 # counterpart, and still be treated as equal. The absolute term dominates for the
 # small counts that make up almost every entry; the relative term keeps deep
@@ -866,13 +876,19 @@ class _LayerScan:
 
     Attributes:
         above_raw: Per cell, True when the layer row holds more counts than the
-            raw.X row.
+            raw.X row in some gene.
+        below_raw: Per cell, True when the layer row holds a lower value than
+            the raw.X row in some gene.
+        same_as_raw: Per cell, True when the layer row holds the same value as
+            the raw.X row in every gene.
         non_finite: The layer holds a NaN or an infinity.
         negative: The layer holds a negative value.
         positive: The layer holds a positive value.
     """
 
     above_raw: np.ndarray
+    below_raw: np.ndarray
+    same_as_raw: np.ndarray
     non_finite: bool
     negative: bool
     positive: bool
@@ -912,22 +928,34 @@ def _canonical_csr(block):
     return matrix
 
 
-def _rows_above(candidate, ceiling):
-    """Mask of the rows where ``candidate`` holds more counts than ``ceiling`` in some gene."""
-    rows_above = np.zeros(candidate.shape[0], dtype=bool)
-    difference = (candidate - ceiling).tocoo()
+def _rows_against_raw(layer, raw):
+    """``(above, below, same)``: masks of the rows where ``layer`` is above ``raw`` in some gene, below it, and equal.
+
+    Above is judged with the tolerance of ``_counts_equal``. Below is any lower
+    value, and same is no difference in any gene: a layer row copied from raw.X
+    holds the same numbers, so no tolerance is needed, and a fractional value
+    just under the raw count is removal.
+    """
+    above = np.zeros(layer.shape[0], dtype=bool)
+    below = np.zeros(layer.shape[0], dtype=bool)
+    difference = (layer - raw).tocsr()
+    differences = np.diff(difference.indptr)
+    same = differences == 0
+    stored = np.flatnonzero(differences)
+    below[stored] = np.fmin.reduceat(difference.data, difference.indptr[stored]) < 0
     # ``_counts_equal`` accepts any difference within the absolute tolerance, so
     # only larger ones need the full test. A valid file has none.
     over = difference.data > _IMPLIED_COUNT_ATOL
     if not over.any():
-        return rows_above
+        return above, below, same
 
-    rows, genes = difference.row[over], difference.col[over]
-    above = np.asarray(candidate[rows, genes], dtype=np.float64).ravel()
-    limit = np.asarray(ceiling[rows, genes], dtype=np.float64).ravel()
-    exceeds = np.isfinite(above) & np.isfinite(limit) & ~_counts_equal(above, limit)
-    rows_above[rows[exceeds]] = True
-    return rows_above
+    entries = difference.tocoo()
+    rows, genes = entries.row[over], entries.col[over]
+    higher = np.asarray(layer[rows, genes], dtype=np.float64).ravel()
+    limit = np.asarray(raw[rows, genes], dtype=np.float64).ravel()
+    exceeds = np.isfinite(higher) & np.isfinite(limit) & ~_counts_equal(higher, limit)
+    above[rows[exceeds]] = True
+    return above, below, same
 
 
 def _scan_rows(x_rows, raw_rows, layer_rows=None) -> _CellScan:
@@ -955,8 +983,11 @@ def _scan_rows(x_rows, raw_rows, layer_rows=None) -> _CellScan:
 
     if layer is None:
         return _CellScan(deviation, rescale, cause, layer=None)
+    above_raw, below_raw, same_as_raw = _rows_against_raw(layer, raw)
     layer_scan = _LayerScan(
-        above_raw=_rows_above(layer, raw),
+        above_raw=above_raw,
+        below_raw=below_raw,
+        same_as_raw=same_as_raw,
         non_finite=not bool(np.all(np.isfinite(layer.data))),
         negative=bool((layer.data < 0).any()),
         positive=bool((layer.data > 0).any()),
@@ -971,6 +1002,8 @@ def _merged_scans(scans: Sequence[_CellScan]) -> _CellScan:
     if layers:
         merged_layer = _LayerScan(
             above_raw=np.concatenate([layer.above_raw for layer in layers]),
+            below_raw=np.concatenate([layer.below_raw for layer in layers]),
+            same_as_raw=np.concatenate([layer.same_as_raw for layer in layers]),
             non_finite=any(layer.non_finite for layer in layers),
             negative=any(layer.negative for layer in layers),
             positive=any(layer.positive for layer in layers),
@@ -1052,15 +1085,29 @@ def _unusable_layer_error(layer: _LayerScan):
 _MAX_CELL_IDS_LISTED = 20
 
 
-def _cells_phrase(cells, cell_ids):
-    """``cells`` (a mask over all cells) as a count and up to 20 cell IDs, in file order."""
+def _listed_ids(cells, cell_ids):
+    """Up to 20 IDs of ``cells`` (a mask over all cells), in file order, after a label."""
     positions = np.flatnonzero(cells)
     if positions.size > _MAX_CELL_IDS_LISTED:
         label = f"first {_MAX_CELL_IDS_LISTED}"
     else:
         label = "cell" if positions.size == 1 else "cells"
     listed = ", ".join(str(cell_ids[position]) for position in positions[:_MAX_CELL_IDS_LISTED])
-    return f"{positions.size:,} of {_plural(cells.size, 'cell')} ({label}: {listed})"
+    return f"{label}: {listed}"
+
+
+def _cells_phrase(cells, cell_ids):
+    """``cells`` (a mask over all cells) as a count and up to 20 cell IDs, in file order."""
+    return f"{int(cells.sum()):,} of {_plural(cells.size, 'cell')} ({_listed_ids(cells, cell_ids)})"
+
+
+def _value_cells_phrase(cells, among, value, cell_ids):
+    """``cells`` out of ``among``, the cells declared ``value``, with cell IDs unless ``cells`` is all of them."""
+    total = int(among.sum())
+    if cells.sum() < total:
+        declared = _plural(total, f"'{value}' cell")
+        return f"{int(cells.sum()):,} of {declared} ({_listed_ids(cells, cell_ids)})"
+    return f"the one '{value}' cell" if total == 1 else f"all {total:,} '{value}' cells"
 
 
 def _raw_mismatch_message(cause, where):
@@ -1194,40 +1241,19 @@ def _whole_matrix_error(identical, max_value, has_non_finite):
     return None
 
 
-def _cell_scan_errors(scan: _CellScan, cell_ids) -> list[str]:
-    """The errors from checks 5 to 9, in order. The first check that fires ends the list."""
-    layer_name = f"layers['{DESOUPED_COUNTS_LAYER}']"
-    source_name = "raw.X" if scan.layer is None else layer_name
-
-    if scan.layer is not None:
-        unusable = _unusable_layer_error(scan.layer)
-        if unusable is not None:
-            return [unusable]
-        if scan.layer.above_raw.any():
-            return [
-                f"{layer_name} holds more counts than raw.X in {_cells_phrase(scan.layer.above_raw, cell_ids)}. "
-                f"Ambient RNA removal only removes counts, so the desouped matrix must be everywhere "
-                f"less than or equal to raw.X. Check that raw.X holds the pre-desouping counts, and "
-                f"that the layer was not populated from a different matrix."
-            ]
-
-    if np.isnan(scan.deviation).all():
-        return [
-            f"X could not be checked against {source_name}: no cell holds values that can be "
-            f"compared. X must hold normalized expression for every cell. Confirm X was not partly "
-            f"emptied or overwritten."
-        ]
-
+def _x_source_errors(scan: _CellScan, cell_ids) -> list[str]:
+    """The errors from checks 7 and 9, the first that fires ending the list."""
+    source_name = "raw.X" if scan.layer is None else _LAYER_NAME
     mismatch = scan.deviation > _PROFILE_RTOL
     if mismatch.any():
-        if scan.layer is None:
-            return _raw_mismatch_errors(scan, mismatch, cell_ids)
-        return [
-            f"X is not a normalization of {source_name} in {_cells_phrase(mismatch, cell_ids)}. When "
-            f"that layer is present it is the matrix X must be derived from, so X should be "
-            f"log1p(normalize_total({source_name})). Re-derive X from the desouped counts, or "
-            f"correct the layer if it does not hold the counts X was built from."
-        ]
+        if scan.layer is not None:
+            return [
+                f"X is not a normalization of {source_name} in {_cells_phrase(mismatch, cell_ids)}. When "
+                f"that layer is present it is the matrix X must be derived from, so X should be "
+                f"log1p(normalize_total({source_name})). Re-derive X from the desouped counts, or "
+                f"correct the layer if it does not hold the counts X was built from."
+            ]
+        return _raw_mismatch_errors(scan, mismatch, cell_ids)
 
     # The profile matches for a plain log1p(source) too. What separates the two
     # is whether a cell's recovered total is its own count depth.
@@ -1244,12 +1270,127 @@ def _cell_scan_errors(scan: _CellScan, cell_ids) -> list[str]:
     return []
 
 
+def _these(n_cells):
+    return "this cell" if n_cells == 1 else "these cells"
+
+
+def _layer_declaration_findings(layer: _LayerScan, declared, cell_ids) -> tuple[list[str], list[str]]:
+    """Check 10 for a file with the layer: ``(warnings, errors)``.
+
+    A cell whose layer row is above its raw.X row in some gene shows neither
+    removal nor equal counts.
+    """
+    removal = layer.below_raw & ~layer.above_raw
+    equal = layer.same_as_raw
+
+    warnings, errors = [], []
+    for value in _UNCORRECTED_VALUES:
+        among = declared == value
+        cells = removal & among
+        if cells.any():
+            where = _value_cells_phrase(cells, among, value, cell_ids)
+            errors.append(
+                f"{_LAYER_NAME} has fewer counts than raw.X in {where}. Set {_COLUMN_NAME} to the tool "
+                f"that corrected {_these(cells.sum())}."
+            )
+
+    for value in _CORRECTED_VALUES:
+        among = declared == value
+        cells = equal & among
+        if not cells.any():
+            continue
+        same = f"{_LAYER_NAME} has the same counts as raw.X in {_value_cells_phrase(cells, among, value, cell_ids)}."
+        these = _these(cells.sum())
+        if cells.sum() < among.sum():
+            warnings.append(
+                f"{same} If correction changed the counts of {these}, put the corrected counts in {_LAYER_NAME}."
+            )
+        else:
+            errors.append(f"{same} Put the corrected counts of {these} in {_LAYER_NAME}.")
+
+    if equal.all() and not np.isin(declared, _CORRECTED_VALUES).any():
+        errors.append(
+            f"{_LAYER_NAME} has the same counts as raw.X in every cell, and no cell names a tool in "
+            f"{_COLUMN_NAME}. Remove {_LAYER_NAME}."
+        )
+    return warnings, errors
+
+
+def _missing_layer_errors(declared) -> list[str]:
+    """Check 10 for a file with no layer: one error when a cell is declared corrected."""
+    counts = {value: int((declared == value).sum()) for value in _CORRECTED_VALUES}
+    corrected = [_plural(n, f"'{value}' cell") for value, n in counts.items() if n]
+    if not corrected:
+        return []
+    listed = corrected[0] if len(corrected) == 1 else f"{', '.join(corrected[:-1])} and {corrected[-1]}"
+    n_corrected = sum(counts.values())
+    return [
+        f"{_LAYER_NAME} is missing, and {_COLUMN_NAME} says {listed} {'was' if n_corrected == 1 else 'were'} "
+        f"corrected. Add the corrected counts of {_these(n_corrected)} as {_LAYER_NAME}."
+    ]
+
+
+def _cell_scan_findings(scan: _CellScan, cell_ids, declared) -> tuple[list[str], list[str]]:
+    """``(warnings, errors)`` from checks 5 to 10. ``declared`` None leaves check 10 out."""
+    if scan.layer is not None:
+        unusable = _unusable_layer_error(scan.layer)
+        if unusable is not None:
+            return [], [unusable]
+
+    if scan.layer is not None and scan.layer.above_raw.any():
+        errors = [
+            f"{_LAYER_NAME} holds more counts than raw.X in {_cells_phrase(scan.layer.above_raw, cell_ids)}. "
+            f"Ambient RNA removal only removes counts, so the desouped matrix must be everywhere "
+            f"less than or equal to raw.X. Check that raw.X holds the pre-desouping counts, and "
+            f"that the layer was not populated from a different matrix."
+        ]
+    elif np.isnan(scan.deviation).all():
+        source_name = "raw.X" if scan.layer is None else _LAYER_NAME
+        return [], [
+            f"X could not be checked against {source_name}: no cell holds values that can be "
+            f"compared. X must hold normalized expression for every cell. Confirm X was not partly "
+            f"emptied or overwritten."
+        ]
+    else:
+        errors = _x_source_errors(scan, cell_ids)
+
+    if declared is None:
+        return [], errors
+    if scan.layer is None:
+        return [], errors + _missing_layer_errors(declared)
+    warnings, declaration_errors = _layer_declaration_findings(scan.layer, declared, cell_ids)
+    return warnings, errors + declaration_errors
+
+
+def _declared_correction(obs):
+    """Each cell's ``ambient_count_correction`` value as an array, or None.
+
+    None when the column is missing, or when any cell holds a value outside
+    the allowed six.
+    """
+    if AMBIENT_COUNT_CORRECTION not in obs.columns:
+        return None
+    column = obs[AMBIENT_COUNT_CORRECTION]
+    if not column.isin(_CORRECTED_VALUES + _UNCORRECTED_VALUES).all():
+        return None
+    return column.to_numpy(dtype=object)
+
+
+def _no_raw_x_errors(adata) -> list[str]:
+    """Check 10 for a file with no raw.X: the missing-layer error, which reads no matrix."""
+    declared = _declared_correction(adata.obs)
+    if declared is None or DESOUPED_COUNTS_LAYER in adata.layers:
+        return []
+    return _missing_layer_errors(declared)
+
+
 def check_x_normalization(adata):
     """Check that X holds a normalization of its source counts, and return (warnings, errors).
 
     The source is ``layers['desouped_counts']`` when the file has that layer, and
-    ``raw.X`` otherwise. Checks 1 to 4 read X and raw.X whole; checks 5 to 9 read
-    every cell of X, raw.X and the layer. The first check that fires ends the run.
+    ``raw.X`` otherwise. Checks 1 to 4 read X and raw.X whole; checks 5 to 10
+    read every cell of X, raw.X and the layer. Among checks 1 to 9, the first
+    that fires ends them.
 
     1. X is identical to raw.X.
     2. X holds NaN or infinite values.
@@ -1261,15 +1402,21 @@ def check_x_normalization(adata):
        cell gets a cause, and each cause gets one error.
     8. No cell can be compared.
     9. X was log-transformed but never total-normalized.
+    10. A cell's counts disagree with its ``obs['ambient_count_correction']``
+        value: the layer is missing or not needed, or a cell's counts show
+        removal or no change where its value says otherwise. Runs when every
+        cell holds an allowed value and none of checks 1 to 5 and 8 fired. Its
+        findings follow the error from check 6, 7 or 9.
 
-    Returns no finding when raw.X is absent or its shape differs from X, which
-    the vendored validator reports, or when X and raw.X cannot be compared chunk
-    by chunk (see ``_scan_x_against_raw``). Returns no finding from checks 5 to
-    9 when the matrices cannot be read one chunk of rows at a time (see
+    When raw.X is absent, check 10's missing-layer error is the one finding
+    returned. Returns no finding when raw.X's shape differs from X, which the
+    vendored validator reports, or when X and raw.X cannot be compared chunk by
+    chunk (see ``_scan_x_against_raw``). Returns no finding from checks 5 to 10
+    when the matrices cannot be read one chunk of rows at a time (see
     ``_scan_cells``).
     """
     if adata.raw is None:
-        return [], []
+        return [], _no_raw_x_errors(adata)
 
     x = adata.X
     raw_x = adata.raw.X
@@ -1290,7 +1437,7 @@ def check_x_normalization(adata):
     if scan is None:
         return [], []
 
-    return [], _cell_scan_errors(scan, adata.obs_names)
+    return _cell_scan_findings(scan, adata.obs_names, _declared_correction(adata.obs))
 
 
 def check_cosmetic_labels(adata, schema_def=None):
