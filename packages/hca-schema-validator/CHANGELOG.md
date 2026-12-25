@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.17.0](https://github.com/clevercanary/hca-validation-tools/compare/hca-schema-validator-v0.16.1...hca-schema-validator-v0.17.0) (2026-12-25)
+
+
+### ⚠ BREAKING CHANGES
+
+* **hca-schema-validator:** require `layers['desouped_counts']` to be stored as float32 ([#1021](https://github.com/clevercanary/hca-validation-tools/issues/1021))
+* **hca-schema-validator:** check `layers['desouped_counts']` against `ambient_count_correction`, cell by cell ([#1019](https://github.com/clevercanary/hca-validation-tools/issues/1019))
+* **hca-schema-validator:** read every cell in the matrix checks, and judge the cause of a mismatch per cell ([#1017](https://github.com/clevercanary/hca-validation-tools/issues/1017))
+* **hca-schema-validator:** require the `ambient_count_correction` obs column, with six allowed values ([#1010](https://github.com/clevercanary/hca-validation-tools/issues/1010))
+
+### Features
+
+* **hca-schema-validator:** check `layers['desouped_counts']` against `ambient_count_correction`, cell by cell ([#1019](https://github.com/clevercanary/hca-validation-tools/issues/1019)) ([573a2fa](https://github.com/clevercanary/hca-validation-tools/commit/573a2fa8b1b36d9d534294f5706ce6a6801008b6))
+* **hca-schema-validator:** read every cell in the matrix checks, and judge the cause of a mismatch per cell ([#1017](https://github.com/clevercanary/hca-validation-tools/issues/1017)) ([f857f39](https://github.com/clevercanary/hca-validation-tools/commit/f857f399b6b3aaf488a16c7780dee56288a42be0))
+* **hca-schema-validator:** require `layers['desouped_counts']` to be stored as float32 ([#1021](https://github.com/clevercanary/hca-validation-tools/issues/1021)) ([c229d92](https://github.com/clevercanary/hca-validation-tools/commit/c229d9200674bd2f9f73372ef19ab088f89984f6))
+* **hca-schema-validator:** require the `ambient_count_correction` obs column, with six allowed values ([#1010](https://github.com/clevercanary/hca-validation-tools/issues/1010)) ([f27570f](https://github.com/clevercanary/hca-validation-tools/commit/f27570f4e3ecea430b2b1672b5706b4c30590e96))
+
 ## [0.16.1](https://github.com/clevercanary/hca-validation-tools/compare/hca-schema-validator-v0.16.0...hca-schema-validator-v0.16.1) (2026-12-21)
 
 
