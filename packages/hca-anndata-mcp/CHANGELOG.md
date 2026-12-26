@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.12.0](https://github.com/clevercanary/hca-validation-tools/compare/hca-anndata-mcp-v0.11.0...hca-anndata-mcp-v0.12.0) (2026-12-25)
+
+
+### ⚠ BREAKING CHANGES
+
+* **hca-schema-validator:** require the `ambient_count_correction` obs column, with six allowed values ([#1010](https://github.com/clevercanary/hca-validation-tools/issues/1010))
+
+### Features
+
+* **hca-schema-validator:** require the `ambient_count_correction` obs column, with six allowed values ([#1010](https://github.com/clevercanary/hca-validation-tools/issues/1010)) ([f27570f](https://github.com/clevercanary/hca-validation-tools/commit/f27570f4e3ecea430b2b1672b5706b4c30590e96))
+
 ## [0.11.0](https://github.com/clevercanary/hca-validation-tools/compare/hca-anndata-mcp-v0.10.0...hca-anndata-mcp-v0.11.0) (2026-12-21)
 
 
