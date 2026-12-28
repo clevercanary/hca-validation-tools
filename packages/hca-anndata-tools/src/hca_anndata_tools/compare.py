@@ -14,7 +14,7 @@ import pandas as pd
 from anndata.io import read_elem
 
 from ._errors import failure_result
-from ._io import describe_matrix, encoding_of, gate_named_h5ad_paths, is_sparse_matrix_group
+from ._io import _decode_bytes, describe_matrix, encoding_of, gate_named_h5ad_paths, is_sparse_matrix_group
 from ._pieces import piece_slices
 
 _CONTAINER_ENCODINGS = (None, "anndata", "raw", "dict")
@@ -74,10 +74,10 @@ def _array_difference(source: h5py.Dataset, target: h5py.Dataset) -> str | None:
 
 
 def _plain(value) -> np.ndarray:
-    """What anndata read for an element, as a numpy array of at least one dimension."""
+    """What anndata read for an element, as a numpy array."""
     if isinstance(value, pd.api.extensions.ExtensionArray):
         value = value.to_numpy(dtype=object, na_value=None)
-    return np.atleast_1d(np.asarray(value))
+    return np.asarray(value)
 
 
 def _categories_difference(source, target) -> str | None:
@@ -100,7 +100,7 @@ def _value_difference(a: np.ndarray, b: np.ndarray) -> str | None:
             if reason := _value_difference(a[field], b[field]):
                 return f"{field}: {reason}"
         return None
-    first = _first_unequal(a, b)
+    first = _first_unequal(np.atleast_1d(a), np.atleast_1d(b))
     return None if first is None else f"values differ, first at index {first}"
 
 
@@ -133,12 +133,15 @@ def _leaf_difference(source: _Item, target: _Item) -> tuple[str | None, int]:
     return _categories_difference(read, other) or _value_difference(a, _plain(other)), a.size
 
 
-def _verdict(source: _Item, target: _Item, path: str, reason: str | None, values: int) -> Iterator[_Finding]:
+def _verdict(
+    source: _Item, target: _Item, path: str, reason: str | None, values: int, label: str = ""
+) -> Iterator[_Finding]:
+    """The findings for one pair of elements; ``label`` starts each reason."""
     if reason:
-        yield _Finding("difference", path, reason, values)
+        yield _Finding("difference", path, label + reason, values)
         return
     if encoding_of(source) != encoding_of(target):
-        yield _Finding("encoding", path, _encodings(source, target))
+        yield _Finding("encoding", path, label + _encodings(source, target))
     yield _Finding("equal", path, values=values)
 
 
@@ -148,14 +151,21 @@ def _column(values: pd.Series | pd.Index) -> np.ndarray:
     return values.to_numpy()
 
 
+def _index_of(frame: h5py.Group) -> _Item:
+    return cast(_Item, frame[_decode_bytes(frame.attrs["_index"])])
+
+
 def _compare_frames(source: h5py.Group, target: h5py.Group, path: str, ignore: frozenset[str]) -> Iterator[_Finding]:
     """Compare two dataframes as anndata reads them: the index, the column order, then each column."""
     a, b = cast(pd.DataFrame, read_elem(source)), cast(pd.DataFrame, read_elem(target))
-    reason = _value_difference(_column(a.index), _column(b.index))
+    reason = _categories_difference(a.index.array, b.index.array) or _value_difference(
+        _column(a.index), _column(b.index)
+    )
     if reason is None and a.index.name != b.index.name:
         reason = f"named {a.index.name!r} in source, {b.index.name!r} in target"
-    yield from _verdict(source, target, path, reason and f"index: {reason}", len(a))
-    if set(a.columns) == set(b.columns) and list(a.columns) != list(b.columns):
+    yield from _verdict(_index_of(source), _index_of(target), path, reason, len(a), label="index: ")
+    kept, other_kept = ([name for name in frame.columns if f"{path}/{name}" not in ignore] for frame in (a, b))
+    if set(kept) == set(other_kept) and kept != other_kept:
         yield _Finding("difference", path, "column order differs")
     for name in sorted(set(a.columns) | set(b.columns)):
         child = f"{path}/{name}"
@@ -173,14 +183,20 @@ def _compare_frames(source: h5py.Group, target: h5py.Group, path: str, ignore: f
             yield from _verdict(cast(_Item, source[name]), cast(_Item, target[name]), child, reason, len(a))
 
 
-def _is_empty_group(item: h5py.Group | h5py.Dataset | h5py.Datatype) -> bool:
-    return isinstance(item, h5py.Group) and len(item) == 0 and encoding_of(item) in (None, "dict")
+def _holds_nothing(item: h5py.Group | h5py.Dataset | h5py.Datatype, path: str, ignore: frozenset[str]) -> bool:
+    """Whether ``item`` is a group whose every element is ignored or is itself such a group."""
+    return isinstance(item, h5py.Group) and all(
+        f"{path}/{key}" in ignore or _holds_nothing(child, f"{path}/{key}", ignore) for key, child in item.items()
+    )
 
 
-def _in_one_file(item: h5py.Group | h5py.Dataset | h5py.Datatype, path: str, side: str, other: str) -> _Finding:
-    if _is_empty_group(item):
-        return _Finding("encoding", path, f"an empty group in {side}, absent in {other}")
-    return _Finding("only_in_source" if side == "source" else "only_in_target", path)
+def _in_one_file(
+    item: h5py.Group | h5py.Dataset | h5py.Datatype, path: str, side: str, other: str, ignore: frozenset[str]
+) -> _Finding:
+    if not _holds_nothing(item, path, ignore):
+        return _Finding("only_in_source" if side == "source" else "only_in_target", path)
+    held = "an empty group" if len(cast(h5py.Group, item)) == 0 else "a group that holds only ignored elements"
+    return _Finding("encoding", path, f"{held} in {side}, absent in {other}")
 
 
 def _compare_container(source: h5py.Group, target: h5py.Group, path: str, ignore: frozenset[str]) -> Iterator[_Finding]:
@@ -189,9 +205,9 @@ def _compare_container(source: h5py.Group, target: h5py.Group, path: str, ignore
         if child in ignore:
             yield _Finding("ignored", child)
         elif key not in target:
-            yield _in_one_file(source[key], child, "source", "target")
+            yield _in_one_file(source[key], child, "source", "target", ignore)
         elif key not in source:
-            yield _in_one_file(target[key], child, "target", "source")
+            yield _in_one_file(target[key], child, "target", "source", ignore)
         else:
             yield from _compare(source[key], target[key], child, ignore)  # pyright: ignore[reportArgumentType]
 
@@ -254,9 +270,9 @@ def compare_h5ad(source_path: str, target_path: str, ignore: list[str] | None = 
         ``only_in_source``, ``only_in_target``, ``counts`` (the full length of
         each of those four lists, which hold at most 50 entries) and
         ``ignored``. An element stored in two encodings with equal values, and
-        an empty group that the other file lacks, are in
-        ``encoding_differences`` and leave ``equal`` true. On failure,
-        ``error``.
+        a group that the other file lacks and that is empty or holds only
+        ignored elements, are in ``encoding_differences`` and leave ``equal``
+        true. On failure, ``error``.
     """
     try:
         for path in (source_path, target_path):

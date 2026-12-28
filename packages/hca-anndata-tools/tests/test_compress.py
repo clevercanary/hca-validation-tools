@@ -176,6 +176,19 @@ def test_compress_h5ad_output_compares_equal_when_the_source_lacks_the_empty_gro
     assert compared["only_in_target"] == []
 
 
+def test_compress_h5ad_output_compares_equal_when_the_source_has_no_uns(uncompressed_h5ad):
+    with h5py.File(uncompressed_h5ad, "a") as f:
+        del f["uns"]
+
+    compared = _compare_with_source(uncompressed_h5ad)
+
+    assert compared["equal"] is True, compared
+    assert compared["only_in_target"] == []
+    assert compared["encoding_differences"] == [
+        {"path": "uns", "reason": "a group that holds only ignored elements in target, absent in source"}
+    ]
+
+
 def test_compress_h5ad_lists_a_string_column_it_wrote_as_a_categorical(uncompressed_h5ad):
     with h5py.File(uncompressed_h5ad, "a") as f:
         make_plain_string_column(f["obs"], "note", ["a", "b"] * 20)  # pyright: ignore[reportArgumentType]

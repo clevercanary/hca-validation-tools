@@ -151,6 +151,60 @@ def test_a_column_of_another_type_or_in_the_target_only(source, target):
     assert result["ignored"] == ["obs/n_counts", "obs/note"]
 
 
+def test_ignored_columns_take_no_part_in_the_column_order(source, target):
+    with h5py.File(target, "a") as f:
+        f["obs"].attrs["column-order"] = np.array(["n_counts", "sex", "tissue", "cell_type"], dtype=object)
+    assert compare_h5ad(source, target, ignore=["obs/n_counts"])["equal"] is True
+
+    _add_column(target, "note", pd.Categorical(["a", "b"] * 25))
+    with h5py.File(target, "a") as f:
+        f["obs"].attrs["column-order"] = np.array(["tissue", "sex", "cell_type", "n_counts", "note"], dtype=object)
+    assert _differences(source, target, ignore=["obs/note"]) == [{"path": "obs", "reason": "column order differs"}]
+
+
+def _table(index) -> pd.DataFrame:
+    return pd.DataFrame({"a": [1, 2]}, index=index)
+
+
+def test_a_categorical_index(source, target):
+    _write(source, "uns/table", _table(["x", "y"]))
+    _write(target, "uns/table", _table(pd.CategoricalIndex(["x", "y"], categories=["x", "y"])))
+
+    result = compare_h5ad(source, target)
+
+    assert result["equal"] is True, result
+    assert result["encoding_differences"] == [
+        {"path": "uns/table", "reason": "index: string-array in source, categorical in target"}
+    ]
+
+    _write(source, "uns/table", _table(pd.CategoricalIndex(["x", "y"], categories=["y", "x"])))
+
+    assert _differences(source, target) == [{"path": "uns/table", "reason": "index: categories differ"}]
+
+
+def test_a_single_value_is_not_a_one_element_array(source, target):
+    _write(source, "uns/threshold", 1.0)
+    _write(target, "uns/threshold", np.array([1.0]))
+
+    assert _differences(source, target) == [{"path": "uns/threshold", "reason": "shape () in source, (1,) in target"}]
+
+
+def test_a_group_that_holds_only_ignored_elements_equals_an_absent_one(source, target):
+    _write(target, "uns/log", {"entries": [1, 2], "nested": {"more": 3}})
+
+    result = compare_h5ad(source, target, ignore=["uns/log/entries", "uns/log/nested/more"])
+
+    assert result["equal"] is True, result
+    assert result["only_in_target"] == []
+    assert result["encoding_differences"] == [
+        {"path": "uns/log", "reason": "a group that holds only ignored elements in target, absent in source"}
+    ]
+
+    result = compare_h5ad(source, target, ignore=["uns/log/entries"])
+
+    assert (result["equal"], result["only_in_target"]) == (False, ["uns/log"])
+
+
 def test_the_same_columns_in_another_order(source, target):
     with h5py.File(target, "a") as f:
         f["obs"].attrs["column-order"] = np.array(["n_counts", "sex", "tissue", "cell_type"], dtype=object)
@@ -227,6 +281,7 @@ def test_a_dataframe_in_the_layout_before_anndata_0_8(source, target):
     assert result["equal"] is True, result
     assert (result["only_in_source"], result["elements_compared"]) == ([], 15)
     assert result["encoding_differences"] == [
+        {"path": "obs", "reason": "index: None in source, string-array in target"},
         {"path": "obs/cell_type", "reason": "None in source, categorical in target"},
         {"path": "obs/n_counts", "reason": "None in source, array in target"},
         {"path": "obs/sex", "reason": "None in source, categorical in target"},
