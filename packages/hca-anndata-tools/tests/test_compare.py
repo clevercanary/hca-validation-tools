@@ -11,7 +11,7 @@ from anndata.io import write_elem
 
 from hca_anndata_tools import _pieces, compare
 from hca_anndata_tools.compare import compare_h5ad
-from hca_anndata_tools.testing import create_sample_h5ad, create_truncated_h5ad
+from hca_anndata_tools.testing import create_sample_h5ad, create_truncated_h5ad, make_nullable_string_array
 
 PIECE = 11
 
@@ -180,6 +180,43 @@ def test_a_categorical_index(source, target):
     _write(source, "uns/table", _table(pd.CategoricalIndex(["x", "y"], categories=["y", "x"])))
 
     assert _differences(source, target) == [{"path": "uns/table", "reason": "index: categories differ"}]
+
+
+def test_a_nullable_string_column_against_the_same_values_as_a_categorical(source, target):
+    notes = ["a", "b"] * 25
+    _add_column(source, "note", np.array(notes, dtype=object))
+    with h5py.File(source, "a") as f:
+        make_nullable_string_array(f["obs"], "note")  # pyright: ignore[reportArgumentType]
+    _add_column(target, "note", pd.Categorical(notes))
+
+    result = compare_h5ad(source, target)
+
+    assert result["equal"] is True, result
+    assert result["encoding_differences"] == [
+        {"path": "obs/note", "reason": "nullable-string-array in source, categorical in target"}
+    ]
+
+
+def test_nullable_numbers_of_another_type(source, target):
+    _write(source, "uns/ages", pd.array([1, None, 3], dtype="Int32"))
+    _write(target, "uns/ages", pd.array([1, None, 3], dtype="Int64"))
+    _add_column(source, "age", pd.array([1, None] * 25, dtype="Int32"))
+    _add_column(target, "age", pd.array([1, None] * 25, dtype="Int64"))
+
+    assert _differences(source, target) == [
+        {"path": "obs/age", "reason": "type Int32 in source, Int64 in target"},
+        {"path": "uns/ages", "reason": "type Int32 in source, Int64 in target"},
+    ]
+
+
+def test_an_ignored_index_is_not_compared(source, target):
+    with h5py.File(target, "a") as f:
+        f["obs/_index"][7] = "another cell"  # pyright: ignore[reportIndexIssue]
+
+    result = compare_h5ad(source, target, ignore=["obs/_index"])
+
+    assert result["equal"] is True, result
+    assert (result["ignored"], result["elements_compared"]) == (["obs/_index"], 14)
 
 
 def test_a_single_value_is_not_a_one_element_array(source, target):

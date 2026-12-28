@@ -80,11 +80,19 @@ def _plain(value) -> np.ndarray:
     return np.asarray(value)
 
 
-def _categories_difference(source, target) -> str | None:
-    if not (isinstance(source, pd.Categorical) and isinstance(target, pd.Categorical)):
-        return None
-    same = list(source.categories) == list(target.categories) and source.ordered == target.ordered
-    return None if same else "categories differ"
+def _is_nullable_number(dtype) -> bool:
+    return isinstance(dtype, pd.api.extensions.ExtensionDtype) and pd.api.types.is_numeric_dtype(dtype)
+
+
+def _dtype_difference(source, target) -> str | None:
+    """How the types of two values anndata read differ, or None; a plain numpy type is not compared here."""
+    a, b = getattr(source, "dtype", None), getattr(target, "dtype", None)
+    if isinstance(a, pd.CategoricalDtype) and isinstance(b, pd.CategoricalDtype):
+        same = list(a.categories) == list(b.categories) and a.ordered == b.ordered
+        return None if same else "categories differ"
+    if _is_nullable_number(a) and _is_nullable_number(b) and a != b:
+        return f"type {a} in source, {b} in target"
+    return None
 
 
 def _value_difference(a: np.ndarray, b: np.ndarray) -> str | None:
@@ -130,7 +138,7 @@ def _leaf_difference(source: _Item, target: _Item) -> tuple[str | None, int]:
         return _array_difference(source, target), math.prod(source.shape)
     read, other = read_elem(source), read_elem(target)
     a = _plain(read)
-    return _categories_difference(read, other) or _value_difference(a, _plain(other)), a.size
+    return _dtype_difference(read, other) or _value_difference(a, _plain(other)), a.size
 
 
 def _verdict(
@@ -151,19 +159,26 @@ def _column(values: pd.Series | pd.Index) -> np.ndarray:
     return values.to_numpy()
 
 
-def _index_of(frame: h5py.Group) -> _Item:
-    return cast(_Item, frame[_decode_bytes(frame.attrs["_index"])])
+def _index_key(frame: h5py.Group) -> str:
+    return cast(str, _decode_bytes(frame.attrs["_index"]))
+
+
+def _compare_indexes(source: h5py.Group, target: h5py.Group, path: str, a: pd.Index, b: pd.Index) -> Iterator[_Finding]:
+    reason = _dtype_difference(a, b) or _value_difference(_column(a), _column(b))
+    if reason is None and a.name != b.name:
+        reason = f"named {a.name!r} in source, {b.name!r} in target"
+    stored, other = cast(_Item, source[_index_key(source)]), cast(_Item, target[_index_key(target)])
+    yield from _verdict(stored, other, path, reason, len(a), label="index: ")
 
 
 def _compare_frames(source: h5py.Group, target: h5py.Group, path: str, ignore: frozenset[str]) -> Iterator[_Finding]:
     """Compare two dataframes as anndata reads them: the index, the column order, then each column."""
     a, b = cast(pd.DataFrame, read_elem(source)), cast(pd.DataFrame, read_elem(target))
-    reason = _categories_difference(a.index.array, b.index.array) or _value_difference(
-        _column(a.index), _column(b.index)
-    )
-    if reason is None and a.index.name != b.index.name:
-        reason = f"named {a.index.name!r} in source, {b.index.name!r} in target"
-    yield from _verdict(_index_of(source), _index_of(target), path, reason, len(a), label="index: ")
+    ignored = sorted({f"{path}/{_index_key(frame)}" for frame in (source, target)} & ignore)
+    if ignored:
+        yield from (_Finding("ignored", index_path) for index_path in ignored)
+    else:
+        yield from _compare_indexes(source, target, path, a.index, b.index)
     kept, other_kept = ([name for name in frame.columns if f"{path}/{name}" not in ignore] for frame in (a, b))
     if set(kept) == set(other_kept) and kept != other_kept:
         yield _Finding("difference", path, "column order differs")
@@ -177,9 +192,7 @@ def _compare_frames(source: h5py.Group, target: h5py.Group, path: str, ignore: f
             yield _Finding("only_in_target", child)
         else:
             ours, theirs = cast(pd.Series, a[name]), cast(pd.Series, b[name])
-            reason = _categories_difference(ours.array, theirs.array) or _value_difference(
-                _column(ours), _column(theirs)
-            )
+            reason = _dtype_difference(ours, theirs) or _value_difference(_column(ours), _column(theirs))
             yield from _verdict(cast(_Item, source[name]), cast(_Item, target[name]), child, reason, len(a))
 
 
