@@ -265,7 +265,8 @@ def compare_h5ad(source_path: str, target_path: str, ignore: list[str] | None = 
 
     Reads exactly the two files named: neither path moves to its latest edit
     snapshot. A matrix or numeric array is read a piece at a time and must
-    match in shape, type and every value, with NaN equal to NaN. Any other
+    match in shape, type and every value, with NaN equal to NaN; a matrix
+    must also be stored in the same format (CSR, CSC or dense). Any other
     element is read through anndata and compared by value, with a missing
     value equal to a missing value; a dataframe must also match in its index
     and column order. Compression and chunk layout are not compared.
@@ -282,10 +283,10 @@ def compare_h5ad(source_path: str, target_path: str, ignore: list[str] | None = 
         ``encoding_differences`` (each a list of ``path`` and ``reason``),
         ``only_in_source``, ``only_in_target``, ``counts`` (the full length of
         each of those four lists, which hold at most 50 entries) and
-        ``ignored``. An element stored in two encodings with equal values, and
-        a group that the other file lacks and that is empty or holds only
-        ignored elements, are in ``encoding_differences`` and leave ``equal``
-        true. On failure, ``error``.
+        ``ignored``. Apart from a matrix in another format, an element stored
+        in two encodings with equal values is in ``encoding_differences`` and
+        leaves ``equal`` true, as does a group that the other file lacks and
+        that is empty or holds only ignored elements. On failure, ``error``.
     """
     try:
         for path in (source_path, target_path):
