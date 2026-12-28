@@ -7,13 +7,26 @@ import os
 import re
 import shutil
 from pathlib import Path
+from typing import NamedTuple
 
 import anndata as ad
+import h5py
 import hca_metadata_schema
+import numpy as np
 import pandas as pd
 import pytest
+import scipy.sparse as sp
+from anndata.io import read_elem, sparse_dataset
 
-from hca_anndata_tools.testing import assert_no_snapshot_written
+from hca_anndata_tools import _pieces, write
+from hca_anndata_tools._io import open_h5ad
+from hca_anndata_tools.compare import compare_h5ad
+from hca_anndata_tools.testing import (
+    add_layers,
+    assert_no_snapshot_written,
+    make_plain_string_column,
+    write_matrix_h5ad,
+)
 from hca_anndata_tools.write import (
     EDIT_LOG_KEY,
     MissingLineageRootError,
@@ -824,3 +837,199 @@ def test_write_h5ad_masked_refusal_never_hashes_the_source(sample_h5ad_for_write
 
     assert "error" in result
     assert "masked (null) string" in result["error"]
+
+
+SPARSE_MATRICES = ("X", "raw/X", "layers/counts_csr", "layers/counts_csc")
+MATRIX_ARRAYS = ("data", "indices", "indptr")
+PIECE = 11
+
+
+def _widen(path, dataset: str) -> None:
+    """Store ``dataset`` as 64-bit integers."""
+    with h5py.File(path, "a") as f:
+        values = f[dataset][()].astype(np.int64)  # pyright: ignore[reportIndexIssue, reportAttributeAccessIssue]
+        del f[dataset]
+        f.create_dataset(dataset, data=values)
+
+
+@pytest.fixture
+def matrices_h5ad(tmp_path, monkeypatch) -> Path:
+    """A file with sparse ``X`` (64-bit indices), ``raw/X`` and two sparse layers, copied ``PIECE`` values at a time."""
+    monkeypatch.setattr(_pieces, "PIECE_VALUES", PIECE)
+    rng = np.random.default_rng(3)
+    counts = rng.integers(0, 4, size=(23, 9)).astype(np.float32)
+    path = write_matrix_h5ad(tmp_path / "matrices.h5ad", counts, "csr", raw=counts * 2)
+    add_layers(path)
+    _widen(path, "X/indices")
+    return path
+
+
+def _write_backed(path) -> str:
+    with open_h5ad(str(path), backed="r") as adata:
+        result = write_h5ad(adata, str(path), [_make_entry()], compression="gzip", compression_opts=4)
+    assert "error" not in result, result
+    return result["output_path"]
+
+
+def _recording_writer(calls: list):
+    def write_func(store, elem_name, elem, *, dataset_kwargs):
+        calls.append((store.name, elem_name, elem, dict(dataset_kwargs)))
+
+    return write_func
+
+
+@pytest.mark.parametrize("fmt", ["csr", "csc"])
+def test_the_hook_copies_an_on_disk_sparse_matrix_itself(tmp_path, monkeypatch, fmt):
+    monkeypatch.setattr(_pieces, "PIECE_VALUES", PIECE)
+    counts = np.random.default_rng(7).integers(0, 4, size=(23, 9)).astype(np.float32)
+    path = write_matrix_h5ad(tmp_path / "source.h5ad", counts, fmt)
+    calls = []
+
+    with h5py.File(path) as source, h5py.File(tmp_path / "out.h5", "w") as out:
+        stored = source["X"]
+        assert len(stored["data"]) > PIECE and len(stored["data"]) % PIECE  # pyright: ignore[reportArgumentType, reportIndexIssue]
+        write._copy_sparse_in_pieces(
+            _recording_writer(calls),
+            out,
+            "copied",
+            sparse_dataset(stored),  # pyright: ignore[reportArgumentType]
+            dataset_kwargs={"compression": "gzip", "compression_opts": 4},
+            iospec=None,
+        )
+
+        assert calls == []
+        attrs = out["copied"].attrs
+        assert set(attrs) == set(stored.attrs) == {"encoding-type", "encoding-version", "shape"}
+        assert (attrs["encoding-type"], attrs["encoding-version"]) == (f"{fmt}_matrix", "0.1.0")
+        assert tuple(attrs["shape"]) == (23, 9)  # pyright: ignore[reportArgumentType]
+        for array in MATRIX_ARRAYS:
+            kept, original = out[f"copied/{array}"], stored[array]  # pyright: ignore[reportIndexIssue]
+            assert kept.dtype == original.dtype, array  # pyright: ignore[reportAttributeAccessIssue]
+            assert np.array_equal(kept[()], original[()]), array  # pyright: ignore[reportIndexIssue]
+            assert (kept.compression, kept.compression_opts) == ("gzip", 4), array  # pyright: ignore[reportAttributeAccessIssue]
+        assert np.array_equal(read_elem(out["copied"]).toarray(), counts)  # pyright: ignore[reportArgumentType, reportAttributeAccessIssue]
+
+
+@pytest.mark.parametrize(
+    "elem",
+    [
+        sp.csr_matrix(np.eye(3, dtype=np.float32)),
+        np.eye(3, dtype=np.float32),
+        pd.DataFrame({"a": [1, 2]}, index=["x", "y"]),
+        "a string",
+    ],
+    ids=["in-memory sparse matrix", "dense array", "dataframe", "string"],
+)
+def test_the_hook_hands_anything_else_to_anndatas_writer(tmp_path, elem):
+    calls = []
+
+    with h5py.File(tmp_path / "out.h5", "w") as out:
+        write._copy_sparse_in_pieces(
+            _recording_writer(calls), out, "elem", elem, dataset_kwargs={"compression": "gzip"}, iospec=None
+        )
+
+        assert list(out) == []
+    assert len(calls) == 1
+    store_name, elem_name, passed, dataset_kwargs = calls[0]
+    assert (store_name, elem_name, dataset_kwargs) == ("/", "elem", {"compression": "gzip"})
+    assert passed is elem
+
+
+class _Read(NamedTuple):
+    file: str
+    name: str
+    method: str
+    values: int
+
+
+def test_write_h5ad_backed_never_reads_a_sparse_array_whole(matrices_h5ad, monkeypatch):
+    reads: list[_Read] = []
+
+    def record(method: str) -> None:
+        original = getattr(h5py.Dataset, method)
+
+        def wrapper(self, *args, **kwargs):
+            result = original(self, *args, **kwargs)
+            values = np.size(result) if method == "__getitem__" else self.size
+            reads.append(_Read(self.file.filename, self.name.lstrip("/"), method, values))
+            return result
+
+        monkeypatch.setattr(h5py.Dataset, method, wrapper)
+
+    for method in ("__array__", "read_direct", "__getitem__"):
+        record(method)
+
+    _write_backed(matrices_h5ad)
+
+    arrays = {f"{matrix}/{array}" for matrix in SPARSE_MATRICES for array in MATRIX_ARRAYS}
+    matrix_reads = [read for read in reads if read.file == str(matrices_h5ad) and read.name in arrays]
+    assert {read.name for read in matrix_reads} == arrays
+    assert [read for read in matrix_reads if read.method != "__getitem__" or read.values > PIECE] == []
+
+
+def test_write_h5ad_backed_keeps_each_sparse_array(matrices_h5ad):
+    output = _write_backed(matrices_h5ad)
+
+    with h5py.File(matrices_h5ad) as before, h5py.File(output) as after:
+        assert before["X/indices"].dtype == np.int64  # pyright: ignore[reportAttributeAccessIssue]
+        for matrix in SPARSE_MATRICES:
+            for attr in ("encoding-type", "encoding-version", "shape"):
+                assert np.array_equal(after[matrix].attrs[attr], before[matrix].attrs[attr]), f"{matrix} {attr}"  # pyright: ignore[reportArgumentType]
+            for array in MATRIX_ARRAYS:
+                kept, stored = after[f"{matrix}/{array}"], before[f"{matrix}/{array}"]
+                assert kept.dtype == stored.dtype, f"{matrix}/{array}"  # pyright: ignore[reportAttributeAccessIssue]
+                assert np.array_equal(kept[()], stored[()]), f"{matrix}/{array}"  # pyright: ignore[reportIndexIssue]
+                assert (kept.compression, kept.compression_opts) == ("gzip", 4), f"{matrix}/{array}"  # pyright: ignore[reportAttributeAccessIssue]
+                # A last piece shorter than the rest, in every array.
+                assert stored.size % PIECE, f"{matrix}/{array}"  # pyright: ignore[reportAttributeAccessIssue]
+
+
+def test_write_h5ad_backed_writes_a_matrix_with_no_stored_values(tmp_path):
+    path = write_matrix_h5ad(tmp_path / "empty.h5ad", np.zeros((6, 4), dtype=np.float32), "csr")
+
+    written = ad.read_h5ad(_write_backed(path))
+
+    assert written.shape == (6, 4)
+    assert written.X.nnz == 0  # pyright: ignore[reportAttributeAccessIssue, reportOptionalMemberAccess]
+
+
+def test_write_h5ad_backed_writes_a_repeated_string_column_as_a_categorical(tmp_path):
+    path = write_matrix_h5ad(tmp_path / "strings.h5ad", np.ones((4, 3), dtype=np.float32), "csr")
+    with h5py.File(path, "a") as f:
+        obs = f["obs"]
+        make_plain_string_column(obs, "note", ["a", "b", "a", "b"])  # pyright: ignore[reportArgumentType]
+        obs.attrs["column-order"] = np.array(["note"], dtype=object)
+
+    with h5py.File(_write_backed(path)) as f:
+        assert f["obs/note"].attrs["encoding-type"] == "categorical"
+
+
+def test_write_h5ad_backed_writes_what_an_in_memory_write_does(matrices_h5ad, tmp_path):
+    with h5py.File(matrices_h5ad, "a") as f:
+        make_plain_string_column(f["obs"], "note", ["a", "b"] * 11 + ["a"])  # pyright: ignore[reportArgumentType]
+        f["obs"].attrs["column-order"] = np.array(["note"], dtype=object)
+        make_plain_string_column(f["raw/var"], "symbol", ["g", "h"] * 4 + ["g"])  # pyright: ignore[reportArgumentType]
+        f["raw/var"].attrs["column-order"] = np.array(["symbol"], dtype=object)
+    in_memory = str(tmp_path / "in-memory.h5ad")
+    result = write_h5ad(ad.read_h5ad(matrices_h5ad), str(matrices_h5ad), [_make_entry()], output_path=in_memory)
+    assert "error" not in result, result
+
+    backed = _write_backed(matrices_h5ad)
+    compared = compare_h5ad(backed, in_memory, ignore=["uns/provenance"])
+
+    with h5py.File(backed) as f:
+        assert f["raw/var/symbol"].attrs["encoding-type"] == "categorical"
+    assert compared["equal"] is True, compared
+    assert compared["encoding_differences"] == []
+    assert compared["elements_compared"] == 10
+
+
+def test_write_h5ad_in_memory_goes_through_anndata_alone(sample_h5ad_for_write, monkeypatch):
+    def fail(*args, **kwargs):
+        raise AssertionError("an in-memory AnnData reached the piecewise writer")
+
+    monkeypatch.setattr(write, "_copy_sparse_in_pieces", fail)
+
+    result = write_h5ad(ad.read_h5ad(sample_h5ad_for_write), str(sample_h5ad_for_write), [_make_entry()])
+
+    assert "error" not in result

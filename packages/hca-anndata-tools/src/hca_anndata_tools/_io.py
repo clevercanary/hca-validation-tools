@@ -14,7 +14,7 @@ import os
 import warnings
 from contextlib import ExitStack, contextmanager, suppress
 from pathlib import Path
-from typing import TYPE_CHECKING, Literal, ParamSpec, cast
+from typing import TYPE_CHECKING, Literal, ParamSpec, TypeGuard, cast
 
 import anndata as ad
 import h5py
@@ -200,7 +200,7 @@ def open_h5ad(path: str, backed: Literal["r"] | None = "r"):
     with ExitStack() as stack:
         try:
             if backed == "r":
-                # A handle of our own for the layers: anndata closes adata.file when it writes.
+                # A handle of our own for the layers, which are read before the AnnData opens its file.
                 adata = _read_backed(path, stack.enter_context(h5py.File(path, "r")))
             else:
                 adata = ad.read_h5ad(path)
@@ -282,6 +282,15 @@ def gate_h5ad_paths(fn: Callable[_P, dict]) -> Callable[_P, dict]:
             parameter — a tool that cannot be gated is a mistake here, not a
             silent no-op.
     """
+    return _gate(fn, resolve_latest)
+
+
+def gate_named_h5ad_paths(fn: Callable[_P, dict]) -> Callable[_P, dict]:
+    """:func:`gate_h5ad_paths` for a tool that reads the files named, not each one's latest edit snapshot."""
+    return _gate(fn, lambda path: path)
+
+
+def _gate(fn: Callable[_P, dict], locate: Callable[[str], str]) -> Callable[_P, dict]:
     sig = inspect.signature(fn)
     gated = [name for name in sig.parameters if name in GATED_PATH_PARAMS]
     if not gated:
@@ -307,7 +316,7 @@ def gate_h5ad_paths(fn: Callable[_P, dict]) -> Callable[_P, dict]:
                 # os.fspath so a pathlib.Path is gated like a str. Skipping
                 # what is not a str fails *open*: the tool then reads the file
                 # anyway, which is the hole this decorator exists to close.
-                resolved = resolve_latest(os.fspath(raw))
+                resolved = locate(os.fspath(raw))
                 if not Path(resolved).is_file():
                     continue
                 with open_h5ad(resolved, backed="r"):
@@ -353,6 +362,13 @@ MatrixFormat = Literal["csr", "csc", "dense"]
 _SPARSE_MATRIX_ENCODINGS = ("csr_matrix", "csc_matrix")
 
 
+def is_sparse_matrix_group(item: h5py.Group | h5py.Dataset | h5py.Datatype) -> TypeGuard[h5py.Group]:
+    """Whether ``item`` is a sparse matrix group, stamped csr or csc or in the layout older than anndata 0.8."""
+    return isinstance(item, h5py.Group) and (
+        encoding_of(item) in _SPARSE_MATRIX_ENCODINGS or "h5sparse_format" in item.attrs
+    )
+
+
 def describe_matrix(
     item: h5py.Group | h5py.Dataset | h5py.Datatype, key: str
 ) -> tuple[MatrixFormat, tuple[int, int], str]:
@@ -376,9 +392,7 @@ def describe_matrix(
         if item.ndim != 2:
             raise Refusal(f"{key} is a {item.ndim}-D dataset; the matrix readers walk 2-D matrices only")
         return "dense", (int(item.shape[0]), int(item.shape[1])), str(item.dtype)
-    if isinstance(item, h5py.Group) and (
-        encoding_of(item) in _SPARSE_MATRIX_ENCODINGS or "h5sparse_format" in item.attrs
-    ):
+    if is_sparse_matrix_group(item):
         ds = sparse_dataset(item)
         return cast(MatrixFormat, ds.format), (int(ds.shape[0]), int(ds.shape[1])), str(ds.dtype)
     raise Refusal(

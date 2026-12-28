@@ -21,6 +21,7 @@ import hca_metadata_schema
 from . import __version__
 from ._errors import Refusal
 from ._keys import EDIT_LOG_KEY, MASKED_STRING_REMEDY, PROVENANCE_KEY
+from ._pieces import piece_slices
 
 if TYPE_CHECKING:
     from anndata import AnnData
@@ -614,6 +615,46 @@ def forward_encodings_normalized(write_result: dict, out: dict) -> dict:
     return out
 
 
+def _copy_sparse_in_pieces(write_func, store, elem_name: str, elem, *, dataset_kwargs, iospec) -> None:
+    """``write_dispatched`` callback that copies an on-disk sparse matrix's arrays piece by piece."""
+    from anndata.abc import CSCDataset, CSRDataset
+
+    if not isinstance(elem, CSRDataset | CSCDataset):
+        write_func(store, elem_name, elem, dataset_kwargs=dataset_kwargs)
+        return
+    group = store.require_group(elem_name)
+    group.attrs["encoding-type"] = f"{elem.format}_matrix"
+    group.attrs["encoding-version"] = "0.1.0"
+    group.attrs["shape"] = elem.shape
+    for name in ("data", "indices", "indptr"):
+        source = elem.group[name]
+        target = group.create_dataset(name, shape=source.shape, dtype=source.dtype, maxshape=(None,), **dataset_kwargs)
+        for piece in piece_slices(source.shape):
+            target[piece] = source[piece]
+
+
+def _write_backed(
+    adata: AnnData, output_path: str, compression: Literal["gzip", "lzf"] | None, compression_opts: int | None
+) -> None:
+    """Write a backed AnnData as ``adata.write_h5ad`` does, without loading an on-disk sparse matrix."""
+    import h5py
+    from anndata.experimental import write_dispatched
+
+    # anndata 0.11 writes each array of an on-disk sparse matrix with
+    # create_dataset(data=<h5py dataset>), which loads the array whole.
+    adata.strings_to_categoricals()
+    if adata.raw is not None:
+        adata.strings_to_categoricals(adata.raw.var)
+    with h5py.File(output_path, "w") as f:
+        write_dispatched(
+            f,
+            "/",
+            adata,
+            _copy_sparse_in_pieces,
+            dataset_kwargs={"compression": compression, "compression_opts": compression_opts},
+        )
+
+
 def write_h5ad(
     adata: AnnData,
     source_path: str,
@@ -637,7 +678,7 @@ def write_h5ad(
     Args:
         adata: An AnnData object (already modified by the caller). In-memory
             and backed-mode (backed='r') instances are both supported; in
-            backed mode X is streamed chunk-wise from its source file.
+            backed mode a matrix left on disk is copied piece by piece.
         source_path: Path to the source .h5ad file on disk.
         edit_entries: List of edit log entry dicts to append. Required keys:
             timestamp, tool, tool_version, operation, description. Optional:
@@ -647,7 +688,7 @@ def write_h5ad(
             exist — an occupied name is refused rather than overwritten. If
             None, a timestamped path is claimed from the source filename.
         compression: HDF5 filter for chunked datasets. Defaults to 'gzip'.
-            Passed through to anndata.AnnData.write_h5ad.
+            Passed through to anndata's writer.
         compression_opts: Filter options (e.g. gzip level 0-9). None uses
             the filter's default.
 
@@ -710,7 +751,10 @@ def write_h5ad(
                 _unstamp()
                 return {"error": f"Refusing to write: a file already exists at {output_path}"}
             with _claimed(output_path):
-                adata.write_h5ad(output_path, compression=compression, compression_opts=compression_opts)
+                if adata.isbacked:
+                    _write_backed(adata, output_path, compression, compression_opts)
+                else:
+                    adata.write_h5ad(output_path, compression=compression, compression_opts=compression_opts)
         except BaseException:
             _unstamp()
             raise

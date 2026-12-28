@@ -23,12 +23,12 @@ One `hca-anndata-mcp` server process. Claude Code starts one stdio server per se
 - **Held memory:** what a worker holds once its read has ended: resident memory less shared pages on Linux (`/proc/self/statm`), physical footprint on macOS (`proc_pid_rusage`).
 - **Retire:** take a worker out of anyio's pool and kill it, so its memory goes back to the machine.
 
-The 41 tools registered in `server.py` on 2026-11-21 divide as follows. The write list is every tool whose code reaches `write_h5ad`, a snapshot helper or `cleanup_previous_version`.
+The 42 tools registered in `server.py` on 2026-12-28 divide as follows. The write list is every tool whose code reaches `write_h5ad`, a snapshot helper or `cleanup_previous_version`.
 
 | Kind | Count | Tools |
 | --- | --- | --- |
 | Write | 18 | `set_uns`, `set_producer_uns`, `convert_cellxgene_to_hca`, `strip_forbidden_obs_columns`, `drop_obs_columns`, `merge_obs_categories`, `rename_obs_column`, `rename_cell_ids`, `backfill_obs_from_source`, `copy_cap_annotations`, `copy_matrix_from_file`, `strip_cap_annotations`, `replace_placeholder_values`, `compress_h5ad`, `normalize_raw`, `set_source_dataset`, `label_h5ad`, `populate_labels` |
-| Slow read | 8 | `plot_embedding` (loads the whole file), `validate_schema` (the validator loads the whole file), `check_raw_counts`, `check_duplicate_cells`, `check_donor_sex` (each streams the whole count matrix), `find_source_datasets`, `check_source_obs`, `check_cap_currency` (each opens every candidate file in a folder, which loads its `obs`) |
+| Slow read | 9 | `plot_embedding` (loads the whole file), `validate_schema` (the validator loads the whole file), `check_raw_counts`, `check_duplicate_cells`, `check_donor_sex` (each streams the whole count matrix), `find_source_datasets`, `check_source_obs`, `check_cap_currency` (each opens every candidate file in a folder, which loads its `obs`), `compare_h5ad` (streams two whole files) |
 | Fast read | 15 | `get_summary`, `get_storage_info`, `get_descriptive_stats`, `view_data`, `locate_files`, `get_cap_annotations`, `list_uns_fields`, `validate_marker_genes`, `compare_cap_export`, `view_edit_log`, `check_x_normalization`, `check_embeddings`, `check_barcodes`, `check_schema_type`, `validate_cell_annotation` |
 
 A tool's label does not depend on its arguments. `get_descriptive_stats` reads only `obs` or `var`. `view_data` can be asked for a large slice of the matrix; rule 24 covers the memory that leaves behind.
@@ -45,7 +45,7 @@ A tool's label does not depend on its arguments. `get_descriptive_stats` reads o
 3. Each read call runs in a worker, never in the server process. Its registered function is an async wrapper made with `functools.wraps`, so FastMCP no longer runs it on the event loop. A worker finds the tool function by its `__module__` and `__qualname__`, so a read it cannot find that way is refused at registration and the server does not start.
 4. At most N reads run at once: at most S slow reads and at most N − S fast reads (rule 23). The wrapper takes a slot from its lane's own `CapacityLimiter` and passes `run_sync` an unbounded limiter, because `run_sync` takes its limiter internally, after the gate, and anyio's default allows one worker per core. N comes from `HCA_ANNDATA_MCP_READ_WORKERS` (default 16) and S from `HCA_ANNDATA_MCP_SLOW_WORKERS` (default N ÷ 2, rounded down), both checked at startup as positive integers with 1 ≤ S < N, so N must be at least 2. The defaults come from #899's measurement: 2, 4, 6 and 8 matrix passes at once gave 9.2, 14.9, 19.8 and 23.2 calls a minute, and the workstation's 16 vCPUs are 8 cores with two threads each, so 8 slow reads take one core each. Fast reads are short and mostly wait on the disk, so the fast lane gets the other half: about one fast call per agent arrives at once.
 5. A read takes the gate only once it holds its lane's slot, so a read that is only queued never delays a write.
-6. A read resolves the file it opens (`resolve_latest`) inside the worker, after taking the gate. Its result then describes one snapshot.
+6. A read resolves the file it opens (`resolve_latest`) inside the worker, after taking the gate. Its result then describes one snapshot. `compare_h5ad` is the exception: it reads the two files named, so that a file can be compared with its own snapshot.
 7. A read returns the same value, or raises the same exception type with the same message, as it does today. Arguments go by keyword through `functools.partial`, because `run_sync` passes positional arguments only.
 
 ### Writes

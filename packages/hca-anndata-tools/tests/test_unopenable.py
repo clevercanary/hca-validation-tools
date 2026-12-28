@@ -137,6 +137,8 @@ def _cases(bad: str, good: str) -> list[tuple[str, object, dict, bool]]:
         # AC2 roster covers the whole public surface rather than only the
         # tools this issue changed.
         ("get_summary", tools.get_summary, {"path": bad}, False),
+        ("compare_h5ad[source]", tools.compare_h5ad, {"source_path": bad, "target_path": good}, False),
+        ("compare_h5ad[target]", tools.compare_h5ad, {"source_path": good, "target_path": bad}, False),
         ("get_descriptive_stats", tools.get_descriptive_stats, {"path": bad}, False),
         ("view_data", tools.view_data, {"path": bad}, False),
         ("get_cap_annotations", tools.get_cap_annotations, {"path": bad}, False),

@@ -9,8 +9,9 @@ import pandas as pd
 import pytest
 import scipy.sparse as sp
 
+from hca_anndata_tools.compare import compare_h5ad
 from hca_anndata_tools.compress import compress_h5ad
-from hca_anndata_tools.testing import add_layers, assert_layers_kept
+from hca_anndata_tools.testing import add_layers, assert_layers_kept, make_plain_string_column, write_matrix_h5ad
 
 
 def _write_uncompressed(path) -> None:
@@ -139,6 +140,53 @@ def test_compress_h5ad_keeps_layers(uncompressed_h5ad):
     assert "error" not in result
     assert_layers_kept(uncompressed_h5ad, result["output_path"])
     assert _dataset_filter(result["output_path"], "layers/counts_csr/data") == ("gzip", 4)
+
+
+def _compare_with_source(path) -> dict:
+    result = compress_h5ad(str(path))
+    assert "error" not in result, result
+    return compare_h5ad(str(path), result["output_path"], ignore=["uns/provenance"])
+
+
+def test_compress_h5ad_output_compares_equal_to_its_source(tmp_path):
+    counts = np.random.default_rng(5).integers(0, 4, size=(23, 9)).astype(np.float32)
+    path = write_matrix_h5ad(tmp_path / "matrices.h5ad", counts, "csr", raw=counts * 2)
+    add_layers(path)
+
+    compared = _compare_with_source(path)
+
+    assert compared["equal"] is True
+    assert compared["encoding_differences"] == []
+    assert compared["ignored"] == ["uns/provenance"]
+    # X, raw/X and three layers, and the index of obs, var and raw/var.
+    assert compared["elements_compared"] == 8
+
+
+def test_compress_h5ad_output_compares_equal_when_the_source_lacks_the_empty_groups(uncompressed_h5ad):
+    with h5py.File(uncompressed_h5ad, "a") as f:
+        empty = [name for name in ("layers", "obsm", "obsp", "varm", "varp") if name in f and not len(f[name])]  # pyright: ignore[reportArgumentType]
+        assert empty
+        for name in empty:
+            del f[name]
+
+    compared = _compare_with_source(uncompressed_h5ad)
+
+    assert compared["equal"] is True, compared
+    assert [d["path"] for d in compared["encoding_differences"]] == empty
+    assert compared["only_in_target"] == []
+
+
+def test_compress_h5ad_lists_a_string_column_it_wrote_as_a_categorical(uncompressed_h5ad):
+    with h5py.File(uncompressed_h5ad, "a") as f:
+        make_plain_string_column(f["obs"], "note", ["a", "b"] * 20)  # pyright: ignore[reportArgumentType]
+        f["obs"].attrs["column-order"] = np.array(["cell_type", "note"], dtype=object)
+
+    compared = _compare_with_source(uncompressed_h5ad)
+
+    assert compared["equal"] is True
+    assert compared["encoding_differences"] == [
+        {"path": "obs/note", "reason": "string-array in source, categorical in target"}
+    ]
 
 
 def test_compress_h5ad_invalid_compression(uncompressed_h5ad):

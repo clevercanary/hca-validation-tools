@@ -35,13 +35,14 @@ SLOW = {
     "find_source_datasets",
     "check_source_obs",
     "check_cap_currency",
+    "compare_h5ad",
 }
 
 
 @pytest.mark.asyncio
 async def test_every_registered_tool_is_labelled():
     assert set(registrar.tools) == set(await mcp.get_tools())
-    assert len(registrar.tools) == 41
+    assert len(registrar.tools) == 42
 
 
 def _kind(kind: str) -> set[str]:
@@ -52,7 +53,7 @@ def test_write_set_is_the_eighteen_writes():
     assert _kind("write") == WRITES
 
 
-def test_slow_set_is_the_contracts_eight_and_every_other_read_is_fast():
+def test_slow_set_is_the_contracts_nine_and_every_other_read_is_fast():
     assert _kind("slow") == SLOW
     assert len(_kind("fast")) == 15
 
