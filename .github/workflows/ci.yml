@@ -252,3 +252,20 @@ jobs:
             fi
           } >> "$GITHUB_STEP_SUMMARY"
         working-directory: ${{ matrix.project }}
+
+  # A pull request does not show the checks of a workflow_dispatch run, so report its result as a commit status (#912).
+  report:
+    name: report a dispatched run
+    if: always() && github.event_name == 'workflow_dispatch'
+    needs: [lint, typecheck, sibling-bounds, generated-schema, schema-lint, test]
+    runs-on: ubuntu-latest
+    permissions:
+      statuses: write
+    steps:
+      - name: Post the result on the commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STATE: ${{ (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) && 'failure' || 'success' }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" -f state="$STATE" -f context="CI (dispatched)" \
+            -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
