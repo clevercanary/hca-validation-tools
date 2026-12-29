@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Check how a built distribution declares its dependencies on sibling packages.
 
-Run against the artifacts in a package's dist/ before they are published.
+Run against the artifacts in a package's dist/ before they are published, and by
+CI with --upper-limits-only.
 
 A sibling is a package published from this repo. During development each one is
 resolved from the local checkout via [tool.uv.sources], and uv strips that
@@ -29,9 +30,11 @@ floor). The publish workflow pins 3.11 via setup-uv, so it runs this as:
 
     uv run --no-project --with packaging python scripts/check_sibling_deps.py <dist>...
 
-Locally, pass --python 3.11 (or newer) if your default is older.
+--upper-limits-only needs packaging 26.3 or later. Locally, pass --python 3.11
+(or newer) if your default is older.
 """
 
+import argparse
 import sys
 import tarfile
 import zipfile
@@ -40,6 +43,7 @@ from pathlib import Path
 
 import tomllib
 from packaging.requirements import Requirement
+from packaging.specifiers import SpecifierSet
 from packaging.utils import canonicalize_name
 from packaging.version import Version
 
@@ -91,7 +95,13 @@ def read_requires_dist(dist: Path) -> list[str]:
     return metadata.get_all("Requires-Dist") or []
 
 
-def problems(dist: Path, known: dict[str, Version]) -> list[str]:
+def excludes(bound: SpecifierSet, current: Version, *, upper_limits_only: bool) -> bool:
+    if upper_limits_only:
+        return bound.is_disjoint(SpecifierSet(f">={current}"))
+    return not bound.contains(current, prereleases=True)
+
+
+def problems(dist: Path, known: dict[str, Version], *, upper_limits_only: bool = False) -> list[str]:
     found = []
     for raw in read_requires_dist(dist):
         req = Requirement(raw)
@@ -104,7 +114,7 @@ def problems(dist: Path, known: dict[str, Version]) -> list[str]:
             found.append(f"{raw!r} is a direct reference, not a version bound")
         elif not req.specifier:
             found.append(f"{raw!r} has no version bound")
-        elif not req.specifier.contains(current, prereleases=True):
+        elif excludes(req.specifier, current, upper_limits_only=upper_limits_only):
             found.append(
                 f"{raw!r} excludes {name} {current}, the version in this repo — "
                 f"the wheel would require a version it was not built against"
@@ -113,15 +123,19 @@ def problems(dist: Path, known: dict[str, Version]) -> list[str]:
 
 
 def main(argv: list[str]) -> int:
-    if not argv:
-        print("usage: check_sibling_deps.py <dist> [<dist> ...]", file=sys.stderr)
-        return 2
+    parser = argparse.ArgumentParser(description="Check a built distribution's bounds on sibling packages.")
+    parser.add_argument("dists", nargs="+", type=Path, metavar="dist", help="a wheel or an sdist")
+    parser.add_argument(
+        "--upper-limits-only",
+        action="store_true",
+        help="ignore a bound's minimum, which may name a sibling version that is not released yet",
+    )
+    args = parser.parse_args(argv)
 
     known = siblings()
     failed = False
-    for arg in argv:
-        dist = Path(arg)
-        found = problems(dist, known)
+    for dist in args.dists:
+        found = problems(dist, known, upper_limits_only=args.upper_limits_only)
         if found:
             failed = True
             print(f"FAIL {dist.name}")
