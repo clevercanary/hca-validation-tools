@@ -51,6 +51,10 @@ gate is per *path*, not per tool: `copy_cap_annotations` opened its source
 through anndata and read its target with raw h5py, so a per-tool audit passed
 it while an unopenable target was still snapshotted and written.
 
+The gate opens the file the tool will read. For most tools that is the path's
+latest edit snapshot. `compare_h5ad` reads the two files named, so it carries
+`_io.gate_named_h5ad_paths`, which opens each path as given.
+
 **What the gate's open reads.** `open_h5ad(path, backed="r")` reads every
 element that `ad.read_h5ad(path, backed="r")` reads, with anndata's readers,
 except the values of a layer in an encoding anndata 0.8 or later writes:
@@ -254,7 +258,12 @@ are the versioned facts behind principle 5; (c) when cellxgene-schema does
 bump anndata someday, this document's write-profile claims are the checklist
 of behaviors to re-verify; (d) `_io._read_backed` reads the elements that
 anndata 0.11's `read_h5ad_backed` reads, so compare the two again when the
-pin moves.
+pin moves; (e) `write._write_backed` repeats the steps that anndata 0.11's
+`write_h5ad` runs before it writes, and its `_copy_sparse_in_pieces` writes an
+on-disk sparse matrix with the arrays and attributes that
+`write_sparse_dataset` and `write_sparse_compressed` write, so compare each
+pair again as well. A test writes one file through both paths and requires
+the two outputs to compare equal.
 
 ## The tool taxonomy
 
@@ -263,7 +272,7 @@ determines what files it must accept.
 
 | Class | What it does | Examples | Must accept |
 |---|---|---|---|
-| **Read-only** | Reads, never writes | `get_summary`, `view_data`, `get_storage_info`, `validate_*` | Anything anndata reads. No exceptions. |
+| **Read-only** | Reads, never writes | `get_summary`, `view_data`, `get_storage_info`, `compare_h5ad`, `validate_*` | Anything anndata reads. No exceptions. |
 | **Copy-and-transplant** | Reads source, writes a *fresh* file through anndata, moves elements between files | `convert_cellxgene_to_hca` | Anything anndata reads on the source side; the file it writes contains only profile encodings |
 | **In-place surgical** | Snapshots, then rewrites *specific elements* preserving the rest byte-for-byte | `rename_cell_ids`, `merge_obs_categories`, `backfill_obs_from_source` (target side), `copy_matrix_from_file` (target side), `replace_placeholder_values` | Reads anything anndata reads; normalizes the elements it rewrites (#641); refuses **before the snapshot** only for masked values it would have to keep |
 | **Full rewrite** | Streams the whole file through anndata's writer | `compress_h5ad`, `normalize_raw` | Reads anything anndata reads; the file it writes contains only profile encodings (nullable input: #641 normalize-on-write) |
@@ -499,7 +508,7 @@ selects by. Success then retires the previous snapshot
 | Path | Used by | Mechanism |
 |---|---|---|
 | **Copy-and-patch** | in-place surgical tools (rename, merge, backfill, replace_placeholder, copy_cap, copy_matrix) | `snapshot_copy` / `snapshot_copy_hashed`: claim → streamed copy (digest inline) → h5py-patch the copy → unlink the claim on any failure. (convert's transplant additionally normalizes the copy's remaining nullable-string elements — `normalize_file_string_encodings`.) |
-| **Full rewrite** | anndata-based tools (compress, normalize, set_uns, …) | `write_h5ad`: the masked-string refusal runs first — before `adata` is touched and before the source is hashed → profile normalization (`normalize_nullable_strings` — mask-0 nullable strings flattened to plain, dtype-only and value-identical) → entry validation + source hash (a validation failure after this point leaves only the value-identical normalization applied) → edit log stamped → claim → `adata.write_h5ad` streams → unlink the claim on any failure |
+| **Full rewrite** | anndata-based tools (compress, normalize, set_uns, …) | `write_h5ad`: the masked-string refusal runs first — before `adata` is touched and before the source is hashed → profile normalization (`normalize_nullable_strings` — mask-0 nullable strings flattened to plain, dtype-only and value-identical) → entry validation + source hash (a validation failure after this point leaves only the value-identical normalization applied) → edit log stamped → claim → `adata.write_h5ad` for an in-memory AnnData; for a backed one, anndata's `write_dispatched`, with each on-disk sparse matrix copied a piece at a time → unlink the claim on any failure |
 
 Any destination h5ad — a snapshot or a converted output — is named and
 written through one of these two functions (scratch files in temp dirs are

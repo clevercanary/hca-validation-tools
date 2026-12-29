@@ -29,6 +29,7 @@ from hca_anndata_tools import (
     check_source_obs,
     check_x_normalization,
     compare_cap_export,
+    compare_h5ad,
     compress_h5ad,
     convert_cellxgene_to_hca,
     copy_cap_annotations,
@@ -137,6 +138,7 @@ mcp = FastMCP(
         "and it errors without writing when the file has no CAP material, "
         "replace_placeholder_values to replace banned placeholder values with NaN in obs columns, "
         "compress_h5ad to rewrite a file with HDF5 gzip compression applied, "
+        "compare_h5ad to compare two files value by value (the two files named, not their latest edits), "
         "normalize_raw to normalize raw counts in X (normalize_total + log1p) — moving them to raw.X "
         "first when raw.X is absent, or leaving raw.X as it is when it already holds the same counts, "
         "check_x_normalization to classify X as raw-counts / normalized / indeterminate, "
@@ -202,6 +204,7 @@ registrar.register(find_source_datasets, kind="slow")
 registrar.register(set_source_dataset, kind="write")
 registrar.register(check_cap_currency, kind="slow")
 registrar.register(compare_cap_export, kind="fast")
+registrar.register(compare_h5ad, kind="slow")
 registrar.register(check_source_obs, kind="slow")
 registrar.register(check_schema_type, kind="fast")
 registrar.register(validate_schema, kind="slow")
