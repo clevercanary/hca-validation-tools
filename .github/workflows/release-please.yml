@@ -7,8 +7,11 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
-  pull-requests: write
+  contents: read
+
+env:
+  # The GitHub App that opens the pull requests: see the Release Policy in CLAUDE.md. A Client ID is not a secret.
+  APP_CLIENT_ID: Iv23liYkrEq38t8AmYSh
 
 jobs:
   # Every job runs only on main (#812), so a workflow_dispatch run started on another branch publishes nothing. This
@@ -18,14 +21,47 @@ jobs:
   release-please:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    permissions:
+      id-token: write
     outputs:
       hca_schema_validator_release: ${{ steps.release.outputs['packages/hca-schema-validator--release_created'] }}
       hca_anndata_tools_release: ${{ steps.release.outputs['packages/hca-anndata-tools--release_created'] }}
       hca_anndata_mcp_release: ${{ steps.release.outputs['packages/hca-anndata-mcp--release_created'] }}
       hca_metadata_schema_release: ${{ steps.release.outputs['packages/hca-metadata-schema--release_created'] }}
+      hca_schema_validator_version: ${{ steps.release.outputs['packages/hca-schema-validator--version'] }}
     steps:
+      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        id: app-token
+        with:
+          client-id: ${{ env.APP_CLIENT_ID }}
+          permission-contents: write
+          permission-issues: write
+          permission-pull-requests: write
       - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
         id: release
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+          skip-github-pull-request: true
+
+  # Its own job, so that an error while updating a pull request can't skip the publish of a release already tagged.
+  release-prs:
+    needs: release-please
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+    steps:
+      # GitHub holds the CI run of a pull request made with the workflow's own token (#912).
+      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        id: app-token
+        with:
+          client-id: ${{ env.APP_CLIENT_ID }}
+          permission-contents: write
+          permission-issues: write
+          permission-pull-requests: write
+      - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+          skip-github-release: true
 
   publish-hca-schema-validator:
     needs: release-please
@@ -75,6 +111,83 @@ jobs:
           # publishes succeeding (tools on the schema, mcp on the other three)
           # would be locked out of dispatch entirely.
           skip-existing: true
+
+  # The Batch image installs the validator from services/hca-schema-validator/uv.lock, which can move only once the new
+  # wheel is on PyPI (#911). A workflow_dispatch run reports no release, so it opens nothing.
+  batch-lock-pr:
+    needs: [release-please, publish-hca-schema-validator]
+    if: needs['release-please'].outputs.hca_schema_validator_release == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      VERSION: ${{ needs['release-please'].outputs.hca_schema_validator_version }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@11f9893b081a58869d3b5fccaea48c9e9e46f990 # v8.3.2
+        with:
+          version: "0.10.9"
+          python-version: "3.11"
+
+      - name: Check whether the Batch service's range admits the release
+        id: range
+        run: |
+          admits=$(uv run --no-project --with packaging python scripts/batch_lock_admits.py "$VERSION")
+          echo "admits=$admits" >> "$GITHUB_OUTPUT"
+
+      # PyPI's index can take a moment to list the new version, and uv caches the index it read.
+      - name: Move the lock
+        if: steps.range.outputs.admits == 'true'
+        working-directory: services/hca-schema-validator
+        run: |
+          until uv lock --refresh-package hca-schema-validator --upgrade-package "hca-schema-validator==$VERSION"; do
+            [ "$SECONDS" -lt 300 ] || exit 1
+            sleep 20
+          done
+
+      # Only now, so that the steps above, which run code from PyPI, never see the token.
+      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        id: app-token
+        with:
+          client-id: ${{ env.APP_CLIENT_ID }}
+          permission-contents: write
+          permission-issues: write
+          permission-pull-requests: write
+
+      # A re-run pushes over its own branch and keeps the pull request that is already open.
+      - name: Open the pull request
+        if: steps.range.outputs.admits == 'true'
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          branch="build/batch-lock-$VERSION"
+          title="build(hca-schema-validator-service): move the Batch lock to validator $VERSION"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git commit -m "$title" services/hca-schema-validator/uv.lock
+          gh auth setup-git
+          git push --force origin "$branch"
+          # --head also matches a fork's branch of the same name.
+          if [ -z "$(gh pr list --head "$branch" --json isCrossRepository --jq '.[] | select(.isCrossRepository | not)')" ]; then
+            gh pr create --base main --head "$branch" --title "$title" --body \
+              "Moves the Batch image to \`hca-schema-validator\` $VERSION, which was just published. Merging this does not deploy the image: see \"Updating hca-schema-validator in the Batch Service\" in \`CLAUDE.md\`."
+          fi
+
+      - name: Open an issue when the range needs widening
+        if: steps.range.outputs.admits == 'false'
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          gh issue create \
+            --title "hca-schema-validator-service: widen the validator range so the Batch image can install $VERSION" \
+            --body "\`hca-schema-validator\` $VERSION is published, but the range in \`services/hca-schema-validator/pyproject.toml\` does not admit it, so the Batch image keeps the older validator. Follow \"A release that crosses the constraint\" under \"Updating hca-schema-validator in the Batch Service\" in \`CLAUDE.md\`."
 
   publish-hca-metadata-schema:
     needs: release-please
