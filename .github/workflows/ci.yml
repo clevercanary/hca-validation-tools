@@ -9,10 +9,12 @@ name: CI
 # extension layer) plus a GOOGLE_SERVICE_ACCOUNT secret, so it can't run on a
 # plain PR runner. Revisit as a separate gated job.
 
+# release-please.yml starts this workflow by workflow_dispatch on the pull requests it opens (#912).
 on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -100,8 +102,8 @@ jobs:
           version: "0.10.9"
           python-version: "3.11"
           enable-cache: false
-      - name: Test the check
-        run: uv run --no-project --with 'packaging>=26.3' --with pytest pytest scripts/test_check_sibling_deps.py -v
+      - name: Test the release scripts
+        run: uv run --no-project --with 'packaging>=26.3' --with pytest pytest scripts/test_check_sibling_deps.py scripts/test_batch_lock_admits.py -v
       - name: Build the published packages
         run: |
           jq -r '.packages | keys[]' release-please-config.json | while IFS= read -r package; do
