@@ -10,7 +10,8 @@ permissions:
   contents: read
 
 env:
-  # The GitHub App that opens the pull requests: see the Release Policy in CLAUDE.md. A Client ID is not a secret.
+  # The GitHub App that opens the pull requests: see the Release Policy in CLAUDE.md. A Client ID is not a secret. The
+  # App gives a token only to a job in the release-bot environment, so don't run code from PyPI or npm in one.
   APP_CLIENT_ID: Iv23liYkrEq38t8AmYSh
 
 jobs:
@@ -21,6 +22,7 @@ jobs:
   release-please:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    environment: release-bot
     permissions:
       id-token: write
     outputs:
@@ -47,6 +49,7 @@ jobs:
   release-prs:
     needs: release-please
     runs-on: ubuntu-latest
+    environment: release-bot
     permissions:
       id-token: write
     steps:
@@ -114,20 +117,20 @@ jobs:
 
   # The Batch image installs the validator from services/hca-schema-validator/uv.lock, which can move only once the new
   # wheel is on PyPI (#911). A workflow_dispatch run reports no release, so it opens nothing.
-  batch-lock-pr:
+  batch-lock:
     needs: [release-please, publish-hca-schema-validator]
     if: needs['release-please'].outputs.hca_schema_validator_release == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      id-token: write
+    outputs:
+      admits: ${{ steps.range.outputs.admits }}
+      patch: ${{ steps.lock.outputs.patch }}
     env:
       VERSION: ${{ needs['release-please'].outputs.hca_schema_validator_version }}
     steps:
       - name: Checkout code
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
-        with:
-          persist-credentials: false
 
       - name: Install uv
         uses: astral-sh/setup-uv@11f9893b081a58869d3b5fccaea48c9e9e46f990 # v8.3.2
@@ -143,6 +146,7 @@ jobs:
 
       # PyPI's index can take a moment to list the new version, and uv caches the index it read.
       - name: Move the lock
+        id: lock
         if: steps.range.outputs.admits == 'true'
         working-directory: services/hca-schema-validator
         run: |
@@ -150,8 +154,22 @@ jobs:
             [ "$SECONDS" -lt 300 ] || exit 1
             sleep 20
           done
+          {
+            echo "patch<<END_OF_PATCH"
+            git diff -- uv.lock
+            echo "END_OF_PATCH"
+          } >> "$GITHUB_OUTPUT"
 
-      # Only now, so that the steps above, which run code from PyPI, never see the token.
+  # Takes only the lock's diff from the job above, which runs code from PyPI and so gets no token.
+  batch-lock-pr:
+    needs: [release-please, batch-lock]
+    runs-on: ubuntu-latest
+    environment: release-bot
+    permissions:
+      id-token: write
+    env:
+      VERSION: ${{ needs['release-please'].outputs.hca_schema_validator_version }}
+    steps:
       - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         id: app-token
         with:
@@ -160,10 +178,16 @@ jobs:
           permission-issues: write
           permission-pull-requests: write
 
+      - name: Checkout code
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+
       # A re-run pushes over its own branch and keeps the pull request that is already open.
       - name: Open the pull request
-        if: steps.range.outputs.admits == 'true'
+        if: needs.batch-lock.outputs.admits == 'true'
         env:
+          PATCH: ${{ needs.batch-lock.outputs.patch }}
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
           branch="build/batch-lock-$VERSION"
@@ -171,8 +195,8 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -c "$branch"
+          printf '%s\n' "$PATCH" | git apply --include=services/hca-schema-validator/uv.lock
           git commit -m "$title" services/hca-schema-validator/uv.lock
-          gh auth setup-git
           git push --force origin "$branch"
           # --head also matches a fork's branch of the same name.
           if [ -z "$(gh pr list --head "$branch" --json isCrossRepository --jq '.[] | select(.isCrossRepository | not)')" ]; then
@@ -181,7 +205,7 @@ jobs:
           fi
 
       - name: Open an issue when the range needs widening
-        if: steps.range.outputs.admits == 'false'
+        if: needs.batch-lock.outputs.admits == 'false'
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
