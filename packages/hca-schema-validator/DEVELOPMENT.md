@@ -100,7 +100,7 @@ ontology data files and overlay them at runtime.
 
 ### How to add/update an ontology overlay
 
-Prerequisites: Python 3.10+, Docker, ~1GB disk for OWL files.
+Prerequisites: Python 3.11+, Docker, ~1GB disk for OWL files.
 
 1. **Clone CZI's ontology-guide repo** (contains the build pipeline):
    ```bash

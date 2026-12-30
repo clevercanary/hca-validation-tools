@@ -47,7 +47,7 @@ def _type_display(annotation) -> str:
     if origin is list:
         inner = args[0].__name__ if args else "?"
         return f"list[{inner}]"
-    # Optional[X] shows as Union[X, None] or X | None (types.UnionType on 3.10+)
+    # Optional[X] shows as Union[X, None] or X | None (types.UnionType)
     if (origin is typing.Union or isinstance(annotation, types.UnionType)) and type(None) in args:
         non_none = [a for a in args if a is not type(None)]
         if len(non_none) == 1:

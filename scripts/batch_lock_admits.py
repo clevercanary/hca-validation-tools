@@ -4,9 +4,9 @@ uv run --no-project --with packaging python scripts/batch_lock_admits.py <versio
 """
 
 import sys
+import tomllib
 from pathlib import Path
 
-import tomllib
 from packaging.requirements import Requirement
 
 SERVICE_PYPROJECT = Path(__file__).resolve().parent.parent / "services/hca-schema-validator/pyproject.toml"

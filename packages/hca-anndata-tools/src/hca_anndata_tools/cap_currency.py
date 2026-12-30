@@ -48,8 +48,7 @@ def _read_cap(path: Path) -> tuple[bool, dict | None]:
 def _when(fields: dict, which: str) -> datetime:
     if fields["publication_timestamp"] is None:
         raise Refusal(f"the {which}'s CAP block has no publication_timestamp, so the two cannot be ordered")
-    # CAP writes ISO 8601 with a trailing Z, which Python 3.10 does not parse.
-    return datetime.fromisoformat(fields["publication_timestamp"].replace("Z", "+00:00"))
+    return datetime.fromisoformat(fields["publication_timestamp"])
 
 
 def _status(current: dict | None, export: dict | None, cap_url: str) -> Status:

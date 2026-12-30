@@ -1,5 +1,5 @@
 {
-  "pythonVersion": "3.10",
+  "pythonVersion": "3.11",
   "typeCheckingMode": "basic",
   "include": [
     "packages/hca-anndata-tools/src",
@@ -25,9 +25,5 @@
   "reportAttributeAccessIssue": "none",
   "reportOperatorIssue": "none",
   "reportGeneralTypeIssues": "none",
-  "reportInvalidTypeArguments": "none",
-  "executionEnvironments": [
-    { "root": "services/dataset-validator/src", "pythonVersion": "3.11" },
-    { "root": "services/hca-schema-validator/src", "pythonVersion": "3.11" }
-  ]
+  "reportInvalidTypeArguments": "none"
 }
