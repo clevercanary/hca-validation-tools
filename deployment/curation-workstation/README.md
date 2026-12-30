@@ -184,7 +184,9 @@ the curator for everything in the curator's home.
 - This repo, cloned at the pinned commit into the curator's home, with
   `uv sync` in `packages/hca-anndata-mcp` and `packages/hca-tracker-mcp`,
   taking only releases no newer than the pinned commit.
-- The curator's `.mcp.json` (both MCP servers) and `~/.aws/config`: the
+- The curator's `.mcp.json`: both MCP servers, with a 12-hour limit on one
+  `hca-anndata-mcp` call, so that Claude Code does not end a long write.
+- The curator's `~/.aws/config`: the
   region, regional STS endpoints, the ODP writer profile, assumed with the
   instance's own credentials, and the `tracker-upload` profile, whose key the
   operator adds. `~/.hca-smart-sync/config.yaml` names that profile for

@@ -15,11 +15,19 @@ Point an MCP client at the venv binary directly, not at a wrapper command:
 {
   "mcpServers": {
     "hca-anndata-mcp": {
-      "command": "/abs/path/to/packages/hca-anndata-mcp/.venv/bin/hca-anndata-mcp"
+      "command": "/abs/path/to/packages/hca-anndata-mcp/.venv/bin/hca-anndata-mcp",
+      "timeout": 43200000
     }
   }
 }
 ```
+
+`timeout` is how long one tool call may take, in milliseconds: 12 hours here.
+Without it, Claude Code ends a call that sends nothing for 30 minutes. A read,
+such as `validate_schema`, reports every minute that it is still running. While
+writes run, such as `compress_h5ad`, the server reports nothing, for them or for
+any call waiting for them, so set a limit longer than all the writes you queue at
+once.
 
 `uv run hca-anndata-mcp` (like `poetry run` before it) does not work here. An MCP
 client needs a stable executable to spawn, and a wrapper command that resolves

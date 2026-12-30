@@ -83,6 +83,11 @@ A tool's label does not depend on its arguments. `get_descriptive_stats` reads o
 23. A slow read takes a slot in the slow lane, a fast read in the fast lane (rule 4). A fast read never waits for a slow read's slot, and while S slow reads run, a further slow read waits for one of the S to end. The label is the time a read can take, not its memory: memory is rule 24's job, because a fast read on a large file can hold gigabytes.
 24. A worker reports its pid and held memory with every result, returned, or raised as an `Exception` (`scheduling.Returned`, `scheduling.Raised`); after a `BaseException` such as `SystemExit` it reports nothing and is not retired. When the held memory is above `HCA_ANNDATA_MCP_RETIRE_GIB` (default 3 GiB, a positive number), the wrapper retires that worker before it returns the result (`scheduling.retire`). It takes the worker off the end of anyio's idle list, where `run_sync` has just put it, checks its pid, drops it from anyio's set of workers, and kills it, with no `await` between the result arriving and the kill, so no other call can have taken the worker; a pid that does not match raises. This reaches into anyio's private `_process_pool_workers` and `_process_pool_idle_workers`, so `anyio` is pinned below 5 and a test fails if either moves. Held memory, not peak: on Linux a new process's `ru_maxrss` starts at the server's own peak.
 
+### Long calls
+
+25. The server sends a progress notification every minute while a tool call waits or runs (`progress.ProgressMiddleware`), so a client that ends a silent call does not end a long read. A running write blocks the event loop (rule 8), so no call gets one until it ends: not the write, nor a read waiting for it. Writes that queue run one after another with nothing sent in between, not even the first one's result. A client therefore needs a time limit for this server that is longer than all the writes it may queue at once; the package README and `deployment/curation-workstation/setup-curator.sh` set one. That limit is also what ends a hung read (rule 22), because the notifications come from a timer and do not show that the worker is advancing.
+26. A client that ends a call at its own time limit may not tell the server. Claude Code sends no `notifications/cancelled` then, so a read it gave up on runs to its end and holds its slot and the gate until it returns (rule 22).
+
 ## What this contract does not promise
 
 - **No coordination between processes.** Two Claude sessions each run their own server, and a script or the CLI is a third process. A write in one can overlap a read or a write in another, exactly as today. The optional per-file `flock` in #896 covers that later.
@@ -93,7 +98,7 @@ A tool's label does not depend on its arguments. `get_descriptive_stats` reads o
 
 ## Moving on to #895
 
-#895 lets writes overlap reads once #894 publishes snapshots only when complete. Moving on means replacing rules 9 and 10 with #895's write mutex. Rules 1 to 7, 11 to 21, 23 and 24 carry over, and so does rule 22's first point, that a hung read holds its slot until the client cancels it.
+#895 lets writes overlap reads once #894 publishes snapshots only when complete. Moving on means replacing rules 9 and 10 with #895's write mutex. Rules 1 to 7, 11 to 21, 23, 24 and 26 carry over, and so do rule 22's first point, that a hung read holds its slot until the client cancels it, and rule 25's first sentence.
 
 ## Definition of done
 
@@ -108,6 +113,7 @@ A tool's label does not depend on its arguments. `get_descriptive_stats` reads o
 - [x] A fast read returns while the slow lane is full, and a further slow read waits (rules 4, 23). Test: the lane test, which fails with one shared limiter. (#899)
 - [x] A worker holding more than the limit leaves anyio's pool, also when its read raises; one below it stays; 50 retirements leave no process or open file behind (rule 24). Tests: the retirement tests. (#899)
 - [x] `HCA_ANNDATA_MCP_SLOW_WORKERS` set to `0`, to N or above, or to `abc`, and `HCA_ANNDATA_MCP_READ_WORKERS` set to `1`, stop the server at startup with a message naming the variable (rule 4). (#899)
+- [x] A client hears progress while a read runs in a worker, and the server's own tools send it (rule 25). Tests: the progress tests.
 - Moved to #904: a memory budget for slow reads, and defaults set from peak memory measured on the workstation (No memory guard per file).
 
 ## Not yet confirmed
@@ -116,4 +122,4 @@ A tool's label does not depend on its arguments. `get_descriptive_stats` reads o
 - Throughput at S = 8 on the workstation itself; #899's measurement ran on a 10-core Mac (rule 4).
 - How often each tool's worker is retired on the workstation's multi-GB files (rule 16); watch it during #899's How to verify step 2.
 - The workstation's core count from `lscpu`; 8 cores with two threads is AWS's published `r7i.4xlarge` layout.
-- Whether Claude Code sends `notifications/cancelled` when a call is interrupted.
+- Whether Claude Code sends `notifications/cancelled` when a person interrupts a call. It does not when a call reaches its time limit (rule 26).
