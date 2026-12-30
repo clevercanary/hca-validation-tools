@@ -961,6 +961,36 @@ def test_set_uns_writes_what_a_write_of_the_file_loaded_whole_does(matrices_h5ad
     assert result["equal"] is True, result
 
 
+@pytest.mark.parametrize("has_raw", [True, False], ids=["raw", "no raw"])
+@pytest.mark.parametrize("write_copy", [_write_backed, _set_title], ids=["write_h5ad backed", "set_uns"])
+def test_a_file_without_x_is_written_as_when_loaded_whole(matrices_h5ad, tmp_path, h5_reads, write_copy, has_raw):
+    path, expected = tmp_path / "no-x.h5ad", tmp_path / "expected.h5ad"
+    adata = ad.read_h5ad(matrices_h5ad)
+    adata.X = None
+    adata.uns["title"] = "New title"
+    adata.obs["batch"] = ["a", "b"] * 11 + ["a"]
+    adata.obsm["X_umap"], adata.varm["PCs"] = np.ones((23, 2)), np.ones((9, 3))
+    adata.obsp["near"], adata.varp["near"] = sp.eye(23, format="csr"), sp.eye(9, format="csr")
+    if not has_raw:
+        del adata.raw
+    adata.write_h5ad(path)
+    ad.read_h5ad(path).write_h5ad(expected)
+    h5_reads.clear()
+
+    output = write_copy(path)
+
+    matrices = ("raw/X/", "layers/counts_csr/", "layers/counts_csc/")
+    copied = [read for read in h5_reads if read.file == str(path) and read.name.startswith(matrices)]
+    assert copied != []
+    assert max(read.values for read in copied) <= PIECE
+    result = compare_h5ad(str(expected), output, ignore=["uns/provenance"])
+    assert result["equal"] is True, result
+    with h5py.File(expected) as wanted, h5py.File(output) as written:
+        assert "X" not in written
+        assert set(written) == set(wanted)
+        assert dict(written.attrs) == dict(wanted.attrs)
+
+
 def test_write_h5ad_backed_keeps_each_sparse_array(matrices_h5ad):
     output = _write_backed(matrices_h5ad)
 

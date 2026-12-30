@@ -645,14 +645,18 @@ def _write_backed(
     adata.strings_to_categoricals()
     if adata.raw is not None:
         adata.strings_to_categoricals(adata.raw.var)
+    dataset_kwargs = {"compression": compression, "compression_opts": compression_opts}
     with h5py.File(output_path, "w") as f:
-        write_dispatched(
-            f,
-            "/",
-            adata,
-            _copy_sparse_in_pieces,
-            dataset_kwargs={"compression": compression, "compression_opts": compression_opts},
-        )
+        if "X" in adata.file:
+            write_dispatched(f, "/", adata, _copy_sparse_in_pieces, dataset_kwargs=dataset_kwargs)
+            return
+        # anndata's writer reads adata.X, which raises on a backed file without one, so write the rest here.
+        f.attrs.update({"encoding-type": "anndata", "encoding-version": "0.1.0"})
+        for key in ("obs", "var", "raw"):
+            if (elem := getattr(adata, key)) is not None:
+                write_dispatched(f, key, elem, _copy_sparse_in_pieces, dataset_kwargs=dataset_kwargs)
+        for key in ("obsm", "varm", "obsp", "varp", "layers", "uns"):
+            write_dispatched(f, key, dict(getattr(adata, key)), _copy_sparse_in_pieces, dataset_kwargs=dataset_kwargs)
 
 
 def write_h5ad(

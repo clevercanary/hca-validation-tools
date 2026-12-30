@@ -262,8 +262,10 @@ pin moves; (e) `write._write_backed` repeats the steps that anndata 0.11's
 `write_h5ad` runs before it writes, and its `_copy_sparse_in_pieces` writes an
 on-disk sparse matrix with the arrays and attributes that
 `write_sparse_dataset` and `write_sparse_compressed` write, so compare each
-pair again as well. A test writes one file through both paths and requires
-the two outputs to compare equal.
+pair again as well. For a file with no `X`, `_write_backed` names each other
+element that anndata's `write_anndata` writes, so compare those lists too. Tests
+write a file through both paths, with and without `X`, and require the two
+outputs to compare equal.
 
 ## The tool taxonomy
 
