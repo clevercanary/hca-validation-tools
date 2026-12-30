@@ -1,9 +1,11 @@
 """Shared fixtures for hca-anndata-tools tests."""
 
 from pathlib import Path
+from typing import NamedTuple
 
 import anndata as ad
 import h5py
+import numpy as np
 import pytest
 
 from hca_anndata_tools.testing import create_cellxgene_h5ad, create_sample_h5ad
@@ -118,3 +120,31 @@ def _unique_snapshot_timestamps(monkeypatch):
         "generate_timestamp",
         lambda: (base + timedelta(seconds=next(counter))).strftime("%Y-%m-%d-%H-%M-%S"),
     )
+
+
+class H5Read(NamedTuple):
+    file: str
+    name: str
+    method: str
+    values: int
+
+
+@pytest.fixture
+def h5_reads(monkeypatch) -> list[H5Read]:
+    """Every read of an h5py dataset from here on, in order."""
+    reads: list[H5Read] = []
+
+    def record(method: str) -> None:
+        original = getattr(h5py.Dataset, method)
+
+        def wrapper(self, *args, **kwargs):
+            result = original(self, *args, **kwargs)
+            values = np.size(result) if method == "__getitem__" else self.size
+            reads.append(H5Read(self.file.filename, self.name.lstrip("/"), method, values))
+            return result
+
+        monkeypatch.setattr(h5py.Dataset, method, wrapper)
+
+    for method in ("__array__", "read_direct", "__getitem__"):
+        record(method)
+    return reads

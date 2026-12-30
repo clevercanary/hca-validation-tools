@@ -10,7 +10,7 @@ run once against files up to 27 GB — untested, and outside the HCA schema, so
 Deliberately not an extension of :func:`~hca_anndata_tools.edit.set_uns`.
 That tool addresses a flat top-level key, so a nested path is inexpressible in
 its signature under any flag; it also validates against the HCA schema
-registry, materializes the whole file, and writes one field per call. Only the
+registry, rewrites the whole file, and writes one field per call. Only the
 registry gate is about schema — the rest are why this is a separate entry
 point (#629). Where scope is only "write a non-schema top-level key", a flag on
 ``set_uns`` would have been the right answer.
