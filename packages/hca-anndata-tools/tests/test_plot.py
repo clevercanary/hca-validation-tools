@@ -83,12 +83,13 @@ COLUMN = 4
 CHUNK = 20
 
 
-def _file(tmp_path, fmt: str, *, raw=None, genes=None, **obs_columns) -> str:
+def _file(tmp_path, fmt: str, *, raw=None, genes=None, raw_genes=None, **obs_columns) -> str:
     """A file of ``COUNTS`` stored as ``fmt``, with layers, a UMAP, a category and a number."""
     n = len(COUNTS)
     columns = {"group": pd.Categorical(["a", "b", "c"] * 7 + ["a", "b"]), "score": np.linspace(0, 1, n)}
     obs = pd.DataFrame(columns | obs_columns, index=[f"c{i}" for i in range(n)])
-    path = write_matrix_h5ad(tmp_path / f"{fmt}.h5ad", COUNTS, fmt, raw=raw, obs=obs, var_index=genes)
+    path = tmp_path / f"{fmt}.h5ad"
+    write_matrix_h5ad(path, COUNTS, fmt, raw=raw, obs=obs, var_index=genes, raw_var_index=raw_genes)
     add_layers(path)
     with h5py.File(path, "a") as f:
         write_elem(f, "obsm/X_umap", np.random.default_rng(6).random((n, 2)))
@@ -174,12 +175,17 @@ def test_coloring_by_a_gene_reads_only_its_column(tmp_path, h5_reads, fmt, expec
     assert sizes == {name: [values] for name, values in expected.items()}
 
 
-def test_a_gene_listed_twice_is_refused_by_name(tmp_path):
-    path = _file(tmp_path, "csr", genes=[GENE, GENE, *"abcdefg"])
+@pytest.mark.parametrize(
+    ("names", "listed_in"),
+    [({"genes": [GENE, GENE, *"abcdefg"]}, "var"), ({"raw": COUNTS, "raw_genes": [GENE, GENE, *"abcdefg"]}, "raw.var")],
+    ids=["var", "raw.var"],
+)
+def test_a_gene_listed_twice_is_refused_by_name(tmp_path, names, listed_in):
+    path = _file(tmp_path, "csr", **names)
 
     result = plot_embedding(path, color=GENE)
 
-    assert result == {"error": "gene 'g4' is listed more than once in var, so its values are ambiguous"}
+    assert result == {"error": f"gene 'g4' is listed more than once in {listed_in}, so its values are ambiguous"}
 
 
 def test_a_name_in_both_obs_and_var_is_refused(tmp_path):

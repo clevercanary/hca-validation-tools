@@ -961,6 +961,18 @@ def test_set_uns_writes_what_a_write_of_the_file_loaded_whole_does(matrices_h5ad
     assert result["equal"] is True, result
 
 
+def _storage(f: h5py.File) -> dict[str, tuple]:
+    """Each dataset's compression, its level and its chunks, without our provenance."""
+    stored = {}
+
+    def add(name: str, item) -> None:
+        if isinstance(item, h5py.Dataset) and not name.startswith("uns/provenance"):
+            stored[name] = (item.compression, item.compression_opts, item.chunks)
+
+    f.visititems(add)
+    return stored
+
+
 @pytest.mark.parametrize("has_raw", [True, False], ids=["raw", "no raw"])
 @pytest.mark.parametrize("write_copy", [_write_backed, _set_title], ids=["write_h5ad backed", "set_uns"])
 def test_a_file_without_x_is_written_as_when_loaded_whole(matrices_h5ad, tmp_path, h5_reads, write_copy, has_raw):
@@ -974,7 +986,7 @@ def test_a_file_without_x_is_written_as_when_loaded_whole(matrices_h5ad, tmp_pat
     if not has_raw:
         del adata.raw
     adata.write_h5ad(path)
-    ad.read_h5ad(path).write_h5ad(expected)
+    ad.read_h5ad(path).write_h5ad(expected, compression="gzip", compression_opts=4)
     h5_reads.clear()
 
     output = write_copy(path)
@@ -989,6 +1001,9 @@ def test_a_file_without_x_is_written_as_when_loaded_whole(matrices_h5ad, tmp_pat
         assert "X" not in written
         assert set(written) == set(wanted)
         assert dict(written.attrs) == dict(wanted.attrs)
+        storage = _storage(written)
+        assert storage == _storage(wanted)
+        assert {storage[f"layers/counts_{fmt}/data"][0] for fmt in ("csr", "csc")} == {"gzip"}
 
 
 def test_write_h5ad_backed_keeps_each_sparse_array(matrices_h5ad):

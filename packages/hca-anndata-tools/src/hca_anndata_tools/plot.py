@@ -20,7 +20,8 @@ def _gene_values(source: AnnData | Raw, gene: str) -> np.ndarray:
     """The gene's value in each cell, read from the on-disk ``X`` of a backed AnnData or of its ``raw``."""
     column = source.var_names.get_loc(gene)
     if not isinstance(column, int):
-        raise Refusal(f"gene {gene!r} is listed more than once in var, so its values are ambiguous")
+        listed_in = "raw.var" if isinstance(source, Raw) else "var"
+        raise Refusal(f"gene {gene!r} is listed more than once in {listed_in}, so its values are ambiguous")
     matrix = cast("CSRDataset | CSCDataset | h5py.Dataset", source.X)
     if isinstance(matrix, CSRDataset):
         values = np.zeros(matrix.shape[0], dtype=matrix.dtype)
