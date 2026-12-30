@@ -2,9 +2,45 @@
 
 import base64
 import io
+from typing import cast
 
+import h5py
+import numpy as np
+import pandas as pd
+from anndata import AnnData, Raw
+from anndata.abc import CSCDataset, CSRDataset
+
+from ._errors import Refusal
 from ._io import open_h5ad
+from .qc import DEFAULT_CHUNK_NNZ, chunk_bounds
 from .write import resolve_latest
+
+
+def _gene_values(source: AnnData | Raw, gene: str) -> np.ndarray:
+    """The gene's value in each cell, read from the on-disk ``X`` of a backed AnnData or of its ``raw``."""
+    column = source.var_names.get_loc(gene)
+    if not isinstance(column, int):
+        raise Refusal(f"gene {gene!r} is listed more than once in var, so its values are ambiguous")
+    matrix = cast("CSRDataset | CSCDataset | h5py.Dataset", source.X)
+    if isinstance(matrix, CSRDataset):
+        values = np.zeros(matrix.shape[0], dtype=matrix.dtype)
+        for start, stop in chunk_bounds(matrix.group["indptr"][:], DEFAULT_CHUNK_NNZ):
+            values[start:stop] = matrix[start:stop][:, [column]].toarray().ravel()
+        return values
+    if isinstance(matrix, CSCDataset):
+        return matrix[:, column : column + 1].toarray().ravel()
+    return matrix[:, column]
+
+
+def _drawn_from(adata: AnnData, color: str, basis: str) -> AnnData:
+    """What scanpy draws: ``adata``, or for a gene an in-memory AnnData that holds its values as an obs column."""
+    source = adata if adata.raw is None else adata.raw
+    # scanpy refuses each of these itself: a name in both obs and var, one in neither, and an unknown embedding.
+    is_gene = color in source.var_names and color not in adata.obs.columns
+    if not is_gene or not {basis, f"X_{basis}"} & set(adata.obsm):
+        return adata
+    obs = pd.DataFrame({color: _gene_values(source, color)}, index=adata.obs_names)
+    return AnnData(obs=obs, obsm=dict(adata.obsm))  # pyright: ignore[reportArgumentType]
 
 
 def plot_embedding(
@@ -51,8 +87,7 @@ def plot_embedding(
         import matplotlib.pyplot as plt
         import scanpy as sc
 
-        # Full read required — scanpy plotting needs in-memory data
-        with open_h5ad(path, backed=None) as adata:
+        with open_h5ad(path, backed="r") as adata:
             basis = embedding.replace("X_", "")
             plot_title = title or f"{color} — {embedding}"
 
@@ -68,7 +103,7 @@ def plot_embedding(
                 kwargs["palette"] = palette
 
             fig, ax = plt.subplots(figsize=(width, height))
-            sc.pl.embedding(adata, ax=ax, **kwargs)  # pyright: ignore[reportArgumentType]
+            sc.pl.embedding(_drawn_from(adata, color, basis), ax=ax, **kwargs)  # pyright: ignore[reportArgumentType]
 
         with io.BytesIO() as buf:
             fig.savefig(buf, format="png", dpi=dpi, bbox_inches="tight")

@@ -202,8 +202,7 @@ def set_uns(
                 if bad:
                     return {"error": f"Invalid value for '{field}': list elements must be non-empty"}
 
-        # Open file in memory for editing
-        with open_h5ad(path, backed=None) as adata:
+        with open_h5ad(path, backed="r") as adata:
             # Cross-validation for specific fields
             if field == "batch_condition" and validated_value is not None:
                 obs_cols = set(adata.obs.columns)

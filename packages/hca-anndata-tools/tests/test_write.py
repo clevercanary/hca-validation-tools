@@ -7,7 +7,6 @@ import os
 import re
 import shutil
 from pathlib import Path
-from typing import NamedTuple
 
 import anndata as ad
 import h5py
@@ -21,6 +20,7 @@ from anndata.io import read_elem, sparse_dataset
 from hca_anndata_tools import _pieces, write
 from hca_anndata_tools._io import open_h5ad
 from hca_anndata_tools.compare import compare_h5ad
+from hca_anndata_tools.edit import set_uns
 from hca_anndata_tools.testing import (
     add_layers,
     assert_no_snapshot_written,
@@ -935,36 +935,30 @@ def test_the_hook_hands_anything_else_to_anndatas_writer(tmp_path, elem):
     assert passed is elem
 
 
-class _Read(NamedTuple):
-    file: str
-    name: str
-    method: str
-    values: int
+def _set_title(path) -> str:
+    result = set_uns(str(path), "title", "New title")
+    assert "error" not in result, result
+    return result["output_path"]
 
 
-def test_write_h5ad_backed_never_reads_a_sparse_array_whole(matrices_h5ad, monkeypatch):
-    reads: list[_Read] = []
-
-    def record(method: str) -> None:
-        original = getattr(h5py.Dataset, method)
-
-        def wrapper(self, *args, **kwargs):
-            result = original(self, *args, **kwargs)
-            values = np.size(result) if method == "__getitem__" else self.size
-            reads.append(_Read(self.file.filename, self.name.lstrip("/"), method, values))
-            return result
-
-        monkeypatch.setattr(h5py.Dataset, method, wrapper)
-
-    for method in ("__array__", "read_direct", "__getitem__"):
-        record(method)
-
-    _write_backed(matrices_h5ad)
+@pytest.mark.parametrize("write_copy", [_write_backed, _set_title], ids=["write_h5ad backed", "set_uns"])
+def test_a_sparse_array_is_never_read_whole(matrices_h5ad, h5_reads, write_copy):
+    write_copy(matrices_h5ad)
 
     arrays = {f"{matrix}/{array}" for matrix in SPARSE_MATRICES for array in MATRIX_ARRAYS}
-    matrix_reads = [read for read in reads if read.file == str(matrices_h5ad) and read.name in arrays]
+    matrix_reads = [read for read in h5_reads if read.file == str(matrices_h5ad) and read.name in arrays]
     assert {read.name for read in matrix_reads} == arrays
     assert [read for read in matrix_reads if read.method != "__getitem__" or read.values > PIECE] == []
+
+
+def test_set_uns_writes_what_a_write_of_the_file_loaded_whole_does(matrices_h5ad, tmp_path):
+    loaded = ad.read_h5ad(matrices_h5ad)
+    loaded.uns["title"] = "New title"
+    expected = write_h5ad(loaded, str(matrices_h5ad), [_make_entry()], output_path=str(tmp_path / "expected.h5ad"))
+
+    result = compare_h5ad(expected["output_path"], _set_title(matrices_h5ad), ignore=["uns/provenance"])
+
+    assert result["equal"] is True, result
 
 
 def test_write_h5ad_backed_keeps_each_sparse_array(matrices_h5ad):
