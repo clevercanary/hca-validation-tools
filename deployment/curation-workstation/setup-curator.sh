@@ -52,7 +52,8 @@ cat > "$REPO_DIR/.mcp.json" <<EOF
   "mcpServers": {
     "hca-anndata-mcp": {
       "command": "$REPO_DIR/packages/hca-anndata-mcp/.venv/bin/hca-anndata-mcp",
-      "args": []
+      "args": [],
+      "timeout": 43200000
     },
     "hca-tracker": {
       "command": "$REPO_DIR/packages/hca-tracker-mcp/.venv/bin/hca-tracker-mcp",

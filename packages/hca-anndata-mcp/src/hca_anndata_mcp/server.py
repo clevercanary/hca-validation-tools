@@ -4,6 +4,7 @@ import os
 
 from fastmcp import FastMCP
 
+from hca_anndata_mcp.progress import ProgressMiddleware
 from hca_anndata_mcp.scheduling import Registrar, settings
 from hca_anndata_mcp.tools.backfill import backfill_obs_from_source
 from hca_anndata_mcp.tools.drop import drop_obs_columns
@@ -167,6 +168,7 @@ mcp = FastMCP(
     ),
 )
 
+mcp.add_middleware(ProgressMiddleware())
 registrar = Registrar(mcp, settings(os.environ))
 
 registrar.register(get_summary, kind="fast")

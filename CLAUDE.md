@@ -30,8 +30,8 @@ it governs; none repeats what the code already says.
   writes: which tools are reads and which are writes, how reads run in worker
   processes, how a write is kept from overlapping a read inside one server, and
   what a dead or cancelled worker returns. Governs
-  `packages/hca-anndata-mcp/src/hca_anndata_mcp/scheduling.py` and every tool
-  registration in `server.py`.
+  `packages/hca-anndata-mcp/src/hca_anndata_mcp/scheduling.py`, `progress.py`
+  beside it, and every tool registration in `server.py`.
 - **`docs/schema-version-contract.md`** — the LinkML schema version: where it
   lives, how it is bumped, and which schema changes are breaking. Governs every
   change under `packages/hca-metadata-schema/`, including whatever regenerates
