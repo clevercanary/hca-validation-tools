@@ -20,7 +20,7 @@ test-wheel:
 	@echo "Building wheel..."
 	uv build --wheel
 	@echo "Creating temp venv and installing wheel..."
-	python3 -m venv /tmp/hca-test-wheel
+	uv venv --clear --seed --python 3.11 /tmp/hca-test-wheel
 	/tmp/hca-test-wheel/bin/pip install --quiet dist/hca_schema_validator-*.whl pytest
 	@echo "Running tests against installed wheel..."
 	/tmp/hca-test-wheel/bin/python -m pytest tests/ -v

@@ -5,7 +5,7 @@ description = "HCA metadata schema: LinkML definitions and the Pydantic models g
 authors = [{ name = "Clever Canary", email = "dave@clevercanary.com" }]
 license = "MIT"
 readme = "README.md"
-requires-python = ">=3.10,<4.0"
+requires-python = ">=3.11,<4.0"
 # The generated models import only pydantic and the standard library. Keep it that way: this package
 # is what lets hca-anndata-tools use the schema without pulling in linkml.
 dependencies = [

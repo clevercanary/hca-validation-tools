@@ -107,11 +107,11 @@ def _unique_snapshot_timestamps(monkeypatch):
     generate_output_path directly and so bypass this fixture.
     """
     import itertools
-    from datetime import datetime, timedelta, timezone
+    from datetime import UTC, datetime, timedelta
 
     from hca_anndata_tools import write as write_module
 
-    base = datetime.now(timezone.utc)
+    base = datetime.now(UTC)
     counter = itertools.count()
     monkeypatch.setattr(
         write_module,

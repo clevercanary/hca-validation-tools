@@ -16,7 +16,7 @@ import subprocess
 import sys
 from collections.abc import Callable, Sequence
 from dataclasses import asdict, dataclass, fields
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Literal, cast, get_args
@@ -489,7 +489,7 @@ def apply_cap_validator(file_path: Path) -> ValidationToolReport:
     Returns:
         Validation report
     """
-    started_at = datetime.now(timezone.utc)
+    started_at = datetime.now(UTC)
 
     # Determine script path from env var or default (co-located script)
     script_path = os.environ.get(CAP_VALIDATOR_SCRIPT) or str(get_default_cap_validator_script_path())
@@ -510,7 +510,7 @@ def apply_cap_validator(file_path: Path) -> ValidationToolReport:
         logger.error("%s (script: %s)", message, script_path)
         validator_output = {"valid": False, "errors": [message], "warnings": []}
 
-    finished_at = datetime.now(timezone.utc)
+    finished_at = datetime.now(UTC)
     return ValidationToolReport(
         valid=validator_output["valid"],
         errors=validator_output["errors"],
@@ -582,7 +582,7 @@ def apply_external_validator(
         - The default uv project should contain the script at src/{default_package_name}/{default_script_name}
     """
 
-    started_at = datetime.now(timezone.utc)
+    started_at = datetime.now(UTC)
 
     # Get path of validator script from environment, if present
     validator_script_path = os.environ.get(script_path_var)
@@ -615,7 +615,7 @@ def apply_external_validator(
         logger.error(message)
         validator_output = {"valid": False, "errors": [message], "warnings": []}
 
-    finished_at = datetime.now(timezone.utc)
+    finished_at = datetime.now(UTC)
 
     return ValidationToolReport(
         valid=validator_output["valid"],
@@ -857,7 +857,7 @@ def main() -> int:
     configure_logging()
 
     # Initialize validation tracking variables
-    start_time = datetime.now(timezone.utc)
+    start_time = datetime.now(UTC)
     validation_message: ValidationMessage | None = None
     exit_code = 1  # Default to failure
     work_dir: Path | None = None
@@ -974,7 +974,7 @@ def main() -> int:
         # truncation. We send a stub report so the SNS payload schema (which
         # requires the cellxgene field) stays satisfied. Re-enable by wiring
         # apply_cellxgene_validator back in. See #382.
-        now_iso = datetime.now(timezone.utc).isoformat()
+        now_iso = datetime.now(UTC).isoformat()
         cellxgene_validation_report = ValidationToolReport(
             valid=True,
             errors=[],

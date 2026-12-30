@@ -5,7 +5,7 @@ description = "MCP server for interactive exploration of AnnData h5ad files"
 authors = [{ name = "Clever Canary", email = "dave@clevercanary.com" }]
 license = "MIT"
 readme = "README.md"
-requires-python = ">=3.10,<4.0"
+requires-python = ">=3.11,<4.0"
 # The sibling bounds below are what ship to PyPI. They must stay bounded: uv
 # strips [tool.uv.sources] at build time, so a sibling listed without a version
 # constraint would publish as an unbounded Requires-Dist.

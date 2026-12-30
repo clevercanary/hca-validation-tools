@@ -3,7 +3,7 @@ name = "hca-validation-shared"
 version = "0.1.0"
 description = "Shared data dictionary generation for HCA validation tools"
 authors = [{ name = "Clever Canary", email = "dave@clevercanary.com" }]
-requires-python = ">=3.10,<4.0"
+requires-python = ">=3.11,<4.0"
 dependencies = [
     # Capped below 1.10: linkml-runtime 1.10 removed Format.JSON, which the
     # exact-pinned linkml==1.9.2 calls at import time. linkml 1.9.2's own

@@ -5,7 +5,7 @@ description = "MCP server to list, download and report on atlas files from the H
 authors = [{ name = "Clever Canary", email = "dave@clevercanary.com" }]
 license = "MIT"
 readme = "README.md"
-requires-python = ">=3.10,<4.0"
+requires-python = ">=3.11,<4.0"
 # Not published to PyPI (see "Private packages" in CLAUDE.md). The sibling
 # bound is the wheel's metadata: git and path installs take hca-tracker-client
 # from the same commit through [tool.uv.sources] below, so it only constrains a

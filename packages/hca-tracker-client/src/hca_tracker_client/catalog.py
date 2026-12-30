@@ -1,7 +1,7 @@
 """Listing atlases and the files linked to an atlas version; an atlas's record; a file's validation report."""
 
 import re
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from .api import TrackerClient
 from .checks import human_size
@@ -10,7 +10,7 @@ from .selection import INTEGRATED, KIND_LABELS, SOURCE, atlas_label, atlas_versi
 from .status import VALIDATORS, cap_status, tier1_status
 
 MAX_MESSAGES = 200
-_EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
+_EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 _UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", re.I)
 
 # Per kind, the TrackerClient methods for an atlas version's list and for one entry's detail.
@@ -153,9 +153,9 @@ def _last_login(user: dict) -> str | None:
     if not value:
         return None
     try:
-        instant = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        instant = datetime.fromisoformat(value)
         if instant.tzinfo is None:
-            instant = instant.replace(tzinfo=timezone.utc)
+            instant = instant.replace(tzinfo=UTC)
         never = abs(instant - _EPOCH) < timedelta(days=1)
     except ValueError:
         never = False

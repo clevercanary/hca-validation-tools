@@ -71,7 +71,7 @@ A tool's label does not depend on its arguments. `get_descriptive_stats` reads o
 
 ### Worker start-up
 
-20. The server sets `PYTHONSAFEPATH=1` in its own environment before it starts (`main.run`), and every worker inherits it. A worker starts as `python -u -m anyio.to_process`, which would otherwise put the server's working directory first on its `sys.path` until the parent's path arrives, so a module there named like `anyio` or a standard-library module would run in the worker. Python 3.10 ignores the variable, so there that exposure remains.
+20. The server sets `PYTHONSAFEPATH=1` in its own environment before it starts (`main.run`), and every worker inherits it. A worker starts as `python -u -m anyio.to_process`, which would otherwise put the server's working directory first on its `sys.path` until the parent's path arrives, so a module there named like `anyio` or a standard-library module would run in the worker.
 
 ### Server death and hung reads
 
