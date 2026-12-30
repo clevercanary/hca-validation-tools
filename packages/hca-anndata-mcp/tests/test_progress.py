@@ -44,7 +44,7 @@ async def test_an_exception_arrives_unwrapped():
     async def call() -> None:
         raise error
 
-    with pytest.raises(ValueError) as raised:
+    with pytest.raises(ValueError) as raised, anyio.fail_after(60):
         await with_progress(call, _ignore, 60)
     assert raised.value is error
 
