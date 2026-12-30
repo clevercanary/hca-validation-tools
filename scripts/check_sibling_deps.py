@@ -25,8 +25,7 @@ Both only surface in a consumer's environment after the wheel is on PyPI, so the
 built metadata has to be read directly. Wheels and sdists are both published, so
 both are checked.
 
-Needs `packaging`, and `tomllib` (so Python >= 3.11, above this repo's 3.10
-floor). The publish workflow pins 3.11 via setup-uv, so it runs this as:
+Needs `packaging`. The publish workflow runs this as:
 
     uv run --no-project --with packaging python scripts/check_sibling_deps.py <dist>...
 
@@ -37,11 +36,11 @@ floor). The publish workflow pins 3.11 via setup-uv, so it runs this as:
 import argparse
 import sys
 import tarfile
+import tomllib
 import zipfile
 from email.parser import BytesParser
 from pathlib import Path
 
-import tomllib
 from packaging.requirements import Requirement
 from packaging.specifiers import SpecifierSet
 from packaging.utils import canonicalize_name

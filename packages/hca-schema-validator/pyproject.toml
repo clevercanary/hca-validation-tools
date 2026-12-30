@@ -6,7 +6,7 @@ authors = [{ name = "Clever Canary", email = "dave@clevercanary.com" }]
 license = "MIT"
 license-files = ["NOTICE"]
 readme = "README.md"
-requires-python = ">=3.10,<4.0"
+requires-python = ">=3.11,<4.0"
 # These are cellxgene-schema 7.0.0's pins (unchanged in 7.0.1), not ours. The
 # vendored validator has to reproduce that environment to behave identically, so
 # do not relax them to suit another package.

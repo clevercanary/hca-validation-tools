@@ -4,7 +4,7 @@ import shutil
 import socket
 import subprocess
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import boto3
@@ -59,7 +59,7 @@ def test_an_aws_lookup_is_refused_and_logged(aws_guard_log):
 def test_the_refusal_passes_through_except_exception_handlers(aws_guard_log):
     from dataset_validator.main import create_failure_message, publish_validation_result
 
-    message = create_failure_message({}, "test", datetime.now(timezone.utc))
+    message = create_failure_message({}, "test", datetime.now(UTC))
     with pytest.raises(AwsHostRefused):  # publish_validation_result catches every Exception
         publish_validation_result(message, "arn:aws:sns:us-east-1:123456789012:t")
     assert _take_hosts(aws_guard_log) == [SNS_HOST]

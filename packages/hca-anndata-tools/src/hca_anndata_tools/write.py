@@ -12,7 +12,7 @@ import re
 import shutil
 import time
 from collections.abc import Callable, Iterator
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
@@ -252,7 +252,7 @@ def _base_stem(path: str) -> str:
 
 def generate_timestamp() -> str:
     """Generate a UTC timestamp string for output filenames."""
-    return datetime.now(timezone.utc).strftime(_TIMESTAMP_FORMAT)
+    return datetime.now(UTC).strftime(_TIMESTAMP_FORMAT)
 
 
 def generate_output_path(source_path: str) -> str:
@@ -383,7 +383,7 @@ def make_edit_entry(
         write_h5ad() or build_edit_log().
     """
     return {
-        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "timestamp": datetime.now(UTC).isoformat(),
         "tool": "hca-anndata-tools",
         "tool_version": __version__,
         # The installed LinkML schema the tool used, not one the file is claimed to satisfy (#802)

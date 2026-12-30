@@ -6,7 +6,7 @@ Validates single-cell data files in h5ad format (the
 
 ## Installation
 
-Requires Python 3.10 or later.
+Requires Python 3.11 or later.
 
 ```bash
 pip install hca-schema-validator

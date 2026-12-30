@@ -5,7 +5,7 @@ description = "Find, download and report on atlas files from the HCA Atlas Track
 authors = [{ name = "Clever Canary", email = "dave@clevercanary.com" }]
 license = "MIT"
 readme = "README.md"
-requires-python = ">=3.10,<4.0"
+requires-python = ">=3.11,<4.0"
 # No runtime dependencies: the tracker API is plain JSON over urllib, aria2 is
 # driven over its XML-RPC interface with xmlrpc.client, and the aria2c binary
 # itself is a system package (see README).
