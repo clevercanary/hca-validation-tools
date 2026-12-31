@@ -67,12 +67,16 @@ def _mapped(current: pd.Series, groups: pd.Series, by: str, mapping: Mapping[str
     return current.where(replacement.isna(), replacement)
 
 
+def _quoted(value: str | None) -> str:
+    return "blank" if value is None else repr(value)
+
+
 def _check_final(final: pd.Series, groups: pd.Series, column: str, by: str) -> None:
     allowed = ALLOWED_VALUES[column]
     bad = ~final.isin(allowed)
     if not bad.any():
         return
-    cells = pd.DataFrame({"value": final[bad], "group": groups[bad]}).map(lambda v: "blank" if v is None else repr(v))
+    cells = pd.DataFrame({"value": final[bad].map(_quoted), "group": groups[bad].map(_quoted)})
     problems = []
     for value, rows in cells.groupby("value", sort=False):
         where = [f"{group}: {n:,}" for group, n in rows["group"].value_counts().items()]
@@ -117,9 +121,9 @@ def set_obs(
     refuses when a cell would be blank or hold a value that is not allowed,
     when a mapping key matches no cell, and when the file declares a CellxGENE
     schema version or uses the old top-level CAP layout. Some CAP exports carry
-    neither mark, so never pass one. It reads no matrix, writes a timestamped
-    snapshot with an edit-log entry, and writes nothing when no cell would
-    change.
+    neither mark, so never pass one. It reads no matrix, except the layers of a
+    file in a layout older than anndata 0.8. It writes a timestamped snapshot
+    with an edit-log entry, and writes nothing when no cell would change.
 
     Args:
         path: Path to an .h5ad file. Auto-resolves to the latest timestamped
