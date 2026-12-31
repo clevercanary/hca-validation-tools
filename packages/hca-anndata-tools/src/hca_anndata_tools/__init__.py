@@ -28,6 +28,7 @@ if TYPE_CHECKING:
     from .marker_genes import validate_marker_genes
     from .merge_categories import merge_obs_categories
     from .normalize import normalize_raw
+    from .obs_values import set_obs
     from .plot import plot_embedding
     from .producer_uns import set_producer_uns
     from .qc import check_raw_counts
@@ -70,6 +71,7 @@ _LAZY_IMPORTS = {
     "EDIT_LOG_KEY": ".write",
     "resolve_latest": ".write",
     "set_uns": ".edit",
+    "set_obs": ".obs_values",
     "list_uns_fields": ".edit",
     "replace_placeholder_values": ".edit",
     "view_edit_log": ".edit",

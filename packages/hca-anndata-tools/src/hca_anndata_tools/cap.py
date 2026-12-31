@@ -57,9 +57,7 @@ def cellxgene_schema_version(f: h5py.File) -> str | None:
     ``uns['schema_version']`` holding a non-empty string is what marks a
     CellxGENE-layout file — the canonical predicate `check_schema_type` uses.
     Mere key presence is not enough: an empty value would otherwise give one
-    tool a CellxGENE verdict and another an HCA verdict on the same file
-    (#597). Public here, beside the CAP layout predicates, so the mutating
-    tools stop importing inspect's private (#597).
+    tool a CellxGENE verdict and another an HCA verdict on the same file.
     """
     uns = read_uns(f)
     if uns is None:
@@ -87,6 +85,18 @@ def is_legacy_cap_layout(uns) -> bool:
     if uns is None:
         return False
     return any(k in uns for k in _LEGACY_CAP_MARKERS)
+
+
+def export_reason(f: h5py.File) -> str | None:
+    """The mark that shows this file is a CellxGENE or CAP export, or None. Some CAP exports carry no mark."""
+    if version := cellxgene_schema_version(f):
+        return (
+            f"the file declares CellxGENE schema {version}, so it is an "
+            f"export (a CAP export, say), which we never write to"
+        )
+    if is_legacy_cap_layout(read_uns(f)):
+        return f"the file uses {LEGACY_LAYOUT_DESCRIPTION}, which is not supported"
+    return None
 
 
 def resolve_cap_block(uns) -> dict | None:

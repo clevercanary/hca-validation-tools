@@ -44,6 +44,7 @@ from hca_anndata_tools import (
     locate_files,
     normalize_raw,
     replace_placeholder_values,
+    set_obs,
     set_uns,
     validate_marker_genes,
     view_data,
@@ -71,6 +72,11 @@ mcp = FastMCP(
         "it writes the whole batch in one snapshot with one edit-log entry, reads every "
         "field back (value and dtype) before accepting the result, and refuses HCA schema "
         "fields (use set_uns) and our own uns['provenance'] namespace, "
+        "set_obs to set obs['ambient_count_correction'], the only column it accepts, from values "
+        "the wrangler supplies: one value for every cell, or one per group of cells, grouped by "
+        "another obs column such as source_dataset; cells in no mapped group keep their value; it "
+        "never chooses a value, and refuses when any cell would be left blank or with a value that "
+        "is not allowed, "
         "convert_cellxgene_to_hca to convert CellxGENE files to HCA format, "
         "strip_forbidden_obs_columns to remove HCA-forbidden obs columns "
         "(self_reported_ethnicity*) from HCA-layout files — use this when "
@@ -180,6 +186,7 @@ registrar.register(plot_embedding_mcp, kind="slow")
 registrar.register(get_cap_annotations, kind="fast")
 registrar.register(list_uns_fields, kind="fast")
 registrar.register(set_uns, kind="write")
+registrar.register(set_obs, kind="write")
 registrar.register(set_producer_uns, kind="write")
 registrar.register(convert_cellxgene_to_hca, kind="write")
 registrar.register(strip_forbidden_obs_columns, kind="write")

@@ -1,10 +1,6 @@
 """Record, per cell, the tracker source dataset an integrated object's cells come from (#776).
 
-Integrated objects carry this under eight names or none (#719); this writes it
-as ``obs['source_dataset']``, derived from the cell-ID match
-:func:`~hca_anndata_tools.sources.match_sources` shares with
-``find_source_datasets``. Checking the names against the tracker is the
-curate-h5ad skill's job: this package cannot reach the tracker.
+Writes ``obs['source_dataset']`` from the cell-ID match ``find_source_datasets`` uses.
 """
 
 from __future__ import annotations
@@ -14,12 +10,11 @@ from pathlib import Path
 import h5py
 import numpy as np
 import pandas as pd
-from anndata.io import read_elem, write_elem
 
 from ._errors import failure_result
-from ._io import gate_h5ad_paths, read_edit_log_h5py, read_uns, update_column_order, write_edit_log_h5py
-from .cap import cellxgene_schema_version
-from .guards import legacy_layout_problems
+from ._io import gate_h5ad_paths, read_edit_log_h5py, write_edit_log_h5py
+from ._obs_column import replace_obs_column
+from .cap import export_reason
 from .sources import SOURCE_DATASET_COLUMN as COLUMN
 from .sources import match_sources, tracker_name
 from .write import build_edit_log, cleanup_previous_version, make_edit_entry, resolve_latest, snapshot_copy_hashed
@@ -82,13 +77,8 @@ def set_source_dataset(path: str) -> dict:
                 f"a CAP export, say, which we never write to"
             }
         with h5py.File(path, "r") as f_in:
-            if version := cellxgene_schema_version(f_in):
-                return {
-                    "error": f"Refusing to set {COLUMN}: the file declares CellxGENE schema {version}, so it is an "
-                    f"export (a CAP export, say), which we never write to"
-                }
-            if legacy := legacy_layout_problems(read_uns(f_in)):
-                return {"error": f"Refusing to set {COLUMN}: {legacy[0]}"}
+            if reason := export_reason(f_in):
+                return {"error": f"Refusing to set {COLUMN}: {reason}"}
 
         match = match_sources(path)
         if findings := match.findings():
@@ -107,22 +97,7 @@ def set_source_dataset(path: str) -> dict:
         column = pd.Categorical.from_codes(code_of[match.owner], categories=categories)
 
         with snapshot_copy_hashed(path) as (output_path, source_sha256), h5py.File(output_path, "a") as f_out:
-            obs_out = f_out["obs"]
-            replaced = COLUMN in obs_out
-            if replaced:
-                del obs_out[COLUMN]
-            uns_out = read_uns(f_out)
-            palette = f"{COLUMN}_colors"
-            if uns_out is not None and palette in uns_out:
-                del uns_out[palette]
-            # write_elem, not a hand-rolled codes/categories pair: anndata owns
-            # the categorical encoding and its attrs.
-            write_elem(obs_out, COLUMN, column)
-            update_column_order(f_out, [COLUMN])  # appends; a replaced column keeps its place
-
-            written = read_elem(obs_out[COLUMN])
-            if list(written.categories) != categories or not np.array_equal(written.codes, column.codes):
-                raise RuntimeError(f"obs['{COLUMN}'] read back differently from what was written")
+            replaced = replace_obs_column(f_out, COLUMN, column)
 
             entry = make_edit_entry(
                 operation="set_source_dataset",
