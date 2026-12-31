@@ -11,9 +11,10 @@ import pandas as pd
 from hca_metadata_schema.generated.core import AmbientCountCorrection
 
 from ._errors import Refusal, failure_result
-from ._io import gate_h5ad_paths, open_h5ad, read_edit_log_h5py, write_edit_log_h5py
+from ._io import _decode_bytes, gate_h5ad_paths, open_h5ad, read_edit_log_h5py, write_edit_log_h5py
 from ._obs_column import replace_obs_column
 from .cap import export_reason
+from .guards import require_obs_group
 from .write import build_edit_log, cleanup_previous_version, make_edit_entry, resolve_latest, snapshot_copy_hashed
 
 # The columns set_obs accepts, each with its allowed values.
@@ -45,7 +46,7 @@ def _as_text(obs: pd.DataFrame, column: str) -> pd.Series:
     if column not in obs:
         return pd.Series([None] * len(obs), dtype=object)
     codes, uniques = pd.factorize(obs[column])  # pyright: ignore[reportArgumentType, reportCallIssue]
-    texts = np.array([*(str(u) for u in uniques), None], dtype=object)
+    texts = np.array([*(str(_decode_bytes(u)) for u in uniques), None], dtype=object)
     return pd.Series(texts[codes])
 
 
@@ -148,6 +149,7 @@ def set_obs(
         if not Path(path).is_file():
             return {"error": f"File not found: {path}"}
         with h5py.File(path, "r") as f_in:
+            require_obs_group(f_in)
             if reason := export_reason(f_in):
                 return {"error": f"Refusing to set obs['{column}']: {reason}"}
 

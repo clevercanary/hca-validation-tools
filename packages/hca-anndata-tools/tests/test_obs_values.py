@@ -14,6 +14,7 @@ import scipy.sparse as sp
 
 from hca_anndata_tools import _obs_column, compare_h5ad, set_obs
 from hca_anndata_tools._io import _has_old_layout, read_obs_column_names
+from hca_anndata_tools.testing import make_fixed_width_byte_array
 from hca_anndata_tools.write import EDIT_LOG_KEY
 
 COLUMN = "ambient_count_correction"
@@ -124,6 +125,16 @@ def test_a_key_matches_a_number_or_boolean_by_its_text(write, groups, key):
     path = write({"group": groups, COLUMN: ["none"] * 5})
     result = set_obs(str(path), COLUMN, by="group", mapping={key: "soupx"})
     assert _values(result) == ["none", "none", "soupx", "soupx", "none"]
+
+
+def test_values_stored_as_bytes_are_read_as_text(write):
+    path = write({"source_dataset": SOURCES, COLUMN: ["none"] * 5})
+    with h5py.File(path, "r+") as f:
+        for name in ("source_dataset", COLUMN):
+            make_fixed_width_byte_array(f["obs"][name], "categories")
+    result = set_obs(str(path), COLUMN, by="source_dataset", mapping={"a": "soupx"})
+    assert _values(result) == ["soupx", "soupx", "none", "none", "none"]
+    assert result["kept"] == {"none": 3}
 
 
 def test_a_cell_with_no_group_keeps_its_value(write):
@@ -272,6 +283,17 @@ def test_an_export_is_refused(write, no_snapshot, uns, says):
     path = write({COLUMN: CURRENT}, uns=uns)
     result = set_obs(str(path), COLUMN, value="none")
     assert set(result) == {"error"} and says in result["error"]
+    assert no_snapshot(path)
+
+
+def test_an_obs_table_stored_as_one_dataset_is_refused(write, no_snapshot):
+    path = write({"source_dataset": SOURCES})
+    with h5py.File(path, "r+") as f:
+        del f["obs"]
+        f["obs"] = np.array([(f"cell_{i}".encode(),) for i in range(5)], dtype=[("index", "S6")])
+        del f.attrs["encoding-type"], f.attrs["encoding-version"]
+    result = set_obs(str(path), COLUMN, value="none")
+    assert result == {"error": "obs is not a group — the file predates the modern h5ad layout"}
     assert no_snapshot(path)
 
 
