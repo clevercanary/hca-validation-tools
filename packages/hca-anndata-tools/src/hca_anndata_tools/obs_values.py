@@ -50,13 +50,14 @@ def _as_text(obs: pd.DataFrame, column: str) -> pd.Series:
     return pd.Series(texts[codes])
 
 
-def _read_columns(path: str, column: str, by: str | None) -> tuple[bool, pd.Series, pd.Series | None]:
-    """Whether the file has ``column``, its values, and the values of ``by``."""
+def _read_columns(path: str, column: str, by: str | None) -> tuple[object, pd.Series, pd.Series | None]:
+    """The dtype of ``column``, or None if the file lacks it, its values, and the values of ``by``."""
     with open_h5ad(path) as adata:
         obs = adata.obs
         if by is not None and by not in obs:
             raise Refusal(f"The file has no obs column '{by}' to map by")
-        return column in obs, _as_text(obs, column), None if by is None else _as_text(obs, by)
+        dtype = obs[column].dtype if column in obs else None
+        return dtype, _as_text(obs, column), None if by is None else _as_text(obs, by)
 
 
 def _mapped(current: pd.Series, groups: pd.Series, by: str, mapping: Mapping[str, str]) -> pd.Series:
@@ -99,6 +100,13 @@ def _tally(current: pd.Series, final: pd.Series) -> tuple[list[dict], dict[str, 
     return changes, kept
 
 
+def _description(column: str, by: str | None, changes: list[dict]) -> str:
+    if not changes:
+        return f"Stored obs['{column}'] as a categorical, with no value changed"
+    how = "to one value" if by is None else f"mapped by obs['{by}']"
+    return f"Set obs['{column}'] in {sum(c['cells'] for c in changes):,} cells, {how}"
+
+
 @gate_h5ad_paths
 def set_obs(
     path: str,
@@ -122,9 +130,12 @@ def set_obs(
     refuses when a cell would be blank or hold a value that is not allowed,
     when a mapping key matches no cell, and when the file declares a CellxGENE
     schema version or uses the old top-level CAP layout. Some CAP exports carry
-    neither mark, so never pass one. It reads no matrix, except the layers of a
-    file in a layout older than anndata 0.8. It writes a timestamped snapshot
-    with an edit-log entry, and writes nothing when no cell would change.
+    neither mark, so never pass one. It reads no count matrix (``X``, ``raw.X``
+    or a layer), except the layers of a file in a layout older than anndata 0.8.
+
+    It writes a timestamped snapshot with an edit-log entry. The column is
+    stored as a categorical, which the validator requires. When no value would
+    change, the tool writes only if the column is not yet a categorical.
 
     Args:
         path: Path to an .h5ad file. Auto-resolves to the latest timestamped
@@ -139,9 +150,10 @@ def set_obs(
     Returns:
         Dict with ``output_path``, ``column``, ``value``, ``by``, ``mapping``,
         ``created``, ``changes`` (``from``, ``to`` and ``cells`` per change;
-        ``from`` is None for a blank cell) and ``kept`` (cells per unchanged
-        value); ``{"skipped": True, "reason": ...}`` when no cell would change;
-        or ``{"error": ...}``.
+        ``from`` is None for a blank cell, and the list is empty when only the
+        storage changed) and ``kept`` (cells per unchanged value);
+        ``{"skipped": True, "reason": ...}`` when there is nothing to write; or
+        ``{"error": ...}``.
     """
     try:
         _check_request(column, value, by, mapping)
@@ -153,26 +165,23 @@ def set_obs(
             if reason := export_reason(f_in):
                 return {"error": f"Refusing to set obs['{column}']: {reason}"}
 
-        exists, current, groups = _read_columns(path, column, by)
+        dtype, current, groups = _read_columns(path, column, by)
         if by is None or groups is None or mapping is None:
             final = pd.Series([value] * len(current), dtype=object)
         else:
             final = _mapped(current, groups, by, mapping)
             _check_final(final, groups, column, by)
         changes, kept = _tally(current, final)
-        if not changes:
+        if not changes and isinstance(dtype, pd.CategoricalDtype):
             return {"skipped": True, "reason": f"No cell of obs['{column}'] would change"}
 
         request = {"column": column, "value": value, "by": by, "mapping": mapping}
-        outcome = {"created": not exists, "changes": changes, "kept": kept}
+        outcome = {"created": dtype is None, "changes": changes, "kept": kept}
         with snapshot_copy_hashed(path) as (output_path, source_sha256), h5py.File(output_path, "a") as f_out:
             replace_obs_column(f_out, column, pd.Categorical(final))
             entry = make_edit_entry(
                 operation="set_obs",
-                description=(
-                    f"Set obs['{column}'] in {sum(c['cells'] for c in changes):,} cells, "
-                    + ("to one value" if by is None else f"mapped by obs['{by}']")
-                ),
+                description=_description(column, by, changes),
                 details={**request, **outcome},
             )
             log_result = build_edit_log(read_edit_log_h5py(f_out), [entry], path, source_sha256)
