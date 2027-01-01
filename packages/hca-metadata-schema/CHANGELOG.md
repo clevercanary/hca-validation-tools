@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.3](https://github.com/clevercanary/hca-validation-tools/compare/hca-metadata-schema-v0.5.2...hca-metadata-schema-v0.5.3) (2027-01-01)
+
+
+### Build System
+
+* require Python 3.11, because Python 3.10 has reached its end of life ([#1034](https://github.com/clevercanary/hca-validation-tools/issues/1034)) ([#1035](https://github.com/clevercanary/hca-validation-tools/issues/1035)) ([eaf0260](https://github.com/clevercanary/hca-validation-tools/commit/eaf0260d3390d8b936df8ae7c7670d8a6a2cf141))
+
 ## [0.5.2](https://github.com/clevercanary/hca-validation-tools/compare/hca-metadata-schema-v0.5.1...hca-metadata-schema-v0.5.2) (2026-12-17)
 
 
