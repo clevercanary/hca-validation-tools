@@ -53,7 +53,7 @@ if TYPE_CHECKING:
         write_h5ad,
     )
 
-__version__ = "0.8.0"
+__version__ = "0.8.1"
 
 _LAZY_IMPORTS = {
     "locate_files": ".files",

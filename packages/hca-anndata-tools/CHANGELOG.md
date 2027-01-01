@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.8.1](https://github.com/clevercanary/hca-validation-tools/compare/hca-anndata-tools-v0.8.0...hca-anndata-tools-v0.8.1) (2027-01-01)
+
+
+### Features
+
+* **hca-anndata-tools:** add `set_obs`, which sets an obs column from one value or a mapping ([#841](https://github.com/clevercanary/hca-validation-tools/issues/841)) ([#1040](https://github.com/clevercanary/hca-validation-tools/issues/1040)) ([9006db1](https://github.com/clevercanary/hca-validation-tools/commit/9006db100f154bce7de6156606b0c03ac87540ff))
+* **hca-anndata-tools:** write a matrix left on disk in pieces, and add `compare_h5ad` ([#1022](https://github.com/clevercanary/hca-validation-tools/issues/1022)) ([#1026](https://github.com/clevercanary/hca-validation-tools/issues/1026)) ([54cec74](https://github.com/clevercanary/hca-validation-tools/commit/54cec74fd5ec506adf14448e7f33e4e2acf6c195))
+
+
+### Bug Fixes
+
+* **hca-anndata-tools:** run `set_uns` and `plot_embedding` on a file larger than memory ([#1024](https://github.com/clevercanary/hca-validation-tools/issues/1024)) ([#1039](https://github.com/clevercanary/hca-validation-tools/issues/1039)) ([3e80426](https://github.com/clevercanary/hca-validation-tools/commit/3e804267bc73ec9bcdd819c3983f184bd3a7250b))
+
+
+### Build System
+
+* require Python 3.11, because Python 3.10 has reached its end of life ([#1034](https://github.com/clevercanary/hca-validation-tools/issues/1034)) ([#1035](https://github.com/clevercanary/hca-validation-tools/issues/1035)) ([eaf0260](https://github.com/clevercanary/hca-validation-tools/commit/eaf0260d3390d8b936df8ae7c7670d8a6a2cf141))
+
 ## [0.8.0](https://github.com/clevercanary/hca-validation-tools/compare/hca-anndata-tools-v0.7.4...hca-anndata-tools-v0.8.0) (2026-12-21)
 
 
