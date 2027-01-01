@@ -28,7 +28,7 @@ requires-python = ">=3.11,<4.0"
 # (#931) in 0.7.4, and seven other symbols in 0.7.1, so against any earlier release
 # the server raises ImportError before serving anything — no tool is available, not just
 # the new ones (#693). 0.8.0 adds backfill_obs_from_source's create_missing_columns (#985),
-# which the server's instructions name. 0.8.1 adds compare_h5ad (#1022). Check the floor against the sibling's exports whenever
+# which the server's instructions name. 0.8.1 adds compare_h5ad (#1022) and set_obs (#841). Check the floor against the sibling's exports whenever
 # an import is added; nothing mechanical does it, because [tool.uv.sources]
 # resolves from the checkout and hides the mismatch locally.
 #

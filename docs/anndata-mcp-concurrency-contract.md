@@ -23,11 +23,11 @@ One `hca-anndata-mcp` server process. Claude Code starts one stdio server per se
 - **Held memory:** what a worker holds once its read has ended: resident memory less shared pages on Linux (`/proc/self/statm`), physical footprint on macOS (`proc_pid_rusage`).
 - **Retire:** take a worker out of anyio's pool and kill it, so its memory goes back to the machine.
 
-The 42 tools registered in `server.py` on 2026-12-28 divide as follows. The write list is every tool whose code reaches `write_h5ad`, a snapshot helper or `cleanup_previous_version`.
+The 43 tools registered in `server.py` on 2026-12-31 divide as follows. The write list is every tool whose code reaches `write_h5ad`, a snapshot helper or `cleanup_previous_version`.
 
 | Kind | Count | Tools |
 | --- | --- | --- |
-| Write | 18 | `set_uns`, `set_producer_uns`, `convert_cellxgene_to_hca`, `strip_forbidden_obs_columns`, `drop_obs_columns`, `merge_obs_categories`, `rename_obs_column`, `rename_cell_ids`, `backfill_obs_from_source`, `copy_cap_annotations`, `copy_matrix_from_file`, `strip_cap_annotations`, `replace_placeholder_values`, `compress_h5ad`, `normalize_raw`, `set_source_dataset`, `label_h5ad`, `populate_labels` |
+| Write | 19 | `set_uns`, `set_obs`, `set_producer_uns`, `convert_cellxgene_to_hca`, `strip_forbidden_obs_columns`, `drop_obs_columns`, `merge_obs_categories`, `rename_obs_column`, `rename_cell_ids`, `backfill_obs_from_source`, `copy_cap_annotations`, `copy_matrix_from_file`, `strip_cap_annotations`, `replace_placeholder_values`, `compress_h5ad`, `normalize_raw`, `set_source_dataset`, `label_h5ad`, `populate_labels` |
 | Slow read | 9 | `plot_embedding` (streams a whole CSR matrix when it colors by a gene), `validate_schema` (the validator streams the matrices), `check_raw_counts`, `check_duplicate_cells`, `check_donor_sex` (each streams the whole count matrix), `find_source_datasets`, `check_source_obs`, `check_cap_currency` (each opens every candidate file in a folder, which loads its `obs`), `compare_h5ad` (streams two whole files) |
 | Fast read | 15 | `get_summary`, `get_storage_info`, `get_descriptive_stats`, `view_data`, `locate_files`, `get_cap_annotations`, `list_uns_fields`, `validate_marker_genes`, `compare_cap_export`, `view_edit_log`, `check_x_normalization`, `check_embeddings`, `check_barcodes`, `check_schema_type`, `validate_cell_annotation` |
 

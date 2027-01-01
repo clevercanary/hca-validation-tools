@@ -18,6 +18,7 @@ import pandas as pd
 import pytest
 from anndata.io import write_elem
 
+from hca_anndata_tools import _obs_column
 from hca_anndata_tools._io import read_obs_column_names
 from hca_anndata_tools.source_dataset import set_source_dataset
 from hca_anndata_tools.sources import INTEGRATED_DIR, SOURCE_SUBDIR
@@ -264,3 +265,25 @@ def test_a_target_outside_the_layout_is_refused(tmp_path):
 def test_a_missing_file_keeps_the_tools_own_message(tree):
     result = set_source_dataset(str(tree.targets / "absent-r1-wip-1.h5ad"))
     assert set(result) == {"error"}
+
+
+@pytest.mark.parametrize(
+    "tamper",
+    [lambda c: c["codes"].__setitem__(0, 1), lambda c: c["categories"].__setitem__(0, "z")],
+    ids=["codes", "categories"],
+)
+def test_a_column_that_reads_back_differently_discards_the_snapshot(tree, monkeypatch, tamper):
+    a, b = _ids("a", 2), _ids("b", 1)
+    tree.source("a-r1-wip-1", a)
+    tree.source("b-r1-wip-1", b)
+    target = tree.target(a + b)
+    original = _obs_column.write_elem
+
+    def write_then_tamper(obs, column, values):
+        original(obs, column, values)
+        tamper(obs[column])
+
+    monkeypatch.setattr(_obs_column, "write_elem", write_then_tamper)
+    result = set_source_dataset(str(target))
+    assert "obs['source_dataset'] read back differently" in result["error"]
+    assert_no_snapshot_written(target)

@@ -10,12 +10,8 @@ Two properties are under test here, and they are different in kind:
 
 - **AC1/AC3, behavioural** — every gated path refuses a truncated file, the
   writers leave nothing on disk, and the refusal carries anndata's own words.
-- **AC2, structural** — the roster above is *complete*. A tool added later
-  that skips the gate fails this suite rather than silently joining the
-  fifteen. This is the check the design turns on: #651's rejected approach
-  needed a roster over shapes in an open file format, unbounded and defined
-  outside this repo, and eight review rounds went into patching it. This
-  roster is over ``hca_anndata_tools.__all__`` — closed, ours, enumerable.
+- **AC2, structural** — the roster of tools is *complete*: a tool added to
+  ``hca_anndata_tools.__all__`` later that skips the gate fails this suite.
 """
 
 from __future__ import annotations
@@ -37,10 +33,7 @@ from hca_anndata_tools.testing import (
 # individually, with the reason, so that "everything else is gated" is a claim
 # this file can make without a judgement call at read time.
 #
-# The test is "opens no h5ad", not "touches no file": several of these stat a
-# directory, glob it, or read the bytes to hash them. What none of them does
-# is decode the file as an h5ad, which is the only thing the gate can check
-# and the only thing an unopenable file breaks.
+# The test is "opens no h5ad", not "touches no file".
 OMISSIONS = {
     "locate_files": "scans a directory for h5ad files; opens none of them",
     "write_h5ad": (
@@ -131,6 +124,7 @@ def _cases(bad: str, good: str) -> list[tuple[str, object, dict, bool]]:
         ("check_barcodes", tools.check_barcodes, {"path": bad}, False),
         ("find_source_datasets", tools.find_source_datasets, {"path": bad}, False),
         ("set_source_dataset", tools.set_source_dataset, {"path": bad}, True),
+        ("set_obs", tools.set_obs, {"path": bad, "column": "ambient_count_correction", "value": "none"}, True),
         ("check_cap_currency", tools.check_cap_currency, {"path": bad, "cap_url": "https://celltype.info/x"}, False),
         ("get_storage_info", tools.get_storage_info, {"path": bad}, False),
         # --- Already correct: open through open_h5ad in the body. Here so the

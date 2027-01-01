@@ -2,6 +2,8 @@
 
 import json
 
+import anndata as ad
+import pandas as pd
 import pytest
 import pytest_asyncio
 from fastmcp.client import Client
@@ -252,6 +254,20 @@ async def test_find_source_datasets(client, sample_h5ad):
 
 
 @pytest.mark.asyncio
+async def test_set_obs(client, tmp_path):
+    obs = pd.DataFrame({"donor_id": ["d1", "d1", "d2"]}, index=["c1", "c2", "c3"])
+    path = tmp_path / "file.h5ad"
+    ad.AnnData(obs=obs).write_h5ad(path)
+    request = {"column": "ambient_count_correction", "by": "donor_id", "mapping": {"d1": "soupx", "d2": "none"}}
+    data = await _call(client, "set_obs", {"path": str(path), **request})
+    assert data["changes"] == [
+        {"from": None, "to": "soupx", "cells": 2},
+        {"from": None, "to": "none", "cells": 1},
+    ]
+    assert list(ad.read_h5ad(data["output_path"]).obs["ambient_count_correction"]) == ["soupx", "soupx", "none"]
+
+
+@pytest.mark.asyncio
 async def test_registered_tool_names(client):
     """Registration smoke test: the wrapper unit tests import the functions
     directly, so only this catches a tool missing from server.py's
@@ -273,6 +289,7 @@ async def test_registered_tool_names(client):
         "check_barcodes",
         "find_source_datasets",
         "set_source_dataset",
+        "set_obs",
         "check_cap_currency",
         "check_source_obs",
     } <= names
