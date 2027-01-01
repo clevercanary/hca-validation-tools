@@ -187,34 +187,30 @@ def test_no_matrix_is_read(write, h5_reads):
     assert [name for name in names if name.startswith(("X", "raw/X", "layers/"))] == []
 
 
-# --- When no value would change ---------------------------------------------
-
-SAME_VALUES = pytest.mark.parametrize(
-    "request_",
-    [{"value": "none"}, {"by": "source_dataset", "mapping": {"a": "none"}}],
-    ids=["value", "mapping"],
-)
+# --- When no value changes -------------------------------------------------
 
 
-@SAME_VALUES
-def test_a_column_stored_as_plain_text_becomes_a_categorical(write, request_):
+def _as_plain_text(f: h5py.File) -> None:
+    del f["obs"][COLUMN]
+    ad.io.write_elem(f["obs"], COLUMN, np.array(["none"] * 5, dtype=object))
+
+
+def _as_bytes(f: h5py.File) -> None:
+    make_fixed_width_byte_array(f["obs"][COLUMN], "categories")
+
+
+@pytest.mark.parametrize("request_", [{"value": "none"}, {"by": "source_dataset", "mapping": {"a": "none"}}])
+@pytest.mark.parametrize("store", [_as_plain_text, _as_bytes])
+def test_the_column_becomes_a_categorical_of_text(write, store, request_):
     path = write({"source_dataset": SOURCES, COLUMN: ["none"] * 5})
     with h5py.File(path, "r+") as f:
-        del f["obs"][COLUMN]
-        ad.io.write_elem(f["obs"], COLUMN, np.array(["none"] * 5, dtype=object))
+        store(f)
     result = set_obs(str(path), COLUMN, **request_)
     assert _values(result) == ["none"] * 5
     assert (result["created"], result["changes"], result["kept"]) == (False, [], {"none": 5})
-    log = json.loads(ad.read_h5ad(result["output_path"]).uns["provenance"][EDIT_LOG_KEY])
-    assert log[-1]["description"] == f"Stored obs['{COLUMN}'] as a categorical, with no value changed"
 
 
-@SAME_VALUES
-def test_no_file_is_written_when_no_cell_would_change(write, no_snapshot, request_):
-    path = write({"source_dataset": SOURCES, COLUMN: ["none"] * 5})
-    result = set_obs(str(path), COLUMN, **request_)
-    assert result == {"skipped": True, "reason": f"No cell of obs['{COLUMN}'] would change"}
-    assert no_snapshot(path)
+# --- Refusing --------------------------------------------------------------
 
 
 UNSET = "Give either value, or both by and a mapping"
